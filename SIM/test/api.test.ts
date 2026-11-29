@@ -303,9 +303,14 @@ test('мощность берётся из записей прогона, еди
       summary.areas.map((area) => [area.areaId, area.capacity, area.plan, area.queue]),
       cut.records.areaLoads.map((area) => [area.areaId, area.capacity, area.plan, area.queue]),
     );
+    // Детали проходят участки быстрее партий: к шестой смене очередь ПДО уже
+    // пуста, и срез законно совпадает с полным горизонтом. Отличаться обязан
+    // ранний срез — там работа ещё стоит в очереди.
+    const early = runStand({ seed: 42, level: 'clean', overlay: 'none', horizonShifts: 1, priority: [] });
     assert.notDeepEqual(
-      summary.areas.map((area) => [area.plan.amount, area.queue.amount]),
+      early.records.areaLoads.map((area) => [area.plan.amount, area.queue.amount]),
       full.records.areaLoads.map((area) => [area.plan.amount, area.queue.amount]),
+      'срез нулевой смены обязан отличаться от горизонта',
     );
   });
 });

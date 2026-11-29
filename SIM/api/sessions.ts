@@ -643,6 +643,7 @@ export function createSessionStore(): SessionStore {
           metrics: slice.summary.metrics,
           batches: slice.shop.reality.batches,
           operations: slice.shop.reality.operations,
+          parts: slice.shop.reality.parts,
         });
       }
       const decisions: TraceDecision[] = session.decisions.map((decision) => {
@@ -660,6 +661,7 @@ export function createSessionStore(): SessionStore {
         orders: ordersFor(session.level, session.overlay),
         batches: result.shop.batches,
         operations: result.shop.operations,
+        parts: result.shop.parts,
         starts: result.starts,
         completions: result.completions,
         decisions,

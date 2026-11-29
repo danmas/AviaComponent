@@ -64,11 +64,13 @@ if (response.statusCode !== 200) {
 const full = response.json() as any;
 
 /**
- * Показательный набор событий. Полный след — 155 событий; для примера формы
- * достаточно одного прохода партии по двум первым участкам и прихода нового
- * заказа с двумя решениями. Все шесть типов обязаны присутствовать.
+ * Показательный набор событий. Полный след — 793 события; для примера формы
+ * достаточно двух деталей, проходящих первые шаги, и прихода нового заказа
+ * с двумя решениями. Все типы обязаны присутствовать: семь по операциям
+ * и семь по деталям.
  */
-const SERIAL_SHOWN = new Set(['batch-1-op-0', 'batch-1-op-1']);
+const SHOWN_PARTS = new Set(['batch-1-д1', 'batch-1-д2']);
+const SHOWN_OPS = new Set(['batch-1-д1-оп-0', 'batch-1-д1-оп-1', 'batch-1-д2-оп-0', 'batch-7-д1-оп-0']);
 const keep = (event: any): boolean => {
   if (event.type === 'order-registered') {
     return event.orderId === 'order-1' || event.orderId === 'order-5';
@@ -79,8 +81,11 @@ const keep = (event: any): boolean => {
   if (event.type === 'decision-applied') {
     return true;
   }
-  // Шаги batch-1 и первая операция новой партии.
-  return SERIAL_SHOWN.has(event.operationId) || event.operationId === 'batch-7-op-0';
+  // События деталей — по id детали, по операциям — по id операции.
+  if (String(event.type).startsWith('part-')) {
+    return SHOWN_PARTS.has(event.partId);
+  }
+  return SHOWN_OPS.has(event.operationId);
 };
 
 const events = full.events.filter(keep);

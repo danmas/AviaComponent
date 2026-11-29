@@ -8,7 +8,7 @@ import { quantity, type AnyQuantity, type UnitKind } from '../contract/units.ts'
 import { launchBatch } from '../plant/batch.ts';
 import { MACHINE_MTBF_BUSY_MINUTES, REPAIR_MINUTES, runShop, type PriorityOrder, type ScheduledLaunch, type ShopCompletion, type ShopStart } from '../plant/engine.ts';
 import { occupationMinutes } from '../plant/occupation.ts';
-import { ROUTE, type RouteStep } from '../plant/stand.ts';
+import { AREAS, partTypeById, routeStepOf, type Area } from '../plant/stand.ts';
 import { addDowntime, createShop, type PlantState } from '../plant/state.ts';
 import { orderDecisionRecord, type DecisionRecord } from '../system/journal.ts';
 import { appendVersion, approveShift, type PlanVersion, type ShiftSnapshot } from '../system/plan.ts';
@@ -41,14 +41,34 @@ const COMPLETION_GROWTH_LIMIT = 3;
 
 interface StepRef {
   readonly sequence: number;
-  readonly step: RouteStep;
+  readonly area: Area;
 }
 
 interface QueueRow {
   readonly operationId: string;
   readonly areaId: string;
+  /** Часы на одну деталь этого типа — из маршрута типа, не от участка. */
   readonly effort: AnyQuantity;
   readonly norm: NormRecord['norm'];
+}
+
+
+/** Тип деталей партии из каталога заказов. */
+function typeOfBatchFromCatalog(order: StandOrder, batchId: string): string {
+  const row = order.batchTypes[batchId];
+  if (row === undefined) {
+    throw new Error(`У партии «${batchId}» не задан тип деталей.`);
+  }
+  return row.typeId;
+}
+
+/** Размер партии из каталога. Атрибут, не константа стенда. */
+function partsInBatchCatalog(order: StandOrder, batchId: string): number {
+  const row = order.batchTypes[batchId];
+  if (row === undefined) {
+    throw new Error(`У партии «${batchId}» не задан размер.`);
+  }
+  return row.pieces;
 }
 
 export interface RunReport {
@@ -121,7 +141,7 @@ export interface RunResult {
 }
 
 function processingSteps(): readonly StepRef[] {
-  return ROUTE.map((step, sequence) => ({ step, sequence })).filter((item) => item.step.role.role === 'processing');
+  return AREAS.map((area, sequence) => ({ area, sequence })).filter((item) => item.area.role.role === 'processing');
 }
 
 function amountOf(kind: UnitKind, amount: number): AnyQuantity {
@@ -139,17 +159,30 @@ function amountOf(kind: UnitKind, amount: number): AnyQuantity {
   }
 }
 
-function capacityOf(step: RouteStep): AnyQuantity {
-  if (step.effort === null) {
-    throw new Error(`У участка «${step.areaId}» нет загрузки.`);
+/**
+ * Мощность участка за смену.
+ *
+ * Загрузка участка больше не свойство паспорта: время живёт в типе. Мощность
+ * берётся по единице участка — часы станка или человека, сутки садки печи.
+ */
+function capacityOf(area: Area): AnyQuantity {
+  const kind = defaultUnitOf(area.areaId);
+  if (kind === 'machine-hour' || kind === 'person-hour') {
+    return amountOf(kind, 12);
   }
-  if (step.effort.kind === 'machine-hour' || step.effort.kind === 'person-hour') {
-    return amountOf(step.effort.kind, 12);
-  }
-  if (step.effort.kind === 'charge-day') {
+  if (kind === 'charge-day') {
     return amountOf('charge-day', 0.5);
   }
-  throw new Error(`Для единицы «${step.effort.kind}» нет мощности смены.`);
+  throw new Error(`Для единицы «${kind}» нет мощности смены.`);
+}
+
+/** Единица участка по его роли. Склад нормы не имеет. */
+function defaultUnitOf(areaId: string): UnitKind {
+  const area = AREAS.find((item) => item.areaId === areaId);
+  if (area === undefined || area.role.role !== 'processing') {
+    throw new Error(`У участка «${areaId}» нет единицы загрузки.`);
+  }
+  return area.role.resourceKind === 'furnaces' ? 'charge-day' : area.role.resourceKind === 'machines' ? 'machine-hour' : 'person-hour';
 }
 
 function byText(left: string, right: string): number {
@@ -312,19 +345,29 @@ export function runStand(input: {
     }
     norms.push({ orderId: order.id, operationId: null, norm: quantity('norm-hour', ORDER_NORM_HOURS) });
     for (const batchId of order.batchIds) {
-      for (const item of steps) {
-        const operationId = `${batchId}-op-${item.sequence}`;
-        accept({
-          version: 1,
-          type: 'norm-assigned',
-          author: 'normer',
-          flow: 'into-system',
-          orderId: order.id,
-          operationId,
-          normHours: OPERATION_NORM_HOURS,
-          recordedAt,
+      // Норма назначается на деталь, а не на партию: единица работы теперь
+      // деталь, и операция принадлежит ей. Маршрут берётся у типа партии.
+      const type = partTypeById(typeOfBatchFromCatalog(order, batchId));
+      const count = partsInBatchCatalog(order, batchId);
+      for (let index = 1; index <= count; index += 1) {
+        const partId = `${batchId}-д${index}`;
+        type.route.forEach((step, sequence) => {
+          if (step.effort === null) {
+            return;
+          }
+          const operationId = `${partId}-оп-${sequence}`;
+          accept({
+            version: 1,
+            type: 'norm-assigned',
+            author: 'normer',
+            flow: 'into-system',
+            orderId: order.id,
+            operationId,
+            normHours: OPERATION_NORM_HOURS,
+            recordedAt,
+          });
+          norms.push({ orderId: order.id, operationId, norm: quantity('norm-hour', OPERATION_NORM_HOURS) });
         });
-        norms.push({ orderId: order.id, operationId, norm: quantity('norm-hour', OPERATION_NORM_HOURS) });
       }
     }
   }
@@ -344,10 +387,13 @@ export function runStand(input: {
       continue;
     }
     for (const batchId of order.batchIds) {
+      const typeId = typeOfBatchFromCatalog(order, batchId);
+      const qty = pieces(partsInBatchCatalog(order, batchId));
       const batch = {
         id: batchId,
-        partId: 'part-1',
-        qty: pieces(BATCH_PIECES),
+        orderId: order.id,
+        typeId,
+        qty,
         materialReady: order.material,
         designDocReady: order.designDoc,
       };
@@ -373,6 +419,7 @@ export function runStand(input: {
   const shopRun = runShop({
     shop,
     dueByBatch,
+    seed: input.seed,
     rng,
     controlRng,
     controlEnabled: input.overlay === 'scrap',
@@ -453,6 +500,27 @@ export function runStand(input: {
     return facts.some((fact) => fact.operationId === operationId && fact.recordTime <= at);
   }
 
+
+  /** Тип деталей партии по состоянию цеха. */
+  function typeOfBatch(batchId: string): string {
+    const batch = shop.batches.find((item) => item.id === batchId);
+    if (batch === undefined) {
+      throw new Error(`Партия «${batchId}» не найдена в цехе.`);
+    }
+    return batch.typeId;
+  }
+
+  /** Первая деталь партии: план ПДО строится по одной детали партии. */
+  function firstPartOf(batchId: string): string | null {
+    const part = shop.parts.find((item) => item.batchId === batchId);
+    return part === undefined ? null : part.id;
+  }
+
+  /** Сколько деталей в партии сейчас. */
+  function partsInBatch(batchId: string): number {
+    return shop.parts.filter((item) => item.batchId === batchId).length;
+  }
+
   function knownQueue(at: number): QueueRow[] {
     const rows: QueueRow[] = [];
     for (const order of catalog) {
@@ -463,23 +531,32 @@ export function runStand(input: {
         continue;
       }
       for (const batchId of order.batchIds) {
-        for (const item of steps) {
-          if (item.step.effort === null) {
-            throw new Error(`У операции маршрута «${item.step.areaId}» нет длительности.`);
+        // Маршрут берётся у типа деталей партии. Тип читается из каталога, а не
+        // из цеха: партия поступившего заказа может быть ещё не запущена.
+        const type = partTypeById(typeOfBatchFromCatalog(order, batchId));
+        type.route.forEach((step, sequence) => {
+          if (step.effort === null) {
+            return;
           }
-          const operationId = `${batchId}-op-${item.sequence}`;
+          // Операции теперь на деталь: в очереди ПДО показывается первая
+          // деталь партии — план строится по партии, а не по штукам.
+          const partId = firstPartOf(batchId);
+          if (partId === null) {
+            return;
+          }
+          const operationId = `${partId}-оп-${sequence}`;
           const norm = norms.find((row) => row.operationId === operationId);
           if (!norm) {
-            continue;
+            return;
           }
           if (factVisible(operationId, at)) {
-            continue;
+            return;
           }
-          if (item.sequence > 0 && !factVisible(`${batchId}-op-${item.sequence - 1}`, at)) {
-            continue;
+          if (sequence > 0 && !factVisible(`${partId}-оп-${sequence - 1}`, at)) {
+            return;
           }
-          rows.push({ operationId, areaId: item.step.areaId, effort: item.step.effort, norm: norm.norm });
-        }
+          rows.push({ operationId, areaId: step.areaId, effort: step.effort, norm: norm.norm });
+        });
       }
     }
     return rows;
@@ -491,11 +568,18 @@ export function runStand(input: {
     }
     let minutes = 0;
     for (const batchId of order.batchIds) {
-      for (const item of steps) {
-        if (factVisible(`${batchId}-op-${item.sequence}`, at)) {
+      const type = partTypeById(typeOfBatchFromCatalog(order, batchId));
+      // Время считается по каталогу, а не по цеху: партия поступившего заказа
+      // может быть ещё не запущена, и плановый срок обязан быть всё равно.
+      // Время партии — норма типа на ОДНУ деталь, умноженная на число деталей.
+      // `step.effort` уже задан на деталь: переводить часы в минуты второй раз
+      // не нужно, двойной счёт давал срок раньше договорного.
+      const count = partsInBatchCatalog(order, batchId);
+      for (const step of type.route) {
+        if (step.effort === null) {
           continue;
         }
-        minutes += occupationMinutes(item.step.effort);
+        minutes += Math.round(occupationMinutes(step.effort) * count);
       }
     }
     return instant(at + minutes);
@@ -542,17 +626,18 @@ export function runStand(input: {
       issuedAt: at,
     });
     areaLoads = steps.map((item) => {
-      if (item.step.effort === null) {
-        throw new Error(`У участка «${item.step.areaId}» нет загрузки.`);
-      }
-      const rows = queue.filter((row) => row.areaId === item.step.areaId);
+      const rows = queue.filter((row) => row.areaId === item.area.areaId);
+      const sample = rows[0];
+      // Участок без строк в очереди всё равно попадает в реестр: загрузка
+      // берётся по единице первой строки, иначе нечего показать.
+      const kind = sample === undefined ? defaultUnitOf(item.area.areaId) : sample.effort.kind;
       const amount = rows.reduce((sum, row) => sum + row.effort.amount, 0);
       return {
-        areaId: item.step.areaId,
-        areaName: item.step.areaName,
-        capacity: capacityOf(item.step),
-        plan: amountOf(item.step.effort.kind, amount),
-        queue: amountOf(item.step.effort.kind, amount),
+        areaId: item.area.areaId,
+        areaName: item.area.areaName,
+        capacity: capacityOf(item.area),
+        plan: amountOf(kind, amount),
+        queue: amountOf(kind, amount),
       };
     });
   }

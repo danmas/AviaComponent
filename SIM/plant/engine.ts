@@ -2,8 +2,8 @@ import { pieces } from '../contract/quantity.ts';
 import type { Rng } from '../contract/rng.ts';
 import { instant, SHIFT_MINUTES, type SimInstant } from '../contract/time.ts';
 import { chargeSeats, completeOperation, launchBatch, receiveToWarehouse, recordDefect, startOperation, type NewBatch } from './batch.ts';
-import { occupationMinutes } from './occupation.ts';
-import { areaDecidesFitness, controlScrapFor } from './stand.ts';
+import { durationFor } from './duration.ts';
+import { partTypeById, areaDecidesFitness, controlScrapFor, type PartType } from './stand.ts';
 import {
   addDowntime,
   at,
@@ -76,6 +76,8 @@ export interface ScheduledLaunch {
 export interface ShopRunInput {
   readonly shop: PlantState;
   readonly dueByBatch: ReadonlyMap<string, number | null>;
+  /** Seed прогона. От него считается разброс длительности деталей. */
+  readonly seed: number;
   /** Генератор отказов станков. Контроль его не трогает. */
   readonly rng: Rng;
   /** Отдельная последовательность из того же seed. Только годность на контроле. */
@@ -268,6 +270,20 @@ export function runShop(input: ShopRunInput): ShopRun {
     return controlScrapFor(draw, portion);
   }
 
+  /** Тип детали операции: от него зависит время на участке. */
+  function typeOf(operation: PlantOperation): PartType {
+    const part = shop.parts.find((item) => item.id === operation.partId);
+    if (part === undefined) {
+      throw new Error(`Деталь «${operation.partId}» операции «${operation.id}» не найдена.`);
+    }
+    return partTypeById(part.typeId);
+  }
+
+  /** Время, которое участок занят этой деталью. Норма типа плюс разброс. */
+  function durationOf(operation: PlantOperation): number {
+    return durationFor(typeOf(operation), operation.partId, operation.areaId, input.seed);
+  }
+
   function completeDue(now: number): void {
     const due = jobs
       .filter((job) => job.finishAt === now)
@@ -306,7 +322,9 @@ export function runShop(input: ShopRunInput): ShopRun {
         warehouse: false,
       });
       if (final && scrap > 0 && areaDecidesFitness(updated.areaId)) {
-        shop = recordDefect(shop, updated.batchId, `${updated.batchId}-defect-${updated.sequence}`, pieces(scrap));
+        // Ведомость на брак одна на партию, а не на участок: иначе у партии
+        // появилось бы несколько листов с одним и тем же числом брака.
+        shop = recordDefect(shop, updated.batchId, `${updated.batchId}-брак`);
       }
       if (updated.status === 'running') {
         if (release || job.finalAt <= now) {
@@ -413,7 +431,7 @@ export function runShop(input: ShopRunInput): ShopRun {
           continue;
         }
         for (const candidate of candidates) {
-          const duration = occupationMinutes(candidate.effort);
+          const duration = durationOf(candidate);
           if (duration <= 0) {
             throw new Error(`У операции «${candidate.id}» нет длительности.`);
           }
@@ -426,13 +444,9 @@ export function runShop(input: ShopRunInput): ShopRun {
           if (resource.kind === 'cooperation') {
             throw new Error('Кооперации на маршруте стенда нет.');
           }
-          const halfPieces = Math.floor(candidate.planned / 2);
-          const halfTime = Math.floor(duration / 2);
-          if (halfPieces >= 1 && halfPieces < candidate.planned && halfTime >= 1 && halfTime < duration) {
-            place(candidate, resource.id, now, now + halfTime, halfPieces, false, now + duration);
-          } else {
-            place(candidate, resource.id, now, now + duration, null, true, now + duration);
-          }
+          // Станок и человек берут одну деталь целиком: порций пополам больше
+          // нет, потому что единица работы — деталь, а не партия.
+          place(candidate, resource.id, now, now + duration, null, true, now + duration);
           break;
         }
         continue;
@@ -454,7 +468,10 @@ export function runShop(input: ShopRunInput): ShopRun {
         if (occupied + seats > resource.chargePieces) {
           break;
         }
-        const duration = occupationMinutes(candidate.effort);
+        // Садка идёт сутки от первой посадки на всех сидящих сразу. Поэтому
+        // время берётся у первой детали, а следующие ждут её срока: норма
+        // на деталь к печи не применяется.
+        const duration = durationOf(candidate);
         if (duration <= 0) {
           throw new Error(`У операции «${candidate.id}» нет длительности.`);
         }

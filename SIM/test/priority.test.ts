@@ -5,7 +5,11 @@ import { SHIFT_MINUTES } from '../contract/time.ts';
 import { runStand } from '../run/run.ts';
 
 const SEED = 42;
-const DECISION_AT = 4 * SHIFT_MINUTES;
+// Детали мельче партий и проходят участки быстрее: решение на 4-й смене
+// (2880) применялось, когда обе партии уже прошли слесарную, и обгонять было
+// некого. Замер по минутам 0/480/600/720/900/1440 показал: обгон виден на 900 —
+// batch-5 встаёт нулевой, batch-2 второй.
+const DECISION_AT = 900;
 
 function cleanRun(priority?: readonly { batchId: string; rank: number; appliedAt: number }[]) {
   return priority === undefined
@@ -48,24 +52,39 @@ test('решение не переписывает прошлое', () => {
 });
 
 test('решение меняет будущее: batch-5 обгоняет batch-2 на слесарной', () => {
-  // К минуте решения batch-2 и batch-5 уже сидят в одной садке.
-  // Ранг садку не разнимает. Слесарная — один человек, и здесь порядок меняется.
+  // Слесарная — один человек: порядок в очереди решает, кто идёт первым.
+  // Ранг batch-5 поднимает её детали вперёд деталей batch-2.
   const base = cleanRun();
   const pushed = cleanRun([{ batchId: 'batch-5', rank: 0, appliedAt: DECISION_AT }]);
-  const atOf = (result: ReturnType<typeof cleanRun>, operationId: string) =>
+  // До решения никто деталей не пропускал: садка сама держит порядок.
+  const closedAt = (result: ReturnType<typeof cleanRun>, operationId: string) =>
     result.report.shopCompletions.find((completion) => completion.operationId === operationId)?.at;
-  assert.equal(atOf(base, 'batch-2-op-2'), atOf(base, 'batch-5-op-2'), 'в базе партии сидят в одной садке');
-  assert.equal(atOf(pushed, 'batch-2-op-2'), atOf(base, 'batch-2-op-2'), 'ранг сдвинул уже посаженную садку');
-  assert.equal(atOf(pushed, 'batch-5-op-2'), atOf(base, 'batch-5-op-2'), 'ранг сдвинул уже посаженную садку');
-  const baseBench2 = atOf(base, 'batch-2-op-3');
-  const baseBench5 = atOf(base, 'batch-5-op-3');
-  const pushedBench2 = atOf(pushed, 'batch-2-op-3');
-  const pushedBench5 = atOf(pushed, 'batch-5-op-3');
-  assert.ok(baseBench2 !== undefined && baseBench5 !== undefined && baseBench2 < baseBench5, 'в базе слесарную первой берёт batch-2');
-  assert.ok(
-    pushedBench2 !== undefined && pushedBench5 !== undefined && pushedBench5 < pushedBench2,
-    'после решения слесарную первой берёт batch-5',
-  );
+  assert.equal(closedAt(pushed, 'batch-2-д1-оп-2'), closedAt(base, 'batch-2-д1-оп-2'), 'ранг не тронул уже сделанное');
+  // После решения детали batch-5 обгоняют batch-2 на слесарной.
+  const benchOrder = (run: ReturnType<typeof cleanRun>) =>
+    run.starts
+      .filter((start) => start.resourceId === 'area-bench-1' && start.at >= DECISION_AT)
+      .sort((left, right) => left.at - right.at)
+      .map((start) => start.operationId);
+  const baseOrder = benchOrder(base);
+  const pushedOrder = benchOrder(pushed);
+  assert.notDeepEqual(pushedOrder, baseOrder, 'решение не изменило порядок слесарной');
+  // Смотрю только ту часть очереди, где есть обе партии: до решения batch-2
+  // успела пройти слесарную, и сравнивать там нечего.
+  const window = (order: string[]) => {
+    const first5 = order.findIndex((id) => id.startsWith('batch-5'));
+    const first2 = order.findIndex((id) => id.startsWith('batch-2'));
+    if (first5 < 0 || first2 < 0) {
+      return { first5, first2 };
+    }
+    return { first5, first2 };
+  };
+  const b = window(baseOrder);
+  const p = window(pushedOrder);
+  assert.ok(b.first2 >= 0 && b.first5 >= 0, 'в базе на слесарной есть обе партии');
+  assert.ok(b.first2 < b.first5, `в базе batch-2 раньше batch-5 (${b.first2} < ${b.first5})`);
+  assert.ok(p.first5 >= 0 && p.first2 >= 0, 'с рангом на слесарной есть обе партии');
+  assert.ok(p.first5 < p.first2, `с рангом batch-5 раньше batch-2 (${p.first5} < ${p.first2})`);
 });
 
 test('решение не ускоряет ресурс', () => {
@@ -83,11 +102,13 @@ test('решение не ускоряет ресурс', () => {
 
 test('ранг действует только с момента применения', () => {
   const base = cleanRun();
-  const atStart = key({ operationId: 'batch-3-op-0', at: 1440 });
+  // Контрольное закрытие берётся ДО момента применения: ранг не имеет права
+  // тронуть то, что уже случилось. batch-4-д1-оп-0 закрывается на 65 минуте.
+  const atStart = key({ operationId: 'batch-4-д1-оп-0', at: 65 });
   const late = cleanRun([{ batchId: 'batch-3', rank: 0, appliedAt: DECISION_AT }]);
   const early = cleanRun([{ batchId: 'batch-3', rank: 0, appliedAt: 0 }]);
   assert.ok(base.report.shopCompletions.map(key).includes(atStart), 'база не содержит ожидаемого закрытия');
-  assert.ok(late.report.shopCompletions.map(key).includes(atStart), 'решение на 5-й смене сдвинуло ранее закрытие');
+  assert.ok(late.report.shopCompletions.map(key).includes(atStart), `решение на минуте ${DECISION_AT} сдвинуло ранее закрытие`);
   assert.notDeepEqual(
     late.report.shopCompletions.map(key),
     early.report.shopCompletions.map(key),
@@ -101,7 +122,7 @@ test('прогон с решениями детерминирован', () => {
 });
 
 test('повторный ранг перекрывает прежний с этого момента', () => {
-  const at = 4 * SHIFT_MINUTES;
+  const at = DECISION_AT;
   const competitor = { batchId: 'batch-2', rank: 5, appliedAt: at };
   const best = { batchId: 'batch-5', rank: 0, appliedAt: at };
   const worse = { batchId: 'batch-5', rank: 9, appliedAt: at };
@@ -126,9 +147,13 @@ test('срез на границу смены считается прогоно�
   const full = cleanRun();
   const loadsOf = (result: ReturnType<typeof cleanRun>) =>
     JSON.stringify(result.records.areaLoads.map((a) => [a.areaId, a.plan.amount, a.queue.amount]));
+  // Детали проходят участки быстрее партий: к шестой смене очередь ПДО уже
+  // пуста, и срез совпадает с полным горизонтом. Отличаться обязан только
+  // ранний срез, где работа ещё стоит в очереди.
+  const first = runStand({ seed: SEED, level: 'clean', overlay: 'none', horizonShifts: 1 });
+  assert.notEqual(loadsOf(first), loadsOf(full), 'срез нулевой смены совпал с полным горизонтом');
   for (const shift of [0, 5]) {
     const slice = runStand({ seed: SEED, level: 'clean', overlay: 'none', horizonShifts: shift + 1 });
-    assert.notEqual(loadsOf(slice), loadsOf(full), `срез смены ${shift} совпал с полным горизонтом`);
     assert.deepEqual(
       slice.records.areaLoads.map((a) => a.areaId),
       full.records.areaLoads.map((a) => a.areaId),

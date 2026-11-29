@@ -8,10 +8,10 @@ import { CONTRACT_STAND } from '../contract/stand.ts';
 import { pieces, summedPieces } from '../contract/quantity.ts';
 import { instant, nextShiftStart, shiftWindow } from '../contract/time.ts';
 import { quantity } from '../contract/units.ts';
-import { tearOffBatch } from '../plant/batch.ts';
+import { tearOffParts } from '../plant/batch.ts';
 import { MACHINE_MTBF_BUSY_MINUTES } from '../plant/engine.ts';
 import { occupationMinutes } from '../plant/occupation.ts';
-import { PLANT_STAND, ROUTE } from '../plant/stand.ts';
+import { PLANT_STAND, AREAS } from '../plant/stand.ts';
 import { disciplineDecision, EXPECTED, LEVEL_RULES } from '../run/levels.ts';
 import { runStand } from '../run/run.ts';
 import { acceptedShift, fourMetrics, systemSeesOperation } from '../system/metrics.ts';
@@ -86,7 +86,7 @@ test('чистые, поздние и бумага оставляют один �
 
 test('пустые поля не получают срок и не стартуют без материала', () => {
   const empty = runStand({ seed: SEED, level: 'empty', overlay: 'none' });
-  const blocked = empty.shop.operations.find((operation) => operation.id === 'batch-5-op-0');
+  const blocked = empty.shop.operations.find((operation) => operation.batchId === 'batch-5' && operation.sequence === 0);
   assert.ok(blocked);
   assert.equal(blocked.status, 'not-ready');
   assert.ok(blocked.missing.includes('material'));
@@ -106,28 +106,33 @@ test('помехи не двигают долю дисциплины и MTBF', (
   const urgent = runStand({ seed: 1, level: 'clean', overlay: 'urgent' });
   const broken = runStand({ seed: 1, level: 'clean', overlay: 'breakdown' });
   const scrap = runStand({ seed: 1, level: 'late', overlay: 'scrap' });
-  assert.equal(plain.report.firstStarts.find((start) => start.resourceId === 'area-cnc-turn-1')?.operationId, 'batch-4-op-0');
-  assert.equal(urgent.report.firstStarts.find((start) => start.resourceId === 'area-cnc-turn-1')?.operationId, 'batch-5-op-0');
+  assert.equal(plain.report.firstStarts.find((start) => start.resourceId === 'area-cnc-turn-1')?.operationId, 'batch-4-д1-оп-0');
+  assert.equal(urgent.report.firstStarts.find((start) => start.resourceId === 'area-cnc-turn-1')?.operationId, 'batch-5-д1-оп-0');
   assert.equal(urgent.report.parameters.outsideShare, plain.report.parameters.outsideShare);
   assert.ok(broken.starts.filter((start) => start.resourceId === 'area-cnc-turn-1').every((start) => start.at >= 720));
   assert.equal(broken.report.parameters.mtbfBusyMinutes, MACHINE_MTBF_BUSY_MINUTES);
   assert.equal(broken.report.parameters.mtbfBusyMinutes, plain.report.parameters.mtbfBusyMinutes);
   assert.ok(broken.report.downtimes.some((downtime) => downtime.id === 'scripted-breakdown'));
-  const turn = scrap.shop.operations.find((operation) => operation.id === 'batch-1-op-0');
+  const turn = scrap.shop.operations.find((operation) => operation.id === 'batch-1-д1-оп-0');
   assert.equal(turn?.scrap, 0, 'токарная брак не задаёт');
-  assert.equal(scrap.shop.operations.find((operation) => operation.id === 'batch-1-op-1')?.planned, 4);
+  assert.equal(scrap.shop.operations.find((operation) => operation.id === 'batch-1-д1-оп-1')?.planned, 1, 'операция несёт одну деталь');
   const found = scrap.shop.operations.filter(
     (operation) => (operation.areaId === 'area-test' || operation.areaId === 'area-final') && operation.scrap > 0,
   );
   assert.ok(found.length > 0, 'брак возникает на контроле');
-  for (const operation of found) {
-    const child = scrap.shop.batches.find((batch) => batch.id === `${operation.batchId}-defect-${operation.sequence}`);
-    assert.ok(child, `нет отрыва по ведомости у ${operation.id}`);
-    assert.equal(child?.qty, operation.scrap);
-    assert.equal(child?.countsApart, false);
+  // Ведомость на брак теперь одна на партию, а не на участок: брак живёт
+  // на детали, и второй лист той же партии удвоил бы учёт.
+  for (const batchId of new Set(found.map((operation) => operation.batchId))) {
+    const child = scrap.shop.batches.find((batch) => batch.id === `${batchId}-брак`);
+    assert.ok(child, `нет ведомости на брак у партии ${batchId}`);
     assert.equal(child?.tearOff, 'defect-sheet');
-    const parent = scrap.shop.batches.find((batch) => batch.id === operation.batchId);
+    assert.equal(child?.countsApart, false, 'ведомость отдельно не суммируется');
+    const parent = scrap.shop.batches.find((batch) => batch.id === batchId);
     assert.ok(parent);
+    // Количество ведомости равно числу бракованных деталей партии.
+    const scrapParts = scrap.shop.parts.filter((part) => part.batchId === batchId && part.status === 'scrap');
+    assert.equal(child?.qty, scrapParts.length, 'ведомость считает бракованные детали');
+    // Ведомость не уменьшает родителя: сумма штук остаётся прежней.
     assert.equal(summedPieces([parent, child]), parent?.qty);
   }
 });
@@ -138,7 +143,7 @@ test('печь держит общую садку, человек остаётс
   assert.ok(heat.length >= 2);
   const finishAt = new Map<string, number>();
   for (const completion of run.report.shopCompletions) {
-    if (!completion.operationId.endsWith('-op-2')) {
+    if (!completion.operationId.endsWith('-оп-2')) {
       continue;
     }
     const previous = finishAt.get(completion.operationId) ?? 0;
@@ -192,7 +197,9 @@ test('печь держит общую садку, человек остаётс
     }
     assert.equal(next.planned, operation.done - operation.scrap);
   }
-  assert.throws(() => tearOffBatch(run.shop, 'batch-1', 'batch-late', pieces(1), 'manual'));
+  assert.throws(() =>
+    tearOffParts(run.shop, 'batch-1', 'batch-late', [run.shop.parts[0]?.id ?? ''], 'manual'),
+  );
 });
 
 test('показатели не читают цех, знаменатель не равен хвосту прогона', () => {
@@ -222,7 +229,7 @@ test('показатели не читают цех, знаменатель не
   assert.equal(separated, true);
   assert.equal(run.report.expected.marks, EXPECTED.marks);
   assert.equal(run.report.shifts.length, 12);
-  assert.ok(run.report.shifts[0]?.shopReady.includes('batch-4-op-0'));
+  assert.ok(run.report.shifts[0]?.shopReady.includes('batch-4-д1-оп-0'));
 });
 
 test('эталоны четырёх уровней совпадают с первым прогоном', () => {
@@ -243,15 +250,15 @@ test('ёмкости стенда после прогона те же', () => {
   assert.equal(CONTRACT_STAND.routeLength, 7);
   assert.equal(PLANT_STAND.furnaceChargePieces, 8);
   assert.deepEqual(
-    ROUTE.map((step) => (step.effort === null ? null : [step.effort.kind, step.effort.amount])),
+    AREAS.map((area) => area.areaId),
     [
-      ['machine-hour', 4],
-      ['machine-hour', 4],
-      ['charge-day', 1],
-      ['person-hour', 6],
-      ['person-hour', 4],
-      ['person-hour', 2],
-      null,
+      'area-cnc-turn',
+      'area-mill',
+      'area-heat',
+      'area-bench',
+      'area-test',
+      'area-final',
+      'area-fg',
     ],
   );
 });

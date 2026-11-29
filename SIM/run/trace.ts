@@ -1,6 +1,7 @@
 import { SHIFT_MINUTES } from '../contract/time.ts';
 import type { ShopCompletion, ShopStart } from '../plant/engine.ts';
 import type { PlantBatch, PlantOperation } from '../plant/state.ts';
+import type { Part, PartEvent } from '../plant/part.ts';
 import type {
   AcceptedShiftValue,
   FourMetrics,
@@ -81,13 +82,38 @@ export interface TraceDecisionEvent {
   readonly rank: number | null;
 }
 
+/**
+ * Событие детали. Пишется из истории самой детали, а не пересчитывается
+ * из операций: история — часть модели, и след обязан показывать то же самое.
+ *
+ * Шесть типов из ТЗ: появилась, встала в очередь, взята ресурсом, закрыта
+ * (передана дальше), признана браком, достигла склада. Седьмой — отрыв.
+ */
+export interface TracePartEvent {
+  readonly at: number;
+  readonly type:
+    | 'part-appeared'
+    | 'part-ready'
+    | 'part-started'
+    | 'part-closed'
+    | 'part-scrap'
+    | 'part-stock'
+    | 'part-apart';
+  readonly partId: string;
+  readonly batchId: string;
+  readonly typeId: string;
+  readonly areaId: string | null;
+  readonly sequence: number;
+}
+
 export type TraceEvent =
   | TraceOrderEvent
   | TraceBatchEvent
   | TraceReadyEvent
   | TraceStartedEvent
   | TraceCompletedEvent
-  | TraceDecisionEvent;
+  | TraceDecisionEvent
+  | TracePartEvent;
 
 export interface TraceMetric<T> {
   readonly value: T;
@@ -106,6 +132,16 @@ export interface TraceFrameBatch {
   readonly waitedMinutes: number;
 }
 
+export interface TraceFramePart {
+  readonly partId: string;
+  readonly batchId: string;
+  readonly typeId: string;
+  readonly areaId: string | null;
+  readonly status: string;
+  readonly sequence: number;
+  readonly waitedMinutes: number;
+}
+
 export interface TraceFrame {
   readonly shift: number;
   readonly at: number;
@@ -116,6 +152,8 @@ export interface TraceFrame {
     readonly scheduleRisk: TraceMetric<ScheduleRiskValue>;
   };
   readonly batches: readonly TraceFrameBatch[];
+  /** Положение каждой детали на границе смены. */
+  readonly parts: readonly TraceFramePart[];
 }
 
 export interface Trace {
@@ -142,6 +180,7 @@ export interface TraceFrameSource {
   readonly metrics: FourMetrics;
   readonly batches: readonly PlantBatch[];
   readonly operations: readonly PlantOperation[];
+  readonly parts: readonly Part[];
 }
 
 export interface TraceBuildInput {
@@ -160,6 +199,8 @@ export interface TraceBuildInput {
   }[];
   readonly batches: readonly PlantBatch[];
   readonly operations: readonly PlantOperation[];
+  /** Детали: положение в кадре и события в следе берутся отсюда. */
+  readonly parts: readonly Part[];
   readonly starts: readonly ShopStart[];
   readonly completions: readonly ShopCompletion[];
   readonly decisions: readonly TraceDecision[];
@@ -196,6 +237,116 @@ function requireOperation(operations: ReadonlyMap<string, PlantOperation>, opera
     throw new Error(`Операция «${operationId}» есть в ходе прогона и отсутствует в цехе.`);
   }
   return operation;
+}
+
+
+/** Тип события следа по событию истории детали. */
+function partEventType(event: PartEvent): TracePartEvent['type'] | null {
+  switch (event.type) {
+    case 'appeared':
+      return 'part-appeared';
+    case 'ready':
+      return 'part-ready';
+    case 'started':
+      return 'part-started';
+    case 'closed':
+      return 'part-closed';
+    case 'scrap':
+      return 'part-scrap';
+    case 'stock':
+      return 'part-stock';
+    case 'apart':
+      return 'part-apart';
+    default:
+      return null;
+  }
+}
+
+/** Порядок событий внутри одной минуты: от появления к складу. */
+function partPhase(event: PartEvent): number {
+  switch (event.type) {
+    case 'appeared':
+      return 0;
+    case 'ready':
+      return 1;
+    case 'started':
+      return 2;
+    case 'closed':
+      return 3;
+    case 'scrap':
+      return 4;
+    case 'apart':
+      return 5;
+    case 'stock':
+      return 6;
+    default:
+      return 7;
+  }
+}
+
+/**
+ * Положение деталей на границе смены.
+ *
+ * Берётся из истории детали, а не из операций: деталь помнит свои переходы,
+ * и кадр обязан показывать то же состояние, что и её история на эту минуту.
+ */
+function partsOf(parts: readonly Part[], boundary: number): TraceFramePart[] {
+  const rows: TraceFramePart[] = [];
+  for (const part of parts) {
+    const seen = part.history.filter((event) => event.at <= boundary);
+    const appeared = seen.find((event) => event.type === 'appeared');
+    if (appeared === undefined) {
+      continue;
+    }
+    const last = seen[seen.length - 1];
+    if (last === undefined) {
+      continue;
+    }
+    const status = statusAt(last);
+    if (status === null) {
+      continue;
+    }
+    const readyAt = seen.find((event) => event.type === 'ready');
+    const startedAt = seen.find((event) => event.type === 'started');
+    let waited = 0;
+    if (status === 'ready' && readyAt !== undefined) {
+      waited = boundary - readyAt.at;
+    } else if (startedAt !== undefined && readyAt !== undefined) {
+      waited = startedAt.at - readyAt.at;
+    }
+    rows.push({
+      partId: part.id,
+      batchId: part.batchId,
+      typeId: part.typeId,
+      areaId: last.areaId ?? part.areaId,
+      status,
+      sequence: part.sequence,
+      waitedMinutes: Math.max(0, waited),
+    });
+  }
+  return rows;
+}
+
+/** Состояние детали по последнему событию её истории на минуту. */
+function statusAt(event: PartEvent): string | null {
+  switch (event.type) {
+    case 'appeared':
+      return 'not-ready';
+    case 'ready':
+      return 'ready';
+    case 'started':
+      return 'running';
+    case 'closed':
+      return 'transfered';
+    case 'scrap':
+      return 'scrap';
+    case 'stock':
+      return 'stock';
+    case 'apart':
+      return 'apart';
+    default:
+      return null;
+  }
 }
 
 function frameOf(source: TraceFrameSource): TraceFrame {
@@ -264,6 +415,7 @@ function frameOf(source: TraceFrameSource): TraceFrame {
       },
     },
     batches,
+    parts: partsOf(source.parts, boundary),
   };
 }
 
@@ -394,6 +546,32 @@ export function buildTrace(input: TraceBuildInput): Trace {
           batchId,
           appliedAt: decision.appliedAt,
           rank: null,
+        },
+      );
+    }
+  }
+
+  // События деталей берутся из их истории: модель уже записала каждый
+  // переход, и след не пересчитывает его заново.
+  for (const part of input.parts) {
+    for (const event of part.history) {
+      if (event.at >= end) {
+        continue;
+      }
+      const type = partEventType(event);
+      if (type === null) {
+        continue;
+      }
+      push(
+        { at: event.at, group: 4, id: part.id, phase: partPhase(event) },
+        {
+          at: event.at,
+          type,
+          partId: part.id,
+          batchId: part.batchId,
+          typeId: part.typeId,
+          areaId: event.areaId,
+          sequence: part.sequence,
         },
       );
     }

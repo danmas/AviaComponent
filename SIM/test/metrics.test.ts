@@ -70,7 +70,8 @@ test('подмена цеха и истинного времени не меня
 
   let shop = launchBatch(createShop(), {
     id: 'hidden',
-    partId: 'p',
+    orderId: 'order-1',
+    typeId: 'тип-1',
     qty: pieces(4),
     materialReady: true,
     designDocReady: true,
@@ -78,7 +79,9 @@ test('подмена цеха и истинного времени не меня
   const hidden = shop.operations[0];
   assert.ok(hidden);
   shop = startOperation(shop, hidden.id, 'area-cnc-turn-1');
-  shop = completeOperation(shop, hidden.id, hidden.planned, pieces(3));
+  // Операция несёт одну деталь: брак либо она, либо ничего. Смысл теста —
+  // что подмена цеха не видна показателям, а не размер брака.
+  shop = completeOperation(shop, hidden.id, hidden.planned, hidden.planned);
   assert.equal(operationVisibleInShop(shop, hidden.id), true);
   assert.equal(systemSeesOperation(data, hidden.id), false);
 

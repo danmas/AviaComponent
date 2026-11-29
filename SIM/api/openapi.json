@@ -458,21 +458,7 @@
                           },
                           "queueByUnit": {
                             "type": "array",
-                            "items": {
-                              "type": "object",
-                              "properties": {
-                                "unit": {
-                                  "type": "string"
-                                },
-                                "amount": {
-                                  "type": "integer"
-                                }
-                              },
-                              "required": [
-                                "amount",
-                                "unit"
-                              ]
-                            }
+                            "items": {}
                           }
                         },
                         "required": [
@@ -528,7 +514,7 @@
                         ]
                       },
                       "coverage": {
-                        "type": "number"
+                        "type": "integer"
                       },
                       "reads": {
                         "type": "array",
@@ -852,21 +838,7 @@
                           },
                           "queueByUnit": {
                             "type": "array",
-                            "items": {
-                              "type": "object",
-                              "properties": {
-                                "unit": {
-                                  "type": "string"
-                                },
-                                "amount": {
-                                  "type": "integer"
-                                }
-                              },
-                              "required": [
-                                "amount",
-                                "unit"
-                              ]
-                            }
+                            "items": {}
                           }
                         },
                         "required": [
@@ -922,7 +894,7 @@
                         ]
                       },
                       "coverage": {
-                        "type": "number"
+                        "type": "integer"
                       },
                       "reads": {
                         "type": "array",
@@ -1204,21 +1176,7 @@
                                     },
                                     "queueByUnit": {
                                       "type": "array",
-                                      "items": {
-                                        "type": "object",
-                                        "properties": {
-                                          "unit": {
-                                            "type": "string"
-                                          },
-                                          "amount": {
-                                            "type": "integer"
-                                          }
-                                        },
-                                        "required": [
-                                          "amount",
-                                          "unit"
-                                        ]
-                                      }
+                                      "items": {}
                                     }
                                   },
                                   "required": [
@@ -1274,7 +1232,7 @@
                                   ]
                                 },
                                 "coverage": {
-                                  "type": "number"
+                                  "type": "integer"
                                 },
                                 "reads": {
                                   "type": "array",
@@ -1552,11 +1510,20 @@
                     "id": {
                       "type": "string"
                     },
-                    "partId": {
+                    "orderId": {
+                      "type": "string"
+                    },
+                    "typeId": {
                       "type": "string"
                     },
                     "qty": {
                       "type": "integer"
+                    },
+                    "partIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
                     },
                     "parentId": {
                       "type": "null",
@@ -1575,12 +1542,6 @@
                     "designDocReady": {
                       "type": "boolean"
                     },
-                    "operationIds": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    },
                     "appearedAt": {
                       "type": "integer"
                     }
@@ -1591,11 +1552,12 @@
                     "designDocReady",
                     "id",
                     "materialReady",
-                    "operationIds",
+                    "orderId",
                     "parentId",
-                    "partId",
+                    "partIds",
                     "qty",
-                    "tearOff"
+                    "tearOff",
+                    "typeId"
                   ]
                 }
               },
@@ -1605,6 +1567,9 @@
                   "type": "object",
                   "properties": {
                     "id": {
+                      "type": "string"
+                    },
+                    "partId": {
                       "type": "string"
                     },
                     "batchId": {
@@ -1649,7 +1614,7 @@
                           "type": "string"
                         },
                         "amount": {
-                          "type": "integer"
+                          "type": "number"
                         }
                       },
                       "required": [
@@ -1670,6 +1635,7 @@
                     "effort",
                     "id",
                     "missing",
+                    "partId",
                     "planned",
                     "readyAt",
                     "resourceId",
@@ -1677,6 +1643,77 @@
                     "sequence",
                     "startedAt",
                     "status"
+                  ]
+                }
+              },
+              "parts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "typeId": {
+                      "type": "string"
+                    },
+                    "batchId": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "sequence": {
+                      "type": "integer"
+                    },
+                    "areaId": {
+                      "type": "string"
+                    },
+                    "readyAt": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "startedAt": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "history": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "at": {
+                            "type": "integer"
+                          },
+                          "type": {
+                            "type": "string"
+                          },
+                          "areaId": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "areaId",
+                          "at",
+                          "note",
+                          "type"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "areaId",
+                    "batchId",
+                    "history",
+                    "id",
+                    "readyAt",
+                    "sequence",
+                    "startedAt",
+                    "status",
+                    "typeId"
                   ]
                 }
               },
@@ -1717,6 +1754,7 @@
               "downtimes",
               "now",
               "operations",
+              "parts",
               "resources"
             ]
           },
@@ -2106,6 +2144,15 @@
                 "startedAt": {
                   "type": "integer"
                 },
+                "partId": {
+                  "type": "string"
+                },
+                "typeId": {
+                  "type": "string"
+                },
+                "sequence": {
+                  "type": "integer"
+                },
                 "done": {
                   "type": "integer"
                 },
@@ -2185,21 +2232,7 @@
                             },
                             "queueByUnit": {
                               "type": "array",
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "unit": {
-                                    "type": "string"
-                                  },
-                                  "amount": {
-                                    "type": "integer"
-                                  }
-                                },
-                                "required": [
-                                  "amount",
-                                  "unit"
-                                ]
-                              }
+                              "items": {}
                             }
                           },
                           "required": [
@@ -2243,7 +2276,7 @@
                           ]
                         },
                         "coverage": {
-                          "type": "number"
+                          "type": "integer"
                         }
                       },
                       "required": [
@@ -2315,12 +2348,51 @@
                       "waitedMinutes"
                     ]
                   }
+                },
+                "parts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "partId": {
+                        "type": "string"
+                      },
+                      "batchId": {
+                        "type": "string"
+                      },
+                      "typeId": {
+                        "type": "string"
+                      },
+                      "areaId": {
+                        "type": "string"
+                      },
+                      "status": {
+                        "type": "string"
+                      },
+                      "sequence": {
+                        "type": "integer"
+                      },
+                      "waitedMinutes": {
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "areaId",
+                      "batchId",
+                      "partId",
+                      "sequence",
+                      "status",
+                      "typeId",
+                      "waitedMinutes"
+                    ]
+                  }
                 }
               },
               "required": [
                 "at",
                 "batches",
                 "metrics",
+                "parts",
                 "shift"
               ]
             }

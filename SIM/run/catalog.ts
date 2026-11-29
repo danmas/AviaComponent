@@ -15,6 +15,11 @@ export interface StandOrder {
   readonly designDoc: boolean;
   readonly norms: boolean;
   readonly batchIds: readonly string[];
+  /**
+   * Тип деталей и размер каждой партии заказа.
+   * Размер — атрибут: константы стенда здесь нет.
+   */
+  readonly batchTypes: Readonly<Record<string, { readonly typeId: string; readonly pieces: number }>>;
   /** Минута, на которой заказ регистрируется. Не выводится из других полей. */
   readonly arrivesAt: number;
   /**
@@ -32,6 +37,7 @@ const BASE_ORDERS: readonly StandOrder[] = [
     designDoc: true,
     norms: true,
     batchIds: ['batch-1', 'batch-2'],
+    batchTypes: { 'batch-1': { typeId: 'тип-1', pieces: 4 }, 'batch-2': { typeId: 'тип-2', pieces: 4 } },
     arrivesAt: 0,
     acceptedByDefault: true,
   },
@@ -42,6 +48,7 @@ const BASE_ORDERS: readonly StandOrder[] = [
     designDoc: true,
     norms: true,
     batchIds: ['batch-3'],
+    batchTypes: { 'batch-3': { typeId: 'тип-3', pieces: 3 } },
     arrivesAt: 0,
     acceptedByDefault: true,
   },
@@ -52,6 +59,7 @@ const BASE_ORDERS: readonly StandOrder[] = [
     designDoc: true,
     norms: true,
     batchIds: ['batch-4'],
+    batchTypes: { 'batch-4': { typeId: 'тип-1', pieces: 5 } },
     arrivesAt: 0,
     acceptedByDefault: true,
   },
@@ -62,6 +70,7 @@ const BASE_ORDERS: readonly StandOrder[] = [
     designDoc: true,
     norms: true,
     batchIds: ['batch-5', 'batch-6'],
+    batchTypes: { 'batch-5': { typeId: 'тип-2', pieces: 2 }, 'batch-6': { typeId: 'тип-3', pieces: 4 } },
     arrivesAt: 0,
     acceptedByDefault: true,
   },
@@ -78,6 +87,7 @@ const INCOMING_ORDER: StandOrder = {
   designDoc: true,
   norms: true,
   batchIds: ['batch-7'],
+    batchTypes: { 'batch-7': { typeId: 'тип-1', pieces: 2 } },
   arrivesAt: INCOMING_ARRIVAL,
   acceptedByDefault: false,
 };

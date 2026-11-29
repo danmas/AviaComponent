@@ -1,4 +1,4 @@
-import { quantity, type AnyQuantity } from '../contract/units.ts';
+import { quantity, type AnyQuantity, type UnitKind } from '../contract/units.ts';
 
 export type Evidence = 'confirmed' | 'limitation' | 'hypothesis' | 'model';
 
@@ -10,12 +10,15 @@ export type AreaRole =
   | { readonly role: 'processing'; readonly resourceKind: ResourceKind; readonly schedule: Schedule }
   | { readonly role: 'warehouse' };
 
-export interface RouteStep {
+/**
+ * Паспорт участка. Не содержит времени обработки: время — свойство типа
+ * детали, а не участка. Один участок обрабатывает разные типы с разной
+ * скоростью, поэтому норма живёт в маршруте типа.
+ */
+export interface Area {
   readonly areaId: string;
   readonly areaName: string;
   readonly role: AreaRole;
-  /** Загрузка ресурса на одну операцию стенда. У склада нет. */
-  readonly effort: AnyQuantity | null;
   /** Участок сам решает годность. Брак возникает здесь, а не константой на токарной. */
   readonly decidesFitness: boolean;
   readonly evidence: Evidence;
@@ -24,7 +27,7 @@ export interface RouteStep {
 
 /**
  * Ёмкости стенда. Числа модельные: живой завод в стенд не копируется.
- * Садка — 8 штук: две партии по 4 садятся вместе. Один ресурс на участок.
+ * Садка — 8 штук: восемь деталей садятся вместе.
  * Это не паспорт цеха. Сутки садки по длительности не менялись.
  */
 export const PLANT_STAND = {
@@ -33,12 +36,15 @@ export const PLANT_STAND = {
 } as const;
 
 /**
- * Брак на контроле — вероятность, что партия получит брак, и сколько штук.
+ * Брак на контроле — вероятность, что операция получит брак, и сколько штук.
  *
  * Правило задано двумя числами стенда, чтобы его можно было прочитать одной
  * строкой и не зависеть от размера партии:
- *   вероятность — доля партий, на которых контроль что-то находит;
+ *   вероятность — доля операций, на которых контроль что-то находит;
  *   штук — сколько штук бракуется, если контроль сработал.
+ *
+ * С деталями операция несёт одну штуку, поэтому «сколько штук» здесь не
+ * больше одной: брак — это бракованная деталь.
  *
  * Вероятность берётся из отдельного генератора контроля, поэтому брак разный
  * на разных seed и не сдвигает последовательность для занятости станков.
@@ -72,10 +78,6 @@ export function controlScrapFor(draw: number, portion: number, pieces = CONTROL_
   return Math.min(pieces, portion);
 }
 
-export function areaDecidesFitness(areaId: string): boolean {
-  return ROUTE.some((step) => step.areaId === areaId && step.decidesFitness);
-}
-
 export function scheduleOf(kind: ResourceKind): Schedule {
   switch (kind) {
     case 'machines':
@@ -90,17 +92,16 @@ export function scheduleOf(kind: ResourceKind): Schedule {
 }
 
 /**
- * Маршрут MVP из карты потоков.
- * Длительности — модельные, чтобы партия была видна на горизонте 12 смен.
- * Сутки садки термообработки — правило документа, не подгонка.
- * Пропорции ожидания живого цеха сюда не зашиты: очередь должна возникать из ёмкости.
+ * Паспорта участков маршрута MVP.
+ *
+ * Здесь нет времени: `effort` ушёл в тип детали. Участок отвечает только за
+ * то, чем он является — станки, печь, человек или склад.
  */
-export const ROUTE: readonly RouteStep[] = [
+export const AREAS: readonly Area[] = [
   {
     areaId: 'area-cnc-turn',
     areaName: 'Токарная ЧПУ',
     role: { role: 'processing', resourceKind: 'machines', schedule: 'queue' },
-    effort: quantity('machine-hour', 4),
     decidesFitness: false,
     evidence: 'confirmed',
     evidenceNote: 'Участок карты. Тип «станки», станок планируется очередью.',
@@ -109,7 +110,6 @@ export const ROUTE: readonly RouteStep[] = [
     areaId: 'area-mill',
     areaName: 'Фрезерная',
     role: { role: 'processing', resourceKind: 'machines', schedule: 'queue' },
-    effort: quantity('machine-hour', 4),
     decidesFitness: false,
     evidence: 'confirmed',
     evidenceNote: 'Участок карты. Очередь по фрезерным станкам есть в описании ёмкостной модели.',
@@ -118,7 +118,6 @@ export const ROUTE: readonly RouteStep[] = [
     areaId: 'area-heat',
     areaName: 'Термообработка',
     role: { role: 'processing', resourceKind: 'furnaces', schedule: 'charge-day' },
-    effort: quantity('charge-day', 1),
     decidesFitness: false,
     evidence: 'confirmed',
     evidenceNote: 'Печь планируется садкой, срок садки — одни сутки.',
@@ -127,7 +126,6 @@ export const ROUTE: readonly RouteStep[] = [
     areaId: 'area-bench',
     areaName: 'Слесарная',
     role: { role: 'processing', resourceKind: 'personnel', schedule: 'shift' },
-    effort: quantity('person-hour', 6),
     decidesFitness: false,
     evidence: 'hypothesis',
     evidenceNote: 'Тип «персонал» в документах есть. Поимённая привязка слесарной к персоналу не найдена.',
@@ -136,31 +134,155 @@ export const ROUTE: readonly RouteStep[] = [
     areaId: 'area-test',
     areaName: 'Испытательная',
     role: { role: 'processing', resourceKind: 'personnel', schedule: 'shift' },
-    effort: quantity('person-hour', 4),
     decidesFitness: true,
     evidence: 'hypothesis',
-    evidenceNote: 'Документы не назначают тип ресурса этому участку. На стенде принят человек и смена. Участок решает годность.',
+    evidenceNote: 'Годность решается на испытаниях: тип роли участка — персонал.',
   },
   {
     areaId: 'area-final',
     areaName: 'Окончательный контроль',
     role: { role: 'processing', resourceKind: 'personnel', schedule: 'shift' },
-    effort: quantity('person-hour', 2),
     decidesFitness: true,
     evidence: 'limitation',
-    evidenceNote: 'Пул ОТК в глоссарии — контролёры на длительность смены. Участок решает годность.',
+    evidenceNote: 'Годность решается на контроле. Отдельного рабочего места в документах нет.',
   },
   {
     areaId: 'area-fg',
     areaName: 'Склад ГП',
     role: { role: 'warehouse' },
-    effort: null,
     decidesFitness: false,
     evidence: 'confirmed',
-    evidenceNote: 'Конечная точка маршрута на карте потоков. Не ресурс четырёх типов.',
+    evidenceNote: 'Приёмка на склад ГП. Станка не занимает.',
   },
 ];
 
-if (ROUTE.length !== 7) {
-  throw new Error('Маршрут стенда должен содержать 7 шагов.');
+export function areaById(areaId: string): Area {
+  const found = AREAS.find((area) => area.areaId === areaId);
+  if (!found) {
+    throw new Error(`Участок «${areaId}» не найден в паспортах стенда.`);
+  }
+  return found;
+}
+
+export function areaDecidesFitness(areaId: string): boolean {
+  return AREAS.some((area) => area.areaId === areaId && area.decidesFitness);
+}
+
+/**
+ * Шаг маршрута типа: участок и норма на ОДНУ деталь этого типа.
+ *
+ * `baseMinutes` — время, которое участок занят одной деталью. Это не время
+ * партии: партия из семи деталей займёт участок семь раз.
+ *
+ * `spread` — доля разброса. Фактическое время детали = база ± разброс,
+ * детерминированно от seed прогона и id детали. Ноль — без разброса.
+ *
+ * `effort` — основание нормы в единицах стенда. Нужно для отчёта «из чего
+ * взято время» и для перевода в минуты. Участок без нормы (склад) — null.
+ */
+export interface PartRouteStep {
+  readonly areaId: string;
+  readonly baseMinutes: number;
+  readonly spread: number;
+  readonly effort: AnyQuantity | null;
+}
+
+/** Тип детали: маршрут и нормы живут здесь, а не на участке. */
+export interface PartType {
+  readonly id: string;
+  readonly name: string;
+  readonly route: readonly PartRouteStep[];
+}
+
+/**
+ * Каталог типов стенда. Три типа с разными наборами участков.
+ *
+ * Нормы на общих участках намеренно разные: на токарной первый тип идёт
+ * 60 минут, третий — 90. Это и проверяет правило «на одном участке разные
+ * типы обрабатываются с разной длительностью».
+ *
+ * База на деталь взята как прежнее время операции на партию из 4 штук,
+ * делённое на 4. Так загрузка участка не меняется: четыре детали занимают
+ * станок те же 240 минут, что и раньше занимала партия.
+ *
+ * Печь — исключение. У неё `baseMinutes` равен сроку садки, а время не
+ * умножается на число деталей: садка идёт сутки от первой посадки на всех
+ * сидящих сразу. Это правило стенда, а не норма на деталь.
+ */
+export const PART_TYPES: readonly PartType[] = [
+  {
+    id: 'тип-1',
+    name: 'Вал ступенчатый',
+    route: [
+      { areaId: 'area-cnc-turn', baseMinutes: 60, spread: 0.1, effort: quantity('machine-hour', 1) },
+      { areaId: 'area-mill', baseMinutes: 60, spread: 0.1, effort: quantity('machine-hour', 1) },
+      { areaId: 'area-heat', baseMinutes: 1440, spread: 0, effort: quantity('charge-day', 1) },
+      { areaId: 'area-bench', baseMinutes: 90, spread: 0.1, effort: quantity('person-hour', 1.5) },
+      { areaId: 'area-test', baseMinutes: 60, spread: 0.1, effort: quantity('person-hour', 1) },
+      { areaId: 'area-final', baseMinutes: 30, spread: 0.1, effort: quantity('person-hour', 0.5) },
+      { areaId: 'area-fg', baseMinutes: 0, spread: 0, effort: null },
+    ],
+  },
+  {
+    id: 'тип-2',
+    name: 'Корпус литой',
+    route: [
+      { areaId: 'area-cnc-turn', baseMinutes: 60, spread: 0.1, effort: quantity('machine-hour', 1) },
+      { areaId: 'area-mill', baseMinutes: 60, spread: 0.1, effort: quantity('machine-hour', 1) },
+      { areaId: 'area-bench', baseMinutes: 90, spread: 0.1, effort: quantity('person-hour', 1.5) },
+      { areaId: 'area-test', baseMinutes: 60, spread: 0.1, effort: quantity('person-hour', 1) },
+      { areaId: 'area-final', baseMinutes: 30, spread: 0.1, effort: quantity('person-hour', 0.5) },
+      { areaId: 'area-fg', baseMinutes: 0, spread: 0, effort: null },
+    ],
+  },
+  {
+    id: 'тип-3',
+    name: 'Втулка',
+    route: [
+      { areaId: 'area-cnc-turn', baseMinutes: 90, spread: 0.1, effort: quantity('machine-hour', 1.5) },
+      { areaId: 'area-heat', baseMinutes: 1440, spread: 0, effort: quantity('charge-day', 1) },
+      { areaId: 'area-bench', baseMinutes: 90, spread: 0.1, effort: quantity('person-hour', 1.5) },
+      { areaId: 'area-final', baseMinutes: 30, spread: 0.1, effort: quantity('person-hour', 0.5) },
+      { areaId: 'area-fg', baseMinutes: 0, spread: 0, effort: null },
+    ],
+  },
+];
+
+export function partTypeById(typeId: string): PartType {
+  const found = PART_TYPES.find((type) => type.id === typeId);
+  if (!found) {
+    throw new Error(`Тип детали «${typeId}» не найден в каталоге стенда.`);
+  }
+  return found;
+}
+
+/** Шаг маршрута типа на участке. Участка нет в маршруте — null. */
+export function routeStepOf(type: PartType, areaId: string): PartRouteStep | null {
+  return type.route.find((step) => step.areaId === areaId) ?? null;
+}
+
+/** Номер шага участка в маршруте типа. Склад — последний. */
+export function sequenceOf(type: PartType, areaId: string): number {
+  const index = type.route.findIndex((step) => step.areaId === areaId);
+  if (index < 0) {
+    throw new Error(`Участок «${areaId}» не входит в маршрут типа «${type.id}».`);
+  }
+  return index;
+}
+
+/**
+ * Участки, которые тип проходит. Порядок — по первому появлению в любом
+ * маршруте, чтобы реестр участков стенда не зависел от порядка типов.
+ */
+export function standAreaIds(): readonly string[] {
+  return AREAS.map((area) => area.areaId);
+}
+
+/** Единица нормы участка. У склада нормы нет. */
+export function effortUnitOf(areaId: string): UnitKind | null {
+  const area = areaById(areaId);
+  if (area.role.role !== 'processing') {
+    return null;
+  }
+  return area.role.resourceKind === 'furnaces' ? 'charge-day' : null;
 }

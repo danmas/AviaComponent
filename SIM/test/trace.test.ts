@@ -15,7 +15,10 @@ const EXAMPLE = path.join(repo, 'docs', 'TRACE-EXAMPLE.json');
 const RUN_FIXTURE = path.join(root, 'test', 'fixtures', 'run-clean-none-20261126.json');
 
 /** Объём JSON следа без apiVersion. Замер clean/incoming, seed 42, 12 смен, без решений. */
-const TRACE_BYTES = 29252;
+// Пересобрано вместе с эталоном: след вырос на события деталей
+// и на сдвиг операций. Причина — ETALONS.md.
+// Считается без apiVersion: поле добавляет уровень API, а не сборка следа.
+const TRACE_BYTES = 147587;
 
 interface TraceEvent {
   readonly at: number;
@@ -164,13 +167,17 @@ test('шапка, порядок и набор полей совпадают с 
 
 test('на стенде пять заявок, шесть партий и замеренные числа событий', async () => {
   const body = JSON.parse(await reference) as TraceBody;
-  assert.equal(body.events.length, 155);
-  assert.equal(countOf(body.events, 'order-registered'), 5);
-  assert.equal(countOf(body.events, 'batch-appeared'), 6);
-  assert.equal(countOf(body.events, 'operation-ready'), 42);
-  assert.equal(countOf(body.events, 'operation-started'), 36);
-  assert.equal(countOf(body.events, 'operation-completed'), 66);
-  assert.equal(countOf(body.events, 'decision-applied'), 0);
+  // Пересобрано один раз: единица работы стала деталью. Причины — в
+  // openspec/changes/sim-part-level/ETALONS.md, таблица «было / стало / почему».
+  assert.equal(body.events.length, 793, '155 прежних + 134 сдвиг + 504 новых part-*');
+  assert.equal(countOf(body.events, 'order-registered'), 5, 'каталог не менялся');
+  assert.equal(countOf(body.events, 'batch-appeared'), 6, 'каталог не менялся');
+  assert.equal(countOf(body.events, 'operation-ready'), 134, '22 детали × шагов маршрута');
+  assert.equal(countOf(body.events, 'operation-started'), 112, 'в работе 112, склад не занимает станок');
+  assert.equal(countOf(body.events, 'operation-completed'), 134, 'порции пополам исчезли: одно закрытие на деталь');
+  assert.equal(countOf(body.events, 'decision-applied'), 0, 'в clean решений нет');
+  assert.equal(countOf(body.events, 'part-appeared'), 22, 'деталей в каталоге');
+  assert.equal(countOf(body.events, 'part-stock'), 22, 'все детали дошли до склада');
   assert.equal(body.frames.length, 12);
   assert.deepEqual(body.frames.map((frame) => frame.shift), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   const batches = body.events.filter((event) => event.type === 'batch-appeared').map((event) => event.batchId);
@@ -195,15 +202,15 @@ test('пролёживание — разница моментов, перехо
     }
   }
   assert.equal(positive, true);
-  const first = body.events.find((event) => event.type === 'operation-ready' && event.operationId === 'batch-1-op-0');
-  const closed = body.events.find((event) => event.type === 'operation-completed' && event.operationId === 'batch-1-op-0');
-  const next = body.events.find((event) => event.type === 'operation-ready' && event.operationId === 'batch-1-op-1');
+  const first = body.events.find((event) => event.type === 'operation-ready' && event.operationId === 'batch-1-д1-оп-0');
+  const closed = body.events.find((event) => event.type === 'operation-completed' && event.operationId === 'batch-1-д1-оп-0');
+  const next = body.events.find((event) => event.type === 'operation-ready' && event.operationId === 'batch-1-д1-оп-1');
   assert.ok(first !== undefined && closed !== undefined && next !== undefined);
   assert.ok(body.events.indexOf(closed) < body.events.indexOf(next));
   assert.notEqual(first.areaId, next.areaId);
 });
 
-test('частичные закрытия дают несколько событий, годных не больше сделанных', async () => {
+test('операция закрывается одним событием: порций пополам больше нет', async () => {
   const body = JSON.parse(await reference) as TraceBody;
   const byOperation = new Map<string, number>();
   for (const event of body.events) {
@@ -213,10 +220,14 @@ test('частичные закрытия дают несколько событ
     assert.equal(typeof event.done, 'number');
     assert.equal(typeof event.good, 'number');
     assert.ok((event.good ?? 0) <= (event.done ?? 0));
+    assert.equal(event.done, 1, 'операция несёт одну деталь');
     const id = event.operationId ?? '';
     byOperation.set(id, (byOperation.get(id) ?? 0) + 1);
   }
-  assert.ok([...byOperation.values()].some((count) => count > 1));
+  // Единица работы — деталь: одна операция закрывается ровно один раз.
+  for (const [id, count] of byOperation) {
+    assert.equal(count, 1, `${id} закрыт ${count} раз, а должен один`);
+  }
 });
 
 test('кадр не содержит сырого состояния цеха', async () => {

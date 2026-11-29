@@ -26,31 +26,84 @@
     {
       "at": 0,
       "type": "operation-ready",
-      "operationId": "batch-1-op-0",
+      "operationId": "batch-1-д1-оп-0",
       "batchId": "batch-1",
       "areaId": "area-cnc-turn",
       "readyAt": 0
     },
     {
-      "at": 240,
-      "type": "operation-started",
-      "operationId": "batch-1-op-0",
+      "at": 0,
+      "type": "operation-ready",
+      "operationId": "batch-1-д2-оп-0",
       "batchId": "batch-1",
       "areaId": "area-cnc-turn",
-      "startedAt": 240
+      "readyAt": 0
+    },
+    {
+      "at": 0,
+      "type": "part-appeared",
+      "partId": "batch-1-д1",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 6
+    },
+    {
+      "at": 0,
+      "type": "part-ready",
+      "partId": "batch-1-д1",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 6
+    },
+    {
+      "at": 0,
+      "type": "part-appeared",
+      "partId": "batch-1-д2",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 6
+    },
+    {
+      "at": 0,
+      "type": "part-ready",
+      "partId": "batch-1-д2",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 6
+    },
+    {
+      "at": 306,
+      "type": "operation-started",
+      "operationId": "batch-1-д1-оп-0",
+      "batchId": "batch-1",
+      "areaId": "area-cnc-turn",
+      "startedAt": 306
+    },
+    {
+      "at": 306,
+      "type": "part-started",
+      "partId": "batch-1-д1",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 6
     },
     {
       "at": 360,
       "type": "operation-completed",
-      "operationId": "batch-1-op-0",
+      "operationId": "batch-1-д1-оп-0",
       "batchId": "batch-1",
-      "done": 2,
-      "good": 2
+      "done": 1,
+      "good": 1
     },
     {
       "at": 360,
       "type": "operation-ready",
-      "operationId": "batch-1-op-1",
+      "operationId": "batch-1-д1-оп-1",
       "batchId": "batch-1",
       "areaId": "area-mill",
       "readyAt": 360
@@ -58,34 +111,367 @@
     {
       "at": 360,
       "type": "operation-started",
-      "operationId": "batch-1-op-1",
+      "operationId": "batch-1-д2-оп-0",
       "batchId": "batch-1",
-      "areaId": "area-mill",
+      "areaId": "area-cnc-turn",
       "startedAt": 360
     },
     {
-      "at": 480,
-      "type": "operation-completed",
-      "operationId": "batch-1-op-0",
+      "at": 360,
+      "type": "part-ready",
+      "partId": "batch-1-д1",
       "batchId": "batch-1",
-      "done": 2,
-      "good": 2
+      "typeId": "тип-1",
+      "areaId": "area-mill",
+      "sequence": 6
     },
     {
-      "at": 480,
+      "at": 360,
+      "type": "part-closed",
+      "partId": "batch-1-д1",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 6
+    },
+    {
+      "at": 360,
+      "type": "part-started",
+      "partId": "batch-1-д2",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 6
+    },
+    {
+      "at": 368,
+      "type": "operation-started",
+      "operationId": "batch-1-д1-оп-1",
+      "batchId": "batch-1",
+      "areaId": "area-mill",
+      "startedAt": 368
+    },
+    {
+      "at": 368,
+      "type": "part-started",
+      "partId": "batch-1-д1",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-mill",
+      "sequence": 6
+    },
+    {
+      "at": 418,
       "type": "operation-completed",
-      "operationId": "batch-1-op-1",
+      "operationId": "batch-1-д2-оп-0",
       "batchId": "batch-1",
       "done": 1,
       "good": 1
     },
     {
-      "at": 600,
-      "type": "operation-completed",
-      "operationId": "batch-1-op-1",
+      "at": 418,
+      "type": "part-ready",
+      "partId": "batch-1-д2",
       "batchId": "batch-1",
-      "done": 3,
-      "good": 3
+      "typeId": "тип-1",
+      "areaId": "area-mill",
+      "sequence": 6
+    },
+    {
+      "at": 418,
+      "type": "part-closed",
+      "partId": "batch-1-д2",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 6
+    },
+    {
+      "at": 426,
+      "type": "operation-completed",
+      "operationId": "batch-1-д1-оп-1",
+      "batchId": "batch-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 426,
+      "type": "part-ready",
+      "partId": "batch-1-д1",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-heat",
+      "sequence": 6
+    },
+    {
+      "at": 426,
+      "type": "part-started",
+      "partId": "batch-1-д1",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-heat",
+      "sequence": 6
+    },
+    {
+      "at": 426,
+      "type": "part-closed",
+      "partId": "batch-1-д1",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-mill",
+      "sequence": 6
+    },
+    {
+      "at": 426,
+      "type": "part-started",
+      "partId": "batch-1-д2",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-mill",
+      "sequence": 6
+    },
+    {
+      "at": 488,
+      "type": "part-ready",
+      "partId": "batch-1-д2",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-heat",
+      "sequence": 6
+    },
+    {
+      "at": 488,
+      "type": "part-started",
+      "partId": "batch-1-д2",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-heat",
+      "sequence": 6
+    },
+    {
+      "at": 488,
+      "type": "part-closed",
+      "partId": "batch-1-д2",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-mill",
+      "sequence": 6
+    },
+    {
+      "at": 1568,
+      "type": "part-ready",
+      "partId": "batch-1-д1",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-bench",
+      "sequence": 6
+    },
+    {
+      "at": 1568,
+      "type": "part-closed",
+      "partId": "batch-1-д1",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-heat",
+      "sequence": 6
+    },
+    {
+      "at": 1568,
+      "type": "part-ready",
+      "partId": "batch-1-д2",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-bench",
+      "sequence": 6
+    },
+    {
+      "at": 1568,
+      "type": "part-closed",
+      "partId": "batch-1-д2",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-heat",
+      "sequence": 6
+    },
+    {
+      "at": 2016,
+      "type": "part-started",
+      "partId": "batch-1-д1",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-bench",
+      "sequence": 6
+    },
+    {
+      "at": 2111,
+      "type": "part-ready",
+      "partId": "batch-1-д1",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 6
+    },
+    {
+      "at": 2111,
+      "type": "part-closed",
+      "partId": "batch-1-д1",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-bench",
+      "sequence": 6
+    },
+    {
+      "at": 2160,
+      "type": "part-started",
+      "partId": "batch-1-д1",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 6
+    },
+    {
+      "at": 2160,
+      "type": "part-started",
+      "partId": "batch-1-д2",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-bench",
+      "sequence": 6
+    },
+    {
+      "at": 2224,
+      "type": "part-ready",
+      "partId": "batch-1-д1",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-final",
+      "sequence": 6
+    },
+    {
+      "at": 2224,
+      "type": "part-started",
+      "partId": "batch-1-д1",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-final",
+      "sequence": 6
+    },
+    {
+      "at": 2224,
+      "type": "part-closed",
+      "partId": "batch-1-д1",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 6
+    },
+    {
+      "at": 2244,
+      "type": "part-ready",
+      "partId": "batch-1-д2",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 6
+    },
+    {
+      "at": 2244,
+      "type": "part-started",
+      "partId": "batch-1-д2",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 6
+    },
+    {
+      "at": 2244,
+      "type": "part-closed",
+      "partId": "batch-1-д2",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-bench",
+      "sequence": 6
+    },
+    {
+      "at": 2251,
+      "type": "part-ready",
+      "partId": "batch-1-д1",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-fg",
+      "sequence": 6
+    },
+    {
+      "at": 2251,
+      "type": "part-closed",
+      "partId": "batch-1-д1",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-final",
+      "sequence": 6
+    },
+    {
+      "at": 2251,
+      "type": "part-stock",
+      "partId": "batch-1-д1",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-fg",
+      "sequence": 6
+    },
+    {
+      "at": 2302,
+      "type": "part-ready",
+      "partId": "batch-1-д2",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-final",
+      "sequence": 6
+    },
+    {
+      "at": 2302,
+      "type": "part-started",
+      "partId": "batch-1-д2",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-final",
+      "sequence": 6
+    },
+    {
+      "at": 2302,
+      "type": "part-closed",
+      "partId": "batch-1-д2",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 6
+    },
+    {
+      "at": 2330,
+      "type": "part-ready",
+      "partId": "batch-1-д2",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-fg",
+      "sequence": 6
+    },
+    {
+      "at": 2330,
+      "type": "part-closed",
+      "partId": "batch-1-д2",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-final",
+      "sequence": 6
+    },
+    {
+      "at": 2330,
+      "type": "part-stock",
+      "partId": "batch-1-д2",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-fg",
+      "sequence": 6
     },
     {
       "at": 2880,
@@ -99,7 +485,7 @@
       "batchId": "batch-7",
       "orderId": "order-5",
       "appearedAt": 2880,
-      "qty": 4
+      "qty": 2
     },
     {
       "at": 2880,
@@ -120,7 +506,7 @@
     {
       "at": 2880,
       "type": "operation-ready",
-      "operationId": "batch-7-op-0",
+      "operationId": "batch-7-д1-оп-0",
       "batchId": "batch-7",
       "areaId": "area-cnc-turn",
       "readyAt": 2880
@@ -128,26 +514,18 @@
     {
       "at": 2880,
       "type": "operation-started",
-      "operationId": "batch-7-op-0",
+      "operationId": "batch-7-д1-оп-0",
       "batchId": "batch-7",
       "areaId": "area-cnc-turn",
       "startedAt": 2880
     },
     {
-      "at": 3000,
+      "at": 2941,
       "type": "operation-completed",
-      "operationId": "batch-7-op-0",
+      "operationId": "batch-7-д1-оп-0",
       "batchId": "batch-7",
-      "done": 2,
-      "good": 2
-    },
-    {
-      "at": 3120,
-      "type": "operation-completed",
-      "operationId": "batch-7-op-0",
-      "batchId": "batch-7",
-      "done": 2,
-      "good": 2
+      "done": 1,
+      "good": 1
     }
   ],
   "frames": [
@@ -158,7 +536,7 @@
         "portfolio": {
           "value": {
             "openCount": 4,
-            "remainderNormHours": 19,
+            "remainderNormHours": 12,
             "ordersWithoutNorm": 0
           },
           "coverage": 1
@@ -169,7 +547,7 @@
             "queueByUnit": [
               {
                 "unit": "machine-hour",
-                "amount": 24
+                "amount": 7
               }
             ]
           },
@@ -177,17 +555,17 @@
         },
         "acceptedShift": {
           "value": {
-            "normHours": 4,
-            "masterCloses": 4,
+            "normHours": 20,
+            "masterCloses": 20,
             "workerCloses": 0,
             "duplicateFacts": 0
           },
-          "coverage": 0.1111111111111111
+          "coverage": 0.5555555555555556
         },
         "scheduleRisk": {
           "value": {
-            "overdue": 0,
-            "onTime": 4,
+            "overdue": 2,
+            "onTime": 2,
             "unevaluated": 0
           },
           "coverage": 1
@@ -228,6 +606,206 @@
           "batchId": "batch-6",
           "areaId": "area-cnc-turn",
           "status": "ready",
+          "waitedMinutes": 0
+        }
+      ],
+      "parts": [
+        {
+          "partId": "batch-1-д1",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-cnc-turn",
+          "status": "ready",
+          "sequence": 2,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-1-д2",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-cnc-turn",
+          "status": "ready",
+          "sequence": 2,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-1-д3",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-cnc-turn",
+          "status": "ready",
+          "sequence": 2,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-1-д4",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-cnc-turn",
+          "status": "ready",
+          "sequence": 2,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-2-д1",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-cnc-turn",
+          "status": "ready",
+          "sequence": 2,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-2-д2",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-cnc-turn",
+          "status": "ready",
+          "sequence": 1,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-2-д3",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-cnc-turn",
+          "status": "ready",
+          "sequence": 0,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-2-д4",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-cnc-turn",
+          "status": "ready",
+          "sequence": 0,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-3-д1",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-cnc-turn",
+          "status": "ready",
+          "sequence": 0,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-3-д2",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-cnc-turn",
+          "status": "ready",
+          "sequence": 0,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-3-д3",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-cnc-turn",
+          "status": "ready",
+          "sequence": 0,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-4-д1",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-cnc-turn",
+          "status": "running",
+          "sequence": 2,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-4-д2",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-cnc-turn",
+          "status": "ready",
+          "sequence": 2,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-4-д3",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-cnc-turn",
+          "status": "ready",
+          "sequence": 2,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-4-д4",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-cnc-turn",
+          "status": "ready",
+          "sequence": 2,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-4-д5",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-cnc-turn",
+          "status": "ready",
+          "sequence": 2,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-5-д1",
+          "batchId": "batch-5",
+          "typeId": "тип-2",
+          "areaId": "area-cnc-turn",
+          "status": "ready",
+          "sequence": 0,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-5-д2",
+          "batchId": "batch-5",
+          "typeId": "тип-2",
+          "areaId": "area-cnc-turn",
+          "status": "ready",
+          "sequence": 0,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-6-д1",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-cnc-turn",
+          "status": "ready",
+          "sequence": 0,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-6-д2",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-cnc-turn",
+          "status": "ready",
+          "sequence": 0,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-6-д3",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-cnc-turn",
+          "status": "ready",
+          "sequence": 0,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-6-д4",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-cnc-turn",
+          "status": "ready",
+          "sequence": 0,
           "waitedMinutes": 0
         }
       ]
@@ -239,7 +817,7 @@
         "portfolio": {
           "value": {
             "openCount": 4,
-            "remainderNormHours": 13,
+            "remainderNormHours": 4,
             "ordersWithoutNorm": 0
           },
           "coverage": 1
@@ -254,7 +832,11 @@
               },
               {
                 "unit": "machine-hour",
-                "amount": 16
+                "amount": 4
+              },
+              {
+                "unit": "person-hour",
+                "amount": 1.5
               }
             ]
           },
@@ -262,17 +844,17 @@
         },
         "acceptedShift": {
           "value": {
-            "normHours": 6,
-            "masterCloses": 6,
+            "normHours": 30,
+            "masterCloses": 30,
             "workerCloses": 0,
             "duplicateFacts": 0
           },
-          "coverage": 0.16666666666666666
+          "coverage": 0.8333333333333334
         },
         "scheduleRisk": {
           "value": {
-            "overdue": 0,
-            "onTime": 4,
+            "overdue": 3,
+            "onTime": 1,
             "unevaluated": 0
           },
           "coverage": 1
@@ -283,30 +865,30 @@
           "batchId": "batch-1",
           "areaId": "area-heat",
           "status": "running",
-          "waitedMinutes": 240
+          "waitedMinutes": 294
         },
         {
           "batchId": "batch-2",
-          "areaId": "area-heat",
-          "status": "ready",
+          "areaId": "area-fg",
+          "status": "done",
           "waitedMinutes": 0
         },
         {
           "batchId": "batch-3",
-          "areaId": "area-mill",
+          "areaId": "area-cnc-turn",
           "status": "running",
-          "waitedMinutes": 0
+          "waitedMinutes": 720
         },
         {
           "batchId": "batch-4",
           "areaId": "area-heat",
           "status": "running",
-          "waitedMinutes": 480
+          "waitedMinutes": 592
         },
         {
           "batchId": "batch-5",
-          "areaId": "area-heat",
-          "status": "ready",
+          "areaId": "area-fg",
+          "status": "done",
           "waitedMinutes": 0
         },
         {
@@ -314,6 +896,206 @@
           "areaId": "area-heat",
           "status": "ready",
           "waitedMinutes": 0
+        }
+      ],
+      "parts": [
+        {
+          "partId": "batch-1-д1",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 2,
+          "waitedMinutes": 306
+        },
+        {
+          "partId": "batch-1-д2",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 2,
+          "waitedMinutes": 360
+        },
+        {
+          "partId": "batch-1-д3",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 2,
+          "waitedMinutes": 418
+        },
+        {
+          "partId": "batch-1-д4",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-heat",
+          "status": "ready",
+          "sequence": 2,
+          "waitedMinutes": 720
+        },
+        {
+          "partId": "batch-2-д1",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-bench",
+          "status": "running",
+          "sequence": 5,
+          "waitedMinutes": 539
+        },
+        {
+          "partId": "batch-2-д2",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-mill",
+          "status": "running",
+          "sequence": 5,
+          "waitedMinutes": 603
+        },
+        {
+          "partId": "batch-2-д3",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-cnc-turn",
+          "status": "running",
+          "sequence": 5,
+          "waitedMinutes": 664
+        },
+        {
+          "partId": "batch-2-д4",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-cnc-turn",
+          "status": "ready",
+          "sequence": 5,
+          "waitedMinutes": 720
+        },
+        {
+          "partId": "batch-3-д1",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-cnc-turn",
+          "status": "ready",
+          "sequence": 1,
+          "waitedMinutes": 720
+        },
+        {
+          "partId": "batch-3-д2",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-cnc-turn",
+          "status": "ready",
+          "sequence": 1,
+          "waitedMinutes": 720
+        },
+        {
+          "partId": "batch-3-д3",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-cnc-turn",
+          "status": "ready",
+          "sequence": 0,
+          "waitedMinutes": 720
+        },
+        {
+          "partId": "batch-4-д1",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 2,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-4-д2",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 2,
+          "waitedMinutes": 65
+        },
+        {
+          "partId": "batch-4-д3",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 2,
+          "waitedMinutes": 122
+        },
+        {
+          "partId": "batch-4-д4",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 2,
+          "waitedMinutes": 184
+        },
+        {
+          "partId": "batch-4-д5",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 2,
+          "waitedMinutes": 247
+        },
+        {
+          "partId": "batch-5-д1",
+          "batchId": "batch-5",
+          "typeId": "тип-2",
+          "areaId": "area-cnc-turn",
+          "status": "ready",
+          "sequence": 5,
+          "waitedMinutes": 720
+        },
+        {
+          "partId": "batch-5-д2",
+          "batchId": "batch-5",
+          "typeId": "тип-2",
+          "areaId": "area-cnc-turn",
+          "status": "ready",
+          "sequence": 5,
+          "waitedMinutes": 720
+        },
+        {
+          "partId": "batch-6-д1",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-cnc-turn",
+          "status": "ready",
+          "sequence": 1,
+          "waitedMinutes": 720
+        },
+        {
+          "partId": "batch-6-д2",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-cnc-turn",
+          "status": "ready",
+          "sequence": 1,
+          "waitedMinutes": 720
+        },
+        {
+          "partId": "batch-6-д3",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-cnc-turn",
+          "status": "ready",
+          "sequence": 1,
+          "waitedMinutes": 720
+        },
+        {
+          "partId": "batch-6-д4",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-cnc-turn",
+          "status": "ready",
+          "sequence": 1,
+          "waitedMinutes": 720
         }
       ]
     },
@@ -324,7 +1106,7 @@
         "portfolio": {
           "value": {
             "openCount": 4,
-            "remainderNormHours": 8,
+            "remainderNormHours": 3,
             "ordersWithoutNorm": 0
           },
           "coverage": 1
@@ -335,11 +1117,11 @@
             "queueByUnit": [
               {
                 "unit": "charge-day",
-                "amount": 5
+                "amount": 4
               },
               {
                 "unit": "machine-hour",
-                "amount": 4
+                "amount": 1
               }
             ]
           },
@@ -347,17 +1129,17 @@
         },
         "acceptedShift": {
           "value": {
-            "normHours": 6,
-            "masterCloses": 6,
+            "normHours": 24,
+            "masterCloses": 24,
             "workerCloses": 0,
             "duplicateFacts": 0
           },
-          "coverage": 0.16666666666666666
+          "coverage": 0.6666666666666666
         },
         "scheduleRisk": {
           "value": {
-            "overdue": 0,
-            "onTime": 4,
+            "overdue": 3,
+            "onTime": 1,
             "unevaluated": 0
           },
           "coverage": 1
@@ -366,21 +1148,21 @@
       "batches": [
         {
           "batchId": "batch-1",
-          "areaId": "area-bench",
-          "status": "ready",
-          "waitedMinutes": 0
+          "areaId": "area-heat",
+          "status": "running",
+          "waitedMinutes": 837
         },
         {
           "batchId": "batch-2",
-          "areaId": "area-heat",
-          "status": "running",
-          "waitedMinutes": 720
+          "areaId": "area-fg",
+          "status": "done",
+          "waitedMinutes": 0
         },
         {
           "batchId": "batch-3",
           "areaId": "area-heat",
-          "status": "ready",
-          "waitedMinutes": 0
+          "status": "running",
+          "waitedMinutes": 85
         },
         {
           "batchId": "batch-4",
@@ -390,15 +1172,215 @@
         },
         {
           "batchId": "batch-5",
-          "areaId": "area-heat",
-          "status": "running",
-          "waitedMinutes": 480
+          "areaId": "area-fg",
+          "status": "done",
+          "waitedMinutes": 0
         },
         {
           "batchId": "batch-6",
           "areaId": "area-heat",
+          "status": "running",
+          "waitedMinutes": 441
+        }
+      ],
+      "parts": [
+        {
+          "partId": "batch-1-д1",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 4,
+          "waitedMinutes": 306
+        },
+        {
+          "partId": "batch-1-д2",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 3,
+          "waitedMinutes": 360
+        },
+        {
+          "partId": "batch-1-д3",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 3,
+          "waitedMinutes": 418
+        },
+        {
+          "partId": "batch-1-д4",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-heat",
           "status": "ready",
-          "waitedMinutes": 240
+          "sequence": 2,
+          "waitedMinutes": 1440
+        },
+        {
+          "partId": "batch-2-д1",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 539
+        },
+        {
+          "partId": "batch-2-д2",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 603
+        },
+        {
+          "partId": "batch-2-д3",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 664
+        },
+        {
+          "partId": "batch-2-д4",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 727
+        },
+        {
+          "partId": "batch-3-д1",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-heat",
+          "status": "ready",
+          "sequence": 1,
+          "waitedMinutes": 1440
+        },
+        {
+          "partId": "batch-3-д2",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-heat",
+          "status": "ready",
+          "sequence": 1,
+          "waitedMinutes": 1440
+        },
+        {
+          "partId": "batch-3-д3",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-cnc-turn",
+          "status": "running",
+          "sequence": 1,
+          "waitedMinutes": 1438
+        },
+        {
+          "partId": "batch-4-д1",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 6,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-4-д2",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 6,
+          "waitedMinutes": 65
+        },
+        {
+          "partId": "batch-4-д3",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 6,
+          "waitedMinutes": 122
+        },
+        {
+          "partId": "batch-4-д4",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 6,
+          "waitedMinutes": 184
+        },
+        {
+          "partId": "batch-4-д5",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 6,
+          "waitedMinutes": 247
+        },
+        {
+          "partId": "batch-5-д1",
+          "batchId": "batch-5",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 792
+        },
+        {
+          "partId": "batch-5-д2",
+          "batchId": "batch-5",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 851
+        },
+        {
+          "partId": "batch-6-д1",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-heat",
+          "status": "ready",
+          "sequence": 1,
+          "waitedMinutes": 1440
+        },
+        {
+          "partId": "batch-6-д2",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-heat",
+          "status": "ready",
+          "sequence": 1,
+          "waitedMinutes": 1440
+        },
+        {
+          "partId": "batch-6-д3",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-heat",
+          "status": "ready",
+          "sequence": 1,
+          "waitedMinutes": 1440
+        },
+        {
+          "partId": "batch-6-д4",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-heat",
+          "status": "ready",
+          "sequence": 1,
+          "waitedMinutes": 1440
         }
       ]
     },
@@ -409,7 +1391,7 @@
         "portfolio": {
           "value": {
             "openCount": 4,
-            "remainderNormHours": 7,
+            "remainderNormHours": 3,
             "ordersWithoutNorm": 0
           },
           "coverage": 1
@@ -420,11 +1402,15 @@
             "queueByUnit": [
               {
                 "unit": "charge-day",
-                "amount": 4
+                "amount": 2
+              },
+              {
+                "unit": "machine-hour",
+                "amount": 1
               },
               {
                 "unit": "person-hour",
-                "amount": 8
+                "amount": 1
               }
             ]
           },
@@ -432,17 +1418,17 @@
         },
         "acceptedShift": {
           "value": {
-            "normHours": 3,
-            "masterCloses": 3,
+            "normHours": 8,
+            "masterCloses": 8,
             "workerCloses": 0,
             "duplicateFacts": 0
           },
-          "coverage": 0.08333333333333333
+          "coverage": 0.2222222222222222
         },
         "scheduleRisk": {
           "value": {
-            "overdue": 0,
-            "onTime": 4,
+            "overdue": 3,
+            "onTime": 1,
             "unevaluated": 0
           },
           "coverage": 1
@@ -451,21 +1437,21 @@
       "batches": [
         {
           "batchId": "batch-1",
+          "areaId": "area-heat",
+          "status": "running",
+          "waitedMinutes": 1557
+        },
+        {
+          "batchId": "batch-2",
           "areaId": "area-fg",
           "status": "done",
           "waitedMinutes": 0
         },
         {
-          "batchId": "batch-2",
-          "areaId": "area-heat",
-          "status": "running",
-          "waitedMinutes": 1440
-        },
-        {
           "batchId": "batch-3",
           "areaId": "area-heat",
-          "status": "ready",
-          "waitedMinutes": 720
+          "status": "running",
+          "waitedMinutes": 805
         },
         {
           "batchId": "batch-4",
@@ -475,15 +1461,215 @@
         },
         {
           "batchId": "batch-5",
-          "areaId": "area-heat",
-          "status": "running",
-          "waitedMinutes": 1200
+          "areaId": "area-fg",
+          "status": "done",
+          "waitedMinutes": 0
         },
         {
           "batchId": "batch-6",
           "areaId": "area-heat",
+          "status": "running",
+          "waitedMinutes": 1161
+        }
+      ],
+      "parts": [
+        {
+          "partId": "batch-1-д1",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-test",
+          "status": "running",
+          "sequence": 6,
+          "waitedMinutes": 306
+        },
+        {
+          "partId": "batch-1-д2",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-bench",
+          "status": "running",
+          "sequence": 6,
+          "waitedMinutes": 360
+        },
+        {
+          "partId": "batch-1-д3",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-bench",
           "status": "ready",
-          "waitedMinutes": 960
+          "sequence": 6,
+          "waitedMinutes": 2160
+        },
+        {
+          "partId": "batch-1-д4",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 2,
+          "waitedMinutes": 483
+        },
+        {
+          "partId": "batch-2-д1",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 539
+        },
+        {
+          "partId": "batch-2-д2",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 603
+        },
+        {
+          "partId": "batch-2-д3",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 664
+        },
+        {
+          "partId": "batch-2-д4",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 727
+        },
+        {
+          "partId": "batch-3-д1",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 1,
+          "waitedMinutes": 1270
+        },
+        {
+          "partId": "batch-3-д2",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 1,
+          "waitedMinutes": 1355
+        },
+        {
+          "partId": "batch-3-д3",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 1,
+          "waitedMinutes": 1438
+        },
+        {
+          "partId": "batch-4-д1",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-4-д2",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 65
+        },
+        {
+          "partId": "batch-4-д3",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 122
+        },
+        {
+          "partId": "batch-4-д4",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 184
+        },
+        {
+          "partId": "batch-4-д5",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 247
+        },
+        {
+          "partId": "batch-5-д1",
+          "batchId": "batch-5",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 792
+        },
+        {
+          "partId": "batch-5-д2",
+          "batchId": "batch-5",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 851
+        },
+        {
+          "partId": "batch-6-д1",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 1,
+          "waitedMinutes": 914
+        },
+        {
+          "partId": "batch-6-д2",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 1,
+          "waitedMinutes": 999
+        },
+        {
+          "partId": "batch-6-д3",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 1,
+          "waitedMinutes": 1082
+        },
+        {
+          "partId": "batch-6-д4",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 1,
+          "waitedMinutes": 1179
         }
       ]
     },
@@ -494,26 +1680,22 @@
         "portfolio": {
           "value": {
             "openCount": 5,
-            "remainderNormHours": 11,
+            "remainderNormHours": 2,
             "ordersWithoutNorm": 0
           },
           "coverage": 1
         },
         "overload": {
           "value": {
-            "overloadedCount": 3,
+            "overloadedCount": 2,
             "queueByUnit": [
               {
                 "unit": "charge-day",
-                "amount": 4
+                "amount": 2
               },
               {
                 "unit": "machine-hour",
-                "amount": 4
-              },
-              {
-                "unit": "person-hour",
-                "amount": 2
+                "amount": 1
               }
             ]
           },
@@ -521,17 +1703,17 @@
         },
         "acceptedShift": {
           "value": {
-            "normHours": 6,
-            "masterCloses": 6,
+            "normHours": 25,
+            "masterCloses": 25,
             "workerCloses": 0,
             "duplicateFacts": 0
           },
-          "coverage": 0.16666666666666666
+          "coverage": 0.6944444444444444
         },
         "scheduleRisk": {
           "value": {
-            "overdue": 1,
-            "onTime": 4,
+            "overdue": 4,
+            "onTime": 1,
             "unevaluated": 0
           },
           "coverage": 1
@@ -552,9 +1734,9 @@
         },
         {
           "batchId": "batch-3",
-          "areaId": "area-heat",
-          "status": "running",
-          "waitedMinutes": 1440
+          "areaId": "area-bench",
+          "status": "ready",
+          "waitedMinutes": 0
         },
         {
           "batchId": "batch-4",
@@ -564,20 +1746,238 @@
         },
         {
           "batchId": "batch-5",
-          "areaId": "area-bench",
-          "status": "ready",
+          "areaId": "area-fg",
+          "status": "done",
           "waitedMinutes": 0
         },
         {
           "batchId": "batch-6",
-          "areaId": "area-heat",
-          "status": "running",
-          "waitedMinutes": 1680
+          "areaId": "area-fg",
+          "status": "done",
+          "waitedMinutes": 0
         },
         {
           "batchId": "batch-7",
           "areaId": "area-heat",
+          "status": "running",
+          "waitedMinutes": 0
+        }
+      ],
+      "parts": [
+        {
+          "partId": "batch-1-д1",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 306
+        },
+        {
+          "partId": "batch-1-д2",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 360
+        },
+        {
+          "partId": "batch-1-д3",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 418
+        },
+        {
+          "partId": "batch-1-д4",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 6,
+          "waitedMinutes": 483
+        },
+        {
+          "partId": "batch-2-д1",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 539
+        },
+        {
+          "partId": "batch-2-д2",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 603
+        },
+        {
+          "partId": "batch-2-д3",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 664
+        },
+        {
+          "partId": "batch-2-д4",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 727
+        },
+        {
+          "partId": "batch-3-д1",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 4,
+          "waitedMinutes": 1270
+        },
+        {
+          "partId": "batch-3-д2",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 2,
+          "waitedMinutes": 1355
+        },
+        {
+          "partId": "batch-3-д3",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 2,
+          "waitedMinutes": 1438
+        },
+        {
+          "partId": "batch-4-д1",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-4-д2",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 65
+        },
+        {
+          "partId": "batch-4-д3",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 122
+        },
+        {
+          "partId": "batch-4-д4",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 184
+        },
+        {
+          "partId": "batch-4-д5",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 247
+        },
+        {
+          "partId": "batch-5-д1",
+          "batchId": "batch-5",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 792
+        },
+        {
+          "partId": "batch-5-д2",
+          "batchId": "batch-5",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 851
+        },
+        {
+          "partId": "batch-6-д1",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 4,
+          "waitedMinutes": 914
+        },
+        {
+          "partId": "batch-6-д2",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 4,
+          "waitedMinutes": 999
+        },
+        {
+          "partId": "batch-6-д3",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 4,
+          "waitedMinutes": 1082
+        },
+        {
+          "partId": "batch-6-д4",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 4,
+          "waitedMinutes": 1179
+        },
+        {
+          "partId": "batch-7-д1",
+          "batchId": "batch-7",
+          "typeId": "тип-1",
+          "areaId": "area-cnc-turn",
+          "status": "running",
+          "sequence": 2,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-7-д2",
+          "batchId": "batch-7",
+          "typeId": "тип-1",
+          "areaId": "area-cnc-turn",
           "status": "ready",
+          "sequence": 2,
           "waitedMinutes": 0
         }
       ]
@@ -589,22 +1989,18 @@
         "portfolio": {
           "value": {
             "openCount": 5,
-            "remainderNormHours": 9,
+            "remainderNormHours": 2,
             "ordersWithoutNorm": 0
           },
           "coverage": 1
         },
         "overload": {
           "value": {
-            "overloadedCount": 2,
+            "overloadedCount": 1,
             "queueByUnit": [
               {
-                "unit": "charge-day",
-                "amount": 4
-              },
-              {
-                "unit": "person-hour",
-                "amount": 2
+                "unit": "machine-hour",
+                "amount": 1
               }
             ]
           },
@@ -612,17 +2008,17 @@
         },
         "acceptedShift": {
           "value": {
-            "normHours": 2,
-            "masterCloses": 2,
+            "normHours": 4,
+            "masterCloses": 4,
             "workerCloses": 0,
             "duplicateFacts": 0
           },
-          "coverage": 0.05555555555555555
+          "coverage": 0.1111111111111111
         },
         "scheduleRisk": {
           "value": {
-            "overdue": 2,
-            "onTime": 3,
+            "overdue": 5,
+            "onTime": 0,
             "unevaluated": 0
           },
           "coverage": 1
@@ -643,9 +2039,9 @@
         },
         {
           "batchId": "batch-3",
-          "areaId": "area-heat",
-          "status": "ready",
-          "waitedMinutes": 2160
+          "areaId": "area-fg",
+          "status": "done",
+          "waitedMinutes": 0
         },
         {
           "batchId": "batch-4",
@@ -661,15 +2057,233 @@
         },
         {
           "batchId": "batch-6",
-          "areaId": "area-heat",
-          "status": "running",
-          "waitedMinutes": 2400
+          "areaId": "area-fg",
+          "status": "done",
+          "waitedMinutes": 0
         },
         {
           "batchId": "batch-7",
           "areaId": "area-heat",
           "status": "running",
-          "waitedMinutes": 480
+          "waitedMinutes": 598
+        }
+      ],
+      "parts": [
+        {
+          "partId": "batch-1-д1",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 306
+        },
+        {
+          "partId": "batch-1-д2",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 360
+        },
+        {
+          "partId": "batch-1-д3",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 418
+        },
+        {
+          "partId": "batch-1-д4",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 483
+        },
+        {
+          "partId": "batch-2-д1",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 539
+        },
+        {
+          "partId": "batch-2-д2",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 603
+        },
+        {
+          "partId": "batch-2-д3",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 664
+        },
+        {
+          "partId": "batch-2-д4",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 727
+        },
+        {
+          "partId": "batch-3-д1",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 1270
+        },
+        {
+          "partId": "batch-3-д2",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-bench",
+          "status": "running",
+          "sequence": 4,
+          "waitedMinutes": 1355
+        },
+        {
+          "partId": "batch-3-д3",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-bench",
+          "status": "ready",
+          "sequence": 4,
+          "waitedMinutes": 3600
+        },
+        {
+          "partId": "batch-4-д1",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-4-д2",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 65
+        },
+        {
+          "partId": "batch-4-д3",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 122
+        },
+        {
+          "partId": "batch-4-д4",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 184
+        },
+        {
+          "partId": "batch-4-д5",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 247
+        },
+        {
+          "partId": "batch-5-д1",
+          "batchId": "batch-5",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 792
+        },
+        {
+          "partId": "batch-5-д2",
+          "batchId": "batch-5",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 851
+        },
+        {
+          "partId": "batch-6-д1",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 914
+        },
+        {
+          "partId": "batch-6-д2",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 999
+        },
+        {
+          "partId": "batch-6-д3",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 1082
+        },
+        {
+          "partId": "batch-6-д4",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 1179
+        },
+        {
+          "partId": "batch-7-д1",
+          "batchId": "batch-7",
+          "typeId": "тип-1",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 2,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-7-д2",
+          "batchId": "batch-7",
+          "typeId": "тип-1",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 2,
+          "waitedMinutes": 61
         }
       ]
     },
@@ -680,22 +2294,18 @@
         "portfolio": {
           "value": {
             "openCount": 5,
-            "remainderNormHours": 6,
+            "remainderNormHours": 0,
             "ordersWithoutNorm": 0
           },
           "coverage": 1
         },
         "overload": {
           "value": {
-            "overloadedCount": 2,
+            "overloadedCount": 1,
             "queueByUnit": [
               {
-                "unit": "charge-day",
-                "amount": 4
-              },
-              {
-                "unit": "person-hour",
-                "amount": 2
+                "unit": "machine-hour",
+                "amount": 1
               }
             ]
           },
@@ -703,17 +2313,17 @@
         },
         "acceptedShift": {
           "value": {
-            "normHours": 4,
-            "masterCloses": 4,
+            "normHours": 7,
+            "masterCloses": 7,
             "workerCloses": 0,
             "duplicateFacts": 0
           },
-          "coverage": 0.1111111111111111
+          "coverage": 0.19444444444444445
         },
         "scheduleRisk": {
           "value": {
-            "overdue": 2,
-            "onTime": 3,
+            "overdue": 5,
+            "onTime": 0,
             "unevaluated": 0
           },
           "coverage": 1
@@ -734,9 +2344,9 @@
         },
         {
           "batchId": "batch-3",
-          "areaId": "area-heat",
-          "status": "running",
-          "waitedMinutes": 2880
+          "areaId": "area-fg",
+          "status": "done",
+          "waitedMinutes": 0
         },
         {
           "batchId": "batch-4",
@@ -752,8 +2362,8 @@
         },
         {
           "batchId": "batch-6",
-          "areaId": "area-bench",
-          "status": "ready",
+          "areaId": "area-fg",
+          "status": "done",
           "waitedMinutes": 0
         },
         {
@@ -761,6 +2371,224 @@
           "areaId": "area-fg",
           "status": "done",
           "waitedMinutes": 0
+        }
+      ],
+      "parts": [
+        {
+          "partId": "batch-1-д1",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 306
+        },
+        {
+          "partId": "batch-1-д2",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 360
+        },
+        {
+          "partId": "batch-1-д3",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 418
+        },
+        {
+          "partId": "batch-1-д4",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 483
+        },
+        {
+          "partId": "batch-2-д1",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 539
+        },
+        {
+          "partId": "batch-2-д2",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 603
+        },
+        {
+          "partId": "batch-2-д3",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 664
+        },
+        {
+          "partId": "batch-2-д4",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 727
+        },
+        {
+          "partId": "batch-3-д1",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 1270
+        },
+        {
+          "partId": "batch-3-д2",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 1355
+        },
+        {
+          "partId": "batch-3-д3",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 1438
+        },
+        {
+          "partId": "batch-4-д1",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-4-д2",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 65
+        },
+        {
+          "partId": "batch-4-д3",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 122
+        },
+        {
+          "partId": "batch-4-д4",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 184
+        },
+        {
+          "partId": "batch-4-д5",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 247
+        },
+        {
+          "partId": "batch-5-д1",
+          "batchId": "batch-5",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 792
+        },
+        {
+          "partId": "batch-5-д2",
+          "batchId": "batch-5",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 851
+        },
+        {
+          "partId": "batch-6-д1",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 914
+        },
+        {
+          "partId": "batch-6-д2",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 999
+        },
+        {
+          "partId": "batch-6-д3",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 1082
+        },
+        {
+          "partId": "batch-6-д4",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 1179
+        },
+        {
+          "partId": "batch-7-д1",
+          "batchId": "batch-7",
+          "typeId": "тип-1",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 6,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-7-д2",
+          "batchId": "batch-7",
+          "typeId": "тип-1",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 6,
+          "waitedMinutes": 61
         }
       ]
     },
@@ -771,22 +2599,18 @@
         "portfolio": {
           "value": {
             "openCount": 5,
-            "remainderNormHours": 6,
+            "remainderNormHours": 0,
             "ordersWithoutNorm": 0
           },
           "coverage": 1
         },
         "overload": {
           "value": {
-            "overloadedCount": 3,
+            "overloadedCount": 1,
             "queueByUnit": [
               {
-                "unit": "charge-day",
-                "amount": 2
-              },
-              {
-                "unit": "person-hour",
-                "amount": 10
+                "unit": "machine-hour",
+                "amount": 1
               }
             ]
           },
@@ -794,17 +2618,17 @@
         },
         "acceptedShift": {
           "value": {
-            "normHours": 3,
-            "masterCloses": 3,
+            "normHours": 0,
+            "masterCloses": 0,
             "workerCloses": 0,
             "duplicateFacts": 0
           },
-          "coverage": 0.08333333333333333
+          "coverage": 0
         },
         "scheduleRisk": {
           "value": {
-            "overdue": 2,
-            "onTime": 3,
+            "overdue": 5,
+            "onTime": 0,
             "unevaluated": 0
           },
           "coverage": 1
@@ -825,9 +2649,9 @@
         },
         {
           "batchId": "batch-3",
-          "areaId": "area-heat",
-          "status": "running",
-          "waitedMinutes": 3600
+          "areaId": "area-fg",
+          "status": "done",
+          "waitedMinutes": 0
         },
         {
           "batchId": "batch-4",
@@ -852,6 +2676,224 @@
           "areaId": "area-fg",
           "status": "done",
           "waitedMinutes": 0
+        }
+      ],
+      "parts": [
+        {
+          "partId": "batch-1-д1",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 306
+        },
+        {
+          "partId": "batch-1-д2",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 360
+        },
+        {
+          "partId": "batch-1-д3",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 418
+        },
+        {
+          "partId": "batch-1-д4",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 483
+        },
+        {
+          "partId": "batch-2-д1",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 539
+        },
+        {
+          "partId": "batch-2-д2",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 603
+        },
+        {
+          "partId": "batch-2-д3",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 664
+        },
+        {
+          "partId": "batch-2-д4",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 727
+        },
+        {
+          "partId": "batch-3-д1",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 1270
+        },
+        {
+          "partId": "batch-3-д2",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 1355
+        },
+        {
+          "partId": "batch-3-д3",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 1438
+        },
+        {
+          "partId": "batch-4-д1",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-4-д2",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 65
+        },
+        {
+          "partId": "batch-4-д3",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 122
+        },
+        {
+          "partId": "batch-4-д4",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 184
+        },
+        {
+          "partId": "batch-4-д5",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 247
+        },
+        {
+          "partId": "batch-5-д1",
+          "batchId": "batch-5",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 792
+        },
+        {
+          "partId": "batch-5-д2",
+          "batchId": "batch-5",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 851
+        },
+        {
+          "partId": "batch-6-д1",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 914
+        },
+        {
+          "partId": "batch-6-д2",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 999
+        },
+        {
+          "partId": "batch-6-д3",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 1082
+        },
+        {
+          "partId": "batch-6-д4",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 1179
+        },
+        {
+          "partId": "batch-7-д1",
+          "batchId": "batch-7",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-7-д2",
+          "batchId": "batch-7",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 61
         }
       ]
     },
@@ -862,22 +2904,18 @@
         "portfolio": {
           "value": {
             "openCount": 5,
-            "remainderNormHours": 2,
+            "remainderNormHours": 0,
             "ordersWithoutNorm": 0
           },
           "coverage": 1
         },
         "overload": {
           "value": {
-            "overloadedCount": 2,
+            "overloadedCount": 1,
             "queueByUnit": [
               {
-                "unit": "charge-day",
-                "amount": 2
-              },
-              {
-                "unit": "person-hour",
-                "amount": 4
+                "unit": "machine-hour",
+                "amount": 1
               }
             ]
           },
@@ -885,17 +2923,17 @@
         },
         "acceptedShift": {
           "value": {
-            "normHours": 4,
-            "masterCloses": 4,
+            "normHours": 0,
+            "masterCloses": 0,
             "workerCloses": 0,
             "duplicateFacts": 0
           },
-          "coverage": 0.1111111111111111
+          "coverage": 0
         },
         "scheduleRisk": {
           "value": {
-            "overdue": 3,
-            "onTime": 2,
+            "overdue": 5,
+            "onTime": 0,
             "unevaluated": 0
           },
           "coverage": 1
@@ -943,6 +2981,224 @@
           "areaId": "area-fg",
           "status": "done",
           "waitedMinutes": 0
+        }
+      ],
+      "parts": [
+        {
+          "partId": "batch-1-д1",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 306
+        },
+        {
+          "partId": "batch-1-д2",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 360
+        },
+        {
+          "partId": "batch-1-д3",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 418
+        },
+        {
+          "partId": "batch-1-д4",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 483
+        },
+        {
+          "partId": "batch-2-д1",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 539
+        },
+        {
+          "partId": "batch-2-д2",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 603
+        },
+        {
+          "partId": "batch-2-д3",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 664
+        },
+        {
+          "partId": "batch-2-д4",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 727
+        },
+        {
+          "partId": "batch-3-д1",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 1270
+        },
+        {
+          "partId": "batch-3-д2",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 1355
+        },
+        {
+          "partId": "batch-3-д3",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 1438
+        },
+        {
+          "partId": "batch-4-д1",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-4-д2",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 65
+        },
+        {
+          "partId": "batch-4-д3",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 122
+        },
+        {
+          "partId": "batch-4-д4",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 184
+        },
+        {
+          "partId": "batch-4-д5",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 247
+        },
+        {
+          "partId": "batch-5-д1",
+          "batchId": "batch-5",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 792
+        },
+        {
+          "partId": "batch-5-д2",
+          "batchId": "batch-5",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 851
+        },
+        {
+          "partId": "batch-6-д1",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 914
+        },
+        {
+          "partId": "batch-6-д2",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 999
+        },
+        {
+          "partId": "batch-6-д3",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 1082
+        },
+        {
+          "partId": "batch-6-д4",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 1179
+        },
+        {
+          "partId": "batch-7-д1",
+          "batchId": "batch-7",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-7-д2",
+          "batchId": "batch-7",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 61
         }
       ]
     },
@@ -953,22 +3209,18 @@
         "portfolio": {
           "value": {
             "openCount": 5,
-            "remainderNormHours": 2,
+            "remainderNormHours": 0,
             "ordersWithoutNorm": 0
           },
           "coverage": 1
         },
         "overload": {
           "value": {
-            "overloadedCount": 2,
+            "overloadedCount": 1,
             "queueByUnit": [
               {
-                "unit": "charge-day",
+                "unit": "machine-hour",
                 "amount": 1
-              },
-              {
-                "unit": "person-hour",
-                "amount": 4
               }
             ]
           },
@@ -985,8 +3237,8 @@
         },
         "scheduleRisk": {
           "value": {
-            "overdue": 3,
-            "onTime": 2,
+            "overdue": 5,
+            "onTime": 0,
             "unevaluated": 0
           },
           "coverage": 1
@@ -1034,6 +3286,224 @@
           "areaId": "area-fg",
           "status": "done",
           "waitedMinutes": 0
+        }
+      ],
+      "parts": [
+        {
+          "partId": "batch-1-д1",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 306
+        },
+        {
+          "partId": "batch-1-д2",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 360
+        },
+        {
+          "partId": "batch-1-д3",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 418
+        },
+        {
+          "partId": "batch-1-д4",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 483
+        },
+        {
+          "partId": "batch-2-д1",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 539
+        },
+        {
+          "partId": "batch-2-д2",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 603
+        },
+        {
+          "partId": "batch-2-д3",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 664
+        },
+        {
+          "partId": "batch-2-д4",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 727
+        },
+        {
+          "partId": "batch-3-д1",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 1270
+        },
+        {
+          "partId": "batch-3-д2",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 1355
+        },
+        {
+          "partId": "batch-3-д3",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 1438
+        },
+        {
+          "partId": "batch-4-д1",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-4-д2",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 65
+        },
+        {
+          "partId": "batch-4-д3",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 122
+        },
+        {
+          "partId": "batch-4-д4",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 184
+        },
+        {
+          "partId": "batch-4-д5",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 247
+        },
+        {
+          "partId": "batch-5-д1",
+          "batchId": "batch-5",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 792
+        },
+        {
+          "partId": "batch-5-д2",
+          "batchId": "batch-5",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 851
+        },
+        {
+          "partId": "batch-6-д1",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 914
+        },
+        {
+          "partId": "batch-6-д2",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 999
+        },
+        {
+          "partId": "batch-6-д3",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 1082
+        },
+        {
+          "partId": "batch-6-д4",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 1179
+        },
+        {
+          "partId": "batch-7-д1",
+          "batchId": "batch-7",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-7-д2",
+          "batchId": "batch-7",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 61
         }
       ]
     },
@@ -1044,22 +3514,18 @@
         "portfolio": {
           "value": {
             "openCount": 5,
-            "remainderNormHours": 2,
+            "remainderNormHours": 0,
             "ordersWithoutNorm": 0
           },
           "coverage": 1
         },
         "overload": {
           "value": {
-            "overloadedCount": 2,
+            "overloadedCount": 1,
             "queueByUnit": [
               {
-                "unit": "charge-day",
+                "unit": "machine-hour",
                 "amount": 1
-              },
-              {
-                "unit": "person-hour",
-                "amount": 4
               }
             ]
           },
@@ -1076,8 +3542,8 @@
         },
         "scheduleRisk": {
           "value": {
-            "overdue": 4,
-            "onTime": 1,
+            "overdue": 5,
+            "onTime": 0,
             "unevaluated": 0
           },
           "coverage": 1
@@ -1125,6 +3591,224 @@
           "areaId": "area-fg",
           "status": "done",
           "waitedMinutes": 0
+        }
+      ],
+      "parts": [
+        {
+          "partId": "batch-1-д1",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 306
+        },
+        {
+          "partId": "batch-1-д2",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 360
+        },
+        {
+          "partId": "batch-1-д3",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 418
+        },
+        {
+          "partId": "batch-1-д4",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 483
+        },
+        {
+          "partId": "batch-2-д1",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 539
+        },
+        {
+          "partId": "batch-2-д2",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 603
+        },
+        {
+          "partId": "batch-2-д3",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 664
+        },
+        {
+          "partId": "batch-2-д4",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 727
+        },
+        {
+          "partId": "batch-3-д1",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 1270
+        },
+        {
+          "partId": "batch-3-д2",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 1355
+        },
+        {
+          "partId": "batch-3-д3",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 1438
+        },
+        {
+          "partId": "batch-4-д1",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-4-д2",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 65
+        },
+        {
+          "partId": "batch-4-д3",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 122
+        },
+        {
+          "partId": "batch-4-д4",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 184
+        },
+        {
+          "partId": "batch-4-д5",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 247
+        },
+        {
+          "partId": "batch-5-д1",
+          "batchId": "batch-5",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 792
+        },
+        {
+          "partId": "batch-5-д2",
+          "batchId": "batch-5",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 851
+        },
+        {
+          "partId": "batch-6-д1",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 914
+        },
+        {
+          "partId": "batch-6-д2",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 999
+        },
+        {
+          "partId": "batch-6-д3",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 1082
+        },
+        {
+          "partId": "batch-6-д4",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 1179
+        },
+        {
+          "partId": "batch-7-д1",
+          "batchId": "batch-7",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-7-д2",
+          "batchId": "batch-7",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 61
         }
       ]
     },
@@ -1135,22 +3819,18 @@
         "portfolio": {
           "value": {
             "openCount": 5,
-            "remainderNormHours": 2,
+            "remainderNormHours": 0,
             "ordersWithoutNorm": 0
           },
           "coverage": 1
         },
         "overload": {
           "value": {
-            "overloadedCount": 2,
+            "overloadedCount": 1,
             "queueByUnit": [
               {
-                "unit": "charge-day",
+                "unit": "machine-hour",
                 "amount": 1
-              },
-              {
-                "unit": "person-hour",
-                "amount": 4
               }
             ]
           },
@@ -1167,8 +3847,8 @@
         },
         "scheduleRisk": {
           "value": {
-            "overdue": 4,
-            "onTime": 1,
+            "overdue": 5,
+            "onTime": 0,
             "unevaluated": 0
           },
           "coverage": 1
@@ -1216,6 +3896,224 @@
           "areaId": "area-fg",
           "status": "done",
           "waitedMinutes": 0
+        }
+      ],
+      "parts": [
+        {
+          "partId": "batch-1-д1",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 306
+        },
+        {
+          "partId": "batch-1-д2",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 360
+        },
+        {
+          "partId": "batch-1-д3",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 418
+        },
+        {
+          "partId": "batch-1-д4",
+          "batchId": "batch-1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 483
+        },
+        {
+          "partId": "batch-2-д1",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 539
+        },
+        {
+          "partId": "batch-2-д2",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 603
+        },
+        {
+          "partId": "batch-2-д3",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 664
+        },
+        {
+          "partId": "batch-2-д4",
+          "batchId": "batch-2",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 727
+        },
+        {
+          "partId": "batch-3-д1",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 1270
+        },
+        {
+          "partId": "batch-3-д2",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 1355
+        },
+        {
+          "partId": "batch-3-д3",
+          "batchId": "batch-3",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 1438
+        },
+        {
+          "partId": "batch-4-д1",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-4-д2",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 65
+        },
+        {
+          "partId": "batch-4-д3",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 122
+        },
+        {
+          "partId": "batch-4-д4",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 184
+        },
+        {
+          "partId": "batch-4-д5",
+          "batchId": "batch-4",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 247
+        },
+        {
+          "partId": "batch-5-д1",
+          "batchId": "batch-5",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 792
+        },
+        {
+          "partId": "batch-5-д2",
+          "batchId": "batch-5",
+          "typeId": "тип-2",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 5,
+          "waitedMinutes": 851
+        },
+        {
+          "partId": "batch-6-д1",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 914
+        },
+        {
+          "partId": "batch-6-д2",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 999
+        },
+        {
+          "partId": "batch-6-д3",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 1082
+        },
+        {
+          "partId": "batch-6-д4",
+          "batchId": "batch-6",
+          "typeId": "тип-3",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 4,
+          "waitedMinutes": 1179
+        },
+        {
+          "partId": "batch-7-д1",
+          "batchId": "batch-7",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "batch-7-д2",
+          "batchId": "batch-7",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 61
         }
       ]
     }

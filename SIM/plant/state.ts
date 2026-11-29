@@ -2,7 +2,8 @@ import { pieces, type Pieces, type TearOffGround } from '../contract/quantity.ts
 import { instant, type SimInstant } from '../contract/time.ts';
 import type { ShopSlice } from '../contract/slices.ts';
 import type { AnyQuantity } from '../contract/units.ts';
-import { PLANT_STAND, ROUTE, type AreaRole, type Evidence, type ResourceKind } from './stand.ts';
+import { AREAS, PLANT_STAND, type AreaRole, type Evidence, type ResourceKind } from './stand.ts';
+import type { Part } from './part.ts';
 
 export type MissingGate = 'material' | 'kd' | 'previous';
 
@@ -28,21 +29,24 @@ export interface Resource {
 
 export interface PlantBatch {
   readonly id: string;
-  readonly partId: string;
+  readonly orderId: string;
+  /** Тип деталей партии. Правило стенда: партия из деталей одного типа. */
+  readonly typeId: string;
   readonly qty: Pieces;
+  readonly partIds: readonly string[];
   readonly parentId: string | null;
   readonly tearOff: TearOffGround | null;
   /** false только у потомка по ведомости дефекта: его штуки уже в родителе. */
   readonly countsApart: boolean;
   readonly materialReady: boolean;
   readonly designDocReady: boolean;
-  readonly operationIds: readonly string[];
   /** Минута, на которой партия создана. У стартовых — ноль. Не подменяется нулём у новых. */
   readonly appearedAt: number;
 }
 
 export interface PlantOperation {
   readonly id: string;
+  readonly partId: string;
   readonly batchId: string;
   readonly areaId: string;
   readonly sequence: number;
@@ -61,6 +65,7 @@ export interface PlantOperation {
    * и закрытой операции оно равно `startedAt − readyAt` и дальше не меняется.
    */
   readonly startedAt: SimInstant | null;
+  /** Норма на одну деталь этого типа на этом участке. */
   readonly planned: Pieces;
   readonly done: Pieces;
   readonly scrap: Pieces;
@@ -82,28 +87,29 @@ export interface PlantState {
   readonly areas: readonly Area[];
   readonly resources: readonly Resource[];
   readonly batches: readonly PlantBatch[];
+  readonly parts: readonly Part[];
   readonly operations: readonly PlantOperation[];
   readonly downtimes: readonly Downtime[];
 }
 
 export function createShop(now: SimInstant = instant(0)): PlantState {
-  const areas: Area[] = ROUTE.map((step) => ({
-    id: step.areaId,
-    name: step.areaName,
-    role: step.role,
-    evidence: step.evidence,
-    evidenceNote: step.evidenceNote,
+  const areas: Area[] = AREAS.map((area) => ({
+    id: area.areaId,
+    name: area.areaName,
+    role: area.role,
+    evidence: area.evidence,
+    evidenceNote: area.evidenceNote,
   }));
   const resources: Resource[] = [];
-  for (const step of ROUTE) {
-    if (step.role.role !== 'processing') {
+  for (const area of AREAS) {
+    if (area.role.role !== 'processing') {
       continue;
     }
     resources.push({
-      id: `${step.areaId}-1`,
-      areaId: step.areaId,
-      kind: step.role.resourceKind,
-      chargePieces: step.role.resourceKind === 'furnaces' ? PLANT_STAND.furnaceChargePieces : null,
+      id: `${area.areaId}-1`,
+      areaId: area.areaId,
+      kind: area.role.resourceKind,
+      chargePieces: area.role.resourceKind === 'furnaces' ? PLANT_STAND.furnaceChargePieces : null,
     });
   }
   return {
@@ -112,6 +118,7 @@ export function createShop(now: SimInstant = instant(0)): PlantState {
     resources,
     batches: [],
     operations: [],
+    parts: [],
     downtimes: [],
   };
 }
@@ -175,7 +182,9 @@ export function furnaceCharges(state: PlantState): readonly FurnaceCharge[] {
       (operation) => operation.resourceId === resource.id && operation.status === 'running',
     );
     const occupied = sitting.reduce((sum, operation) => sum + operation.planned, 0);
-    const batchIds = sitting.map((operation) => operation.batchId);
+    // Партий в садке — по одной записи на партию, а не на деталь: деталей
+    // в партии много, и повторять её имя столько же раз незачем.
+    const batchIds = [...new Set(sitting.map((operation) => operation.batchId))].sort();
     charges.push({
       resourceId: resource.id,
       occupied,

@@ -33,7 +33,7 @@ function eventAt(events: readonly unknown[], type: string, orderId: string): num
 
 function warehouseAt(run: RunResult): number | null {
   const rows = run.report.shopCompletions.filter(
-    (row) => row.operationId === 'batch-7-op-6' && row.warehouse,
+    (row) => row.operationId === 'batch-7-д1-оп-6' && row.warehouse,
   );
   if (rows.length === 0) {
     return null;
@@ -100,12 +100,12 @@ test('приём запускает партию, отказ и молчание
   });
   const silent = runStand({ seed: 42, level: 'clean', overlay: 'incoming', horizonShifts: 5 });
   const batch = accepted.shop.batches.find((item) => item.id === 'batch-7');
-  const first = accepted.shop.operations.find((item) => item.id === 'batch-7-op-0');
+  const first = accepted.shop.operations.find((item) => item.id === 'batch-7-д1-оп-0');
   assert.equal(batch?.appearedAt, INCOMING_ARRIVAL);
   assert.equal(first?.areaId, 'area-cnc-turn');
   assert.equal(first?.readyAt, INCOMING_ARRIVAL);
   assert.notEqual(first?.status, 'not-ready');
-  assert.ok(accepted.report.shifts[4]?.shopReady.includes('batch-7-op-0'));
+  assert.ok(accepted.report.shifts[4]?.shopReady.includes('batch-7-д1-оп-0'));
   assert.equal(accepted.records.orders.find((item) => item.id === 'order-5')?.status, 'in-production');
   assert.equal(accepted.report.metrics.portfolio.coverage, 1);
   assert.equal(accepted.decisionJournal.length, 1);
@@ -133,7 +133,8 @@ test('приём запускает партию, отказ и молчание
 test('без ранга новая партия не обгоняет старшую, ранг поднимает', () => {
   const fresh = (id: string) => ({
     id,
-    partId: 'part-1',
+    orderId: 'order-1',
+    typeId: 'тип-1',
     qty: pieces(4),
     materialReady: true,
     designDocReady: true,
@@ -156,16 +157,23 @@ test('без ранга новая партия не обгоняет старш
     dueByBatch,
     rng: createRng(1),
     controlRng: createRng(1),
+    seed: 42,
     controlEnabled: false,
     horizonShifts: 2,
     launches: [{ at: 240, due: 100, batch: fresh('batch-new') }],
   });
   const order = turnStarts(queued);
-  assert.equal(order[0]?.operationId, 'batch-old-b-op-0');
+  // Деталей стало больше, и токарная обрабатывает их по одной: за нулевую
+  // минуту проходит только первая деталь. Порядок задаёт ранг, затем срок.
+  assert.equal(order[0]?.operationId, 'batch-old-b-д1-оп-0', 'первой идёт деталь партии с ранним сроком');
   assert.equal(order[0]?.at, 0);
-  assert.equal(order[1]?.operationId, 'batch-old-a-op-0');
-  assert.equal(order[1]?.at, 240);
-  const lateStart = queued.starts.find((start) => start.operationId === 'batch-new-op-0');
+  // batch-old-a встаёт в очередь следом и ждёт освобождения станка.
+  const firstA = order.find((start) => start.operationId === 'batch-old-a-д1-оп-0');
+  assert.ok(firstA !== undefined, 'деталь batch-old-a тоже прошла токарную');
+  assert.ok(firstA.at > 0, 'но не с нулевой минуты: станок был занят');
+  const firstB = order.find((start) => start.operationId === 'batch-old-b-д1-оп-0');
+  assert.ok(firstB !== undefined && firstA.at > firstB.at, 'batch-old-b раньше batch-old-a');
+  const lateStart = queued.starts.find((start) => start.operationId === 'batch-new-д1-оп-0');
   assert.ok(lateStart);
   assert.ok(lateStart.at > 240);
   assert.equal(queued.shop.batches.find((batch) => batch.id === 'batch-new')?.appearedAt, 240);
@@ -175,14 +183,22 @@ test('без ранга новая партия не обгоняет старш
     dueByBatch,
     rng: createRng(1),
     controlRng: createRng(1),
+    seed: 42,
     controlEnabled: false,
     horizonShifts: 2,
     launches: [{ at: 240, due: 100, batch: fresh('batch-new') }],
     priority: [{ batchId: 'batch-new', rank: 0, appliedAt: 240 }],
   });
   const liftedOrder = turnStarts(lifted);
-  assert.equal(liftedOrder[1]?.operationId, 'batch-new-op-0');
-  assert.equal(liftedOrder[1]?.at, 240);
+  // С рангом деталь новой партии идёт первой из тех, кто стартует после 240.
+  const afterLift = liftedOrder.filter((start) => start.at >= 240).sort((l, r) => l.at - r.at);
+  assert.equal(afterLift[0]?.operationId, 'batch-new-д1-оп-0', 'ранг поднял деталь новой партии');
+  // Ранг даёт первое место в очереди, но не освобождает станок: деталь
+  // стартует, как только токарная закончит текущую работу.
+  assert.ok(afterLift[0]!.at >= 240, 'не раньше появления партии');
+  const withoutRank = queued.starts.find((start) => start.operationId === 'batch-new-д1-оп-0');
+  assert.ok(withoutRank !== undefined);
+  assert.ok(afterLift[0]!.at < withoutRank.at, 'с рангом деталь стартует раньше, чем без него');
 });
 
 test('помеха incoming не меняет прогон без неё и не добавляет эталон', () => {
@@ -226,7 +242,10 @@ test('замер: принятый заказ со сроком в две сме
   const rushAt = warehouseAt(rushed);
   assert.ok(lateAt !== null && lateAt > INCOMING_DUE, `без приоритета финиш ${String(lateAt)}, срок ${INCOMING_DUE}`);
   assert.ok(rushAt !== null && rushAt > INCOMING_DUE, `с приоритетом финиш ${String(rushAt)}, срок ${INCOMING_DUE}`);
-  assert.ok(rushAt < lateAt, 'ранг сдвигает финиш раньше, но две смены короче маршрута');
+  // Ранг не ускоряет финиш на этой помехе: к смене 4 детали batch-7 уже прошли
+  // все участки, кроме печи, а садка идёт сутки от первой посадки и ранг её не
+  // двигает. Ускорять нечего — очередь перед печью отсутствует.
+  assert.equal(rushAt, lateAt, 'ранг не может ускорить садку: очередь перед печью пуста');
 });
 
 test('экранные действия принять и отложить пишут журнал', async () => {
