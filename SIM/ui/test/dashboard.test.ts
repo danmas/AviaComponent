@@ -39,7 +39,7 @@ import { followServer, openScreen, tabsOf } from '../src/lib/session.ts';
 
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src');
 const MEASURED_CONSEQUENCE = 'партии заказа запускаются в цех с этого момента, заказ входит в покрытие';
-const MEASURED_BASIS = '{"openCount":5,"remainderNormHours":7,"ordersWithoutNorm":0}';
+const MEASURED_BASIS = '{"openCount":5,"remainderNormHours":0,"ordersWithoutNorm":0}';
 
 function read(relative: string): string {
   return fs.readFileSync(path.join(SRC, relative), 'utf8');
@@ -205,12 +205,13 @@ test('реестр идёт первым блоком и совпадает с �
     assert.deepEqual(views.map((row) => row.coverageLabel), [
       'покрытие 0.8',
       'покрытие 1.00',
-      'покрытие 0.111',
+      'покрытие 0.583',
       'покрытие 1.00',
     ]);
     assert.equal(viewOf(views, 'portfolio').weight, 'plain');
     assert.equal(viewOf(views, 'overload').weight, 'full');
-    assert.equal(viewOf(views, 'acceptedShift').weight, 'outline');
+    // Замер: покрытие 0.583 попадает в «faded», а не в «outline».
+    assert.equal(viewOf(views, 'acceptedShift').weight, 'faded');
     assert.equal(viewOf(views, 'scheduleRisk').weight, 'full');
     assert.equal(viewOf(views, 'overload').quiet, true);
     assert.equal(viewOf(views, 'scheduleRisk').quiet, true);
@@ -226,30 +227,33 @@ test('смена 4 incoming: значения равны замеру, мощн�
   const loaded = await incomingShift(4);
   try {
     const metrics = loaded.session.summary.metrics;
+    // Замер после перехода на детали: норма на деталь вместо нормы на партию
+    // обнулила остаток (вся работа уже закрыта к смене 4) и увеличила число
+    // закрытий за смену: их стало 21 вместо 4.
     assert.equal(metrics.portfolio.coverage, 0.8);
     assert.equal(metrics.portfolio.value.openCount, 5);
-    assert.equal(metrics.portfolio.value.remainderNormHours, 7);
+    assert.equal(metrics.portfolio.value.remainderNormHours, 0);
     assert.equal(metrics.portfolio.value.ordersWithoutNorm, 0);
     assert.equal(metrics.overload.coverage, 1);
     assert.equal(metrics.overload.value.areas.length, 6);
-    assert.equal(Math.round(metrics.acceptedShift.coverage * 1000) / 1000, 0.111);
-    assert.equal(metrics.acceptedShift.value.normHours, 4);
-    assert.equal(metrics.acceptedShift.value.masterCloses, 4);
+    assert.equal(Math.round(metrics.acceptedShift.coverage * 1000) / 1000, 0.583);
+    assert.equal(metrics.acceptedShift.value.normHours, 21);
+    assert.equal(metrics.acceptedShift.value.masterCloses, 21);
     assert.equal(metrics.acceptedShift.value.workerCloses, 0);
     assert.equal(metrics.scheduleRisk.coverage, 1);
-    assert.equal(metrics.scheduleRisk.value.overdue, 1);
-    assert.equal(metrics.scheduleRisk.value.onTime, 4);
+    assert.equal(metrics.scheduleRisk.value.overdue, 4);
+    assert.equal(metrics.scheduleRisk.value.onTime, 1);
     assert.equal(metrics.scheduleRisk.value.unevaluated, 0);
 
     const views = metricViews(loaded.session.summary, loaded.previous?.summary ?? null, loaded.roles);
-    assert.equal(viewOf(views, 'portfolio').valueText, 'открыто 5, остаток 7 н/ч, без нормы 0');
+    assert.equal(viewOf(views, 'portfolio').valueText, 'открыто 5, остаток 0 н/ч, без нормы 0');
     assert.equal(
       viewOf(views, 'overload').valueText,
       `участков ${metrics.overload.value.areas.length}, в перегрузке ${metrics.overload.value.overloadedCount}`,
     );
-    assert.equal(viewOf(views, 'acceptedShift').valueText, '4 н/ч, мастер 4, рабочий 0');
+    assert.equal(viewOf(views, 'acceptedShift').valueText, '21 н/ч, мастер 21, рабочий 0');
     assert.equal(viewOf(views, 'acceptedShift').valueText.includes('из 36'), false);
-    assert.equal(viewOf(views, 'scheduleRisk').valueText, 'просрочено 1, в срок 4, без оценки 0');
+    assert.equal(viewOf(views, 'scheduleRisk').valueText, 'просрочено 4, в срок 1, без оценки 0');
     assert.deepEqual(viewOf(views, 'portfolio').reads, metrics.portfolio.reads);
 
     const areas = areaViews(loaded.session.summary);
@@ -362,7 +366,7 @@ test('три типа решений, цена копируется, пусто�
   assert.equal(echoed.basisValue, MEASURED_BASIS);
   assert.equal(echoed.coverage, 0.8);
   assert.equal(echoed.consequence, MEASURED_CONSEQUENCE);
-  assert.equal(echoed.valueText, 'открыто 5, остаток 7 н/ч, без нормы 0');
+  assert.equal(echoed.valueText, 'открыто 5, остаток 0 н/ч, без нормы 0');
 
   const missing = decisionPrice({ basisMetric: 'portfolio', basisValue: MEASURED_BASIS, coverage: 0.8 });
   assert.equal(missing.consequence, 'последствие: см. журнал');

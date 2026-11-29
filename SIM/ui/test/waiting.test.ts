@@ -113,12 +113,14 @@ test('число на связи равно очереди участка-ист
 });
 
 test('узкое место там, где самое долгое ожидание', async () => {
-  // На смене 2 печь держит самую большую очередь и самое долгое ожидание.
+  // Замер после перехода на детали: печь держит садку сутками и пропускает
+  // восемь деталей сразу, поэтому к смене 2 ожидание копится на слесарной —
+  // там один человек и детали идут поштучно. Узкое место — слесарная.
   const shop = await shopAt(2);
   const flow = flowOf(shop);
-  assert.equal(flow.bottleneckId, 'area-heat', 'на смене 2 узкое место — печь');
-  const heat = flow.nodes.find((node: { id: string }) => node.id === 'area-heat');
-  assert.equal(heat?.isBottleneck, true);
+  assert.equal(flow.bottleneckId, 'area-bench', 'на смене 2 узкое место — слесарная');
+  const bench = flow.nodes.find((node: { id: string }) => node.id === 'area-bench');
+  assert.equal(bench?.isBottleneck, true);
   const marked = flow.nodes.filter((node: { isBottleneck: boolean }) => node.isBottleneck);
   assert.equal(marked.length, 1, 'узкое место одно');
 });

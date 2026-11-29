@@ -352,9 +352,13 @@ function linkedOperationIds(roles: readonly ReviewRecord[], orderId: string): Se
 function batchIdsOf(orderId: string, roles: readonly ReviewRecord[]): string[] {
   const ids = new Set<string>();
   for (const operationId of linkedOperationIds(roles, orderId)) {
-    const at = operationId.lastIndexOf('-op-');
+    // Id операции — `batch-1-д3-оп-5`: кириллическая «оп», не латинское «op».
+    // С латинским разделителем от id отрезался мусор, и склад не находился.
+    const at = operationId.lastIndexOf('-оп-');
     if (at > 0) {
-      ids.add(operationId.slice(0, at));
+      // Партия — часть id до детали: `batch-7-д1-оп-0` → `batch-7`.
+      const partAt = operationId.lastIndexOf('-д');
+      ids.add(partAt > 0 && partAt < at ? operationId.slice(0, partAt) : operationId.slice(0, at));
     }
   }
   return [...ids];

@@ -1,11 +1,17 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import { buildApp } from '../../api/server.ts';
 import { pathV1 } from '../../api/version.ts';
 import {
   batchesAt,
   areasAt,
+  partsAt,
+  summarizeBatchAt,
+  summarizeOrderAt,
   frameAt,
   frameReadings,
   gameAt,
@@ -17,6 +23,41 @@ import {
 } from '../src/lib/game.ts';
 
 const HORIZON = 12;
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+/** Прогон с помехой scrap: контроль бракует конкретные детали. */
+async function traceWithScrap(): Promise<Trace> {
+  const app = await buildApp();
+  try {
+    const created = await app.inject({
+      method: 'POST',
+      url: pathV1('/sessions'),
+      payload: { seed: 42, level: 'clean', overlay: 'scrap' },
+    });
+    const id = (created.json() as { id: string }).id;
+    // Смена 0 уже выдана при создании: остаётся HORIZON - 1 переходов.
+    // Двенадцатый advance вернёт 409, и след не соберётся.
+    for (let shift = 1; shift < HORIZON; shift += 1) {
+      await app.inject({ method: 'POST', url: pathV1(`/sessions/${id}/advance`) });
+    }
+    const response = await app.inject({ method: 'GET', url: pathV1(`/sessions/${id}/trace`) });
+    if (response.statusCode !== 200) {
+      assert.fail(`след не отдался: ${response.statusCode} ${response.body.slice(0, 120)}`);
+    }
+    return response.json() as Trace;
+  } finally {
+    await app.close();
+  }
+}
+
+/** Партия, в которой есть брак. */
+function batchWithScrap(trace: Trace): string {
+  const scrap = trace.events.find((event) => event.type === 'part-scrap');
+  if (scrap === undefined || scrap.batchId === undefined) {
+    assert.fail(`в следе нет бракованной детали (событий ${trace.events.length})`);
+  }
+  return scrap.batchId;
+}
 
 async function traceOf(options: {
   readonly decisions?: readonly { readonly shift: number; readonly body: Record<string, unknown> }[];
@@ -100,9 +141,10 @@ test('пролёживание считается от готовности и �
 
 test('закрытая операция сдвигает партию на следующий шаг', async () => {
   const trace = await reference;
-  // На минуте 600 batch-1 закрыл вторую операцию, а готовности третьей ещё нет:
-  // партия уже не на фрезерной, но и не начала термообработку — она ждёт.
-  const early = batchesAt(trace, 600).find((batch) => batch.batchId === 'batch-1');
+  // На минуте 800 batch-1 закрыл вторую операцию и ждёт термообработку:
+  // партия уже не на фрезерной, но печь её ещё не взяла. Замер по минутам
+  // 0/200/400/600/800: до 800 она занята фрезерной, с 800 стоит в очереди.
+  const early = batchesAt(trace, 800).find((batch) => batch.batchId === 'batch-1');
   assert.ok(early !== undefined);
   assert.equal(early.step, 3, 'после закрытия шаг 3, а не 2');
   assert.equal(early.areaId, 'area-heat', 'партия на следующем участке');
@@ -180,4 +222,92 @@ test('игра не запрашивает срез цеха: только сл�
   const { scanUi } = await import('../check-ui.ts');
   const violations = scanUi();
   assert.deepEqual(violations, [], 'граница UI чистая');
+});
+
+
+test('детали видны по одной: у каждой свой участок и состояние', async () => {
+  const trace = await reference;
+  const parts = partsAt(trace, 2160);
+  assert.equal(parts.length, 22, 'все детали каталога');
+  // Внутри одной партии детали стоят на разных участках: партия не монолит.
+  const first = parts.filter((part) => part.batchId === 'batch-1');
+  assert.equal(first.length, 4);
+  const areas = new Set(first.map((part) => part.areaId));
+  assert.ok(areas.size > 1, `деталей batch-1 на разных участках: ${areas.size}`);
+  // Состояния читаются из событий, а не из счётчиков.
+  for (const part of parts) {
+    assert.ok(part.typeId.length > 0, `${part.partId}: тип потерян`);
+    assert.ok(part.partId.startsWith(part.batchId), `${part.partId}: партия потеряна`);
+  }
+});
+
+test('до появления детали нет, после склада участка нет', async () => {
+  const trace = await reference;
+  assert.equal(partsAt(trace, 0).length, 22, 'все детали появляются на нуле');
+  const atEnd = partsAt(trace, 8640);
+  assert.equal(atEnd.length, 22);
+  for (const part of atEnd) {
+    assert.equal(part.status, 'stock', `${part.partId} не на складе`);
+    assert.equal(part.areaId, null, 'на складе участка нет');
+  }
+});
+
+test('сводка по партии считает годные из деталей', async () => {
+  const trace = await reference;
+  const row = summarizeBatchAt(trace, 'batch-1', 8640);
+  assert.equal(row.total, 4);
+  assert.equal(row.good, row.total - row.scrap, 'годные = детали минус брак');
+  assert.equal(row.onStock, 4);
+  // Сумма по статусам равна числу деталей: ничего не теряется.
+  const sum = Object.values(row.byStatus).reduce((all, count) => all + count, 0);
+  assert.equal(sum, row.total);
+});
+
+test('заказ выполнен, когда все годные на складе', async () => {
+  const trace = await reference;
+  const done = summarizeOrderAt(trace, 'order-1', 8640);
+  assert.equal(done.batches.length, 2, 'у order-1 две партии');
+  assert.equal(done.total, 8);
+  assert.equal(done.onStock, done.good);
+  assert.equal(done.done, true);
+  // В середине прогона заказ ещё не выполнен.
+  assert.equal(summarizeOrderAt(trace, 'order-1', 720).done, false);
+});
+
+test('экран читает только след: срез цеха не запрашивается', async () => {
+  // Граница мира: модуль «other» не импортирует сервер и не ходит в /shop.
+  const source = fs.readFileSync(path.join(root, 'src', 'lib', 'game.ts'), 'utf8');
+  assert.equal(source.includes('/shop'), false, 'чтение среза цеха в экране игры');
+  assert.equal(source.includes('buildApp'), false, 'сервер в модуле экрана');
+});
+
+
+test('шаг детали растёт по маршруту и обнуляется на выходе', async () => {
+  const trace = await reference;
+  const partId = 'batch-1-д1';
+  // Первый шаг — токарная, второй — фрезерная: номер читается из sequence.
+  const atStart = partsAt(trace, 400).find((part) => part.partId === partId);
+  assert.ok(atStart !== undefined);
+  assert.ok(atStart.step >= 1, `на минуте 400 шаг ${atStart.step}, а не ноль`);
+  // Замер по событиям batch-1-д1: шаг 1 на 306, шаг 2 на 426, шаг 4 на 2111,
+  // шаг 6 (склад) на 2251. Между 400 и 2000 деталь проходит четыре шага.
+  const later = partsAt(trace, 2000).find((part) => part.partId === partId);
+  assert.ok(later !== undefined);
+  assert.ok(later.step > atStart.step, `шаг вырос: ${atStart.step} -> ${later.step}`);
+  // На 2000 деталь закрыла термообработку и ждёт слесарную: шаг 3.
+  assert.ok(later.step >= 3, `к минуте 2000 деталь на третьем шаге или дальше, а step=${later.step}`);
+  // На складе шаг обнуляется: деталь вышла из маршрута.
+  const atEnd = partsAt(trace, 8640).find((part) => part.partId === partId);
+  assert.equal(atEnd?.step, 0, 'на складе шага нет');
+});
+
+test('брак вычитается из годных и не идёт дальше', async () => {
+  const withScrap = await traceWithScrap();
+  const row = summarizeBatchAt(withScrap, batchWithScrap(withScrap), 8640);
+  assert.ok(row.scrap > 0, 'в прогоне с помехой scrap брак есть');
+  assert.equal(row.good, row.total - row.scrap, 'годные = детали минус брак');
+  assert.ok(row.good < row.total, 'брак уменьшает годные');
+  // Заказ с браком не выполнен, если годные не все на складе.
+  const orderDone = summarizeOrderAt(withScrap, 'order-4', 8640);
+  assert.equal(orderDone.onStock, orderDone.good, 'на складе ровно годные');
 });

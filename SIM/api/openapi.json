@@ -427,7 +427,7 @@
                                   "type": "string"
                                 },
                                 "load": {
-                                  "type": "integer"
+                                  "type": "number"
                                 },
                                 "overloaded": {
                                   "type": "boolean"
@@ -458,7 +458,21 @@
                           },
                           "queueByUnit": {
                             "type": "array",
-                            "items": {}
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "unit": {
+                                  "type": "string"
+                                },
+                                "amount": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "amount",
+                                "unit"
+                              ]
+                            }
                           }
                         },
                         "required": [
@@ -514,7 +528,7 @@
                         ]
                       },
                       "coverage": {
-                        "type": "integer"
+                        "type": "number"
                       },
                       "reads": {
                         "type": "array",
@@ -807,7 +821,7 @@
                                   "type": "string"
                                 },
                                 "load": {
-                                  "type": "integer"
+                                  "type": "number"
                                 },
                                 "overloaded": {
                                   "type": "boolean"
@@ -838,7 +852,21 @@
                           },
                           "queueByUnit": {
                             "type": "array",
-                            "items": {}
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "unit": {
+                                  "type": "string"
+                                },
+                                "amount": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "amount",
+                                "unit"
+                              ]
+                            }
                           }
                         },
                         "required": [
@@ -894,7 +922,7 @@
                         ]
                       },
                       "coverage": {
-                        "type": "integer"
+                        "type": "number"
                       },
                       "reads": {
                         "type": "array",
@@ -1145,7 +1173,7 @@
                                             "type": "string"
                                           },
                                           "load": {
-                                            "type": "integer"
+                                            "type": "number"
                                           },
                                           "overloaded": {
                                             "type": "boolean"
@@ -1176,7 +1204,21 @@
                                     },
                                     "queueByUnit": {
                                       "type": "array",
-                                      "items": {}
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "unit": {
+                                            "type": "string"
+                                          },
+                                          "amount": {
+                                            "type": "integer"
+                                          }
+                                        },
+                                        "required": [
+                                          "amount",
+                                          "unit"
+                                        ]
+                                      }
                                     }
                                   },
                                   "required": [
@@ -1232,7 +1274,7 @@
                                   ]
                                 },
                                 "coverage": {
-                                  "type": "integer"
+                                  "type": "number"
                                 },
                                 "reads": {
                                   "type": "array",
@@ -1691,6 +1733,9 @@
                           "areaId": {
                             "type": "string"
                           },
+                          "sequence": {
+                            "type": "integer"
+                          },
                           "note": {
                             "type": "string"
                           }
@@ -1699,6 +1744,7 @@
                           "areaId",
                           "at",
                           "note",
+                          "sequence",
                           "type"
                         ]
                       }
@@ -2232,7 +2278,21 @@
                             },
                             "queueByUnit": {
                               "type": "array",
-                              "items": {}
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "unit": {
+                                    "type": "string"
+                                  },
+                                  "amount": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "unit"
+                                ]
+                              }
                             }
                           },
                           "required": [
@@ -2276,7 +2336,7 @@
                           ]
                         },
                         "coverage": {
-                          "type": "integer"
+                          "type": "number"
                         }
                       },
                       "required": [

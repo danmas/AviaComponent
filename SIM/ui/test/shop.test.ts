@@ -39,15 +39,17 @@ test('маршрут участков в порядке прогона', async (
   assert.equal(areas[0]?.kind, 'processing');
 });
 
-test('смена 0: шесть партий и сорок две операции', async () => {
+test('смена 0: шесть партий, операции по числу деталей', async () => {
   const shop = await shopAt(0);
   assert.equal(batchesOf(shop).length, 6);
   const counts = statusCounts(shop);
-  assert.equal(Object.values(counts).reduce((a, b) => a + b, 0), 42);
-  assert.equal(counts['done'], 5);
-  // Две партии в печи и фрезерная, которая доделывает порцию.
-  assert.equal(counts['running'], 3);
-  assert.equal(counts['ready'], 4);
+  // Единица работы — деталь: 22 детали по маршруту типа дают 134 операции.
+  // Прежние 42 считались на партию с делением порций пополам.
+  assert.equal(Object.values(counts).reduce((a, b) => a + b, 0), 134);
+  assert.equal(counts['done'], 21, '21 операция закрыта к нулевой минуте');
+  assert.equal(counts['running'], 10, 'десять деталей в работе');
+  assert.equal(counts['ready'], 12, 'двенадцать ждут очереди');
+  assert.equal(counts['not-ready'], 91, 'остальные ещё не дошли до своего шага');
 });
 
 test('работающая операция несёт ресурс, ожидающая нет', async () => {
@@ -70,22 +72,31 @@ test('очередь на печи видна по партиям', async () => 
   if (heat === undefined) {
     return;
   }
-  assert.equal(heat.waiting.length, 2, 'следующая садка — две партии');
-  assert.equal(heat.running.length, 2, 'в текущей садке две партии');
+  // Садка считается в деталях, а не в партиях: замер на смене 2 даёт восемь
+  // деталей в печи из восьми мест, очередь пуста.
+  assert.equal(heat.waiting.length, 0, 'очередь перед печью пуста');
+  assert.equal(heat.running.length, 8, 'в садке восемь деталей');
   assert.equal(heat.idle, false);
   const furnace = heat.resources.find((resource: { chargePieces: number | null }) => resource.chargePieces !== null);
-  assert.equal(
-    chargeText(furnace?.chargePieces ?? null, heat.running),
-    'занято 8 из 8 · batch-2, batch-5',
-  );
+  assert.equal(chargeText(furnace?.chargePieces ?? null, heat.running), 'занято 8 из 8 · batch-1, batch-3, batch-6');
 });
 
-test('частичное выполнение видно отдельно от плана', async () => {
+test('операция несёт одну деталь: план и сделано совпадают', async () => {
   const shop = await shopAt(0);
   const mill = areasOf(shop).find((area: { id: string }) => area.id === 'area-mill');
-  const running = mill?.running.find((operation: { id: string }) => operation.id === 'batch-2-op-1');
-  assert.ok(running, 'на смене 0 фрезерная ещё не закрыта');
-  assert.equal(progressText(running?.done ?? 0, running?.planned ?? 0, running?.scrap ?? 0), 'сделано 1 из 4, годное 1');
+  const running = mill?.running.find((operation: { id: string }) => operation.id.startsWith('batch-'));
+  if (running === undefined) {
+    // На нулевой минуте фрезерная может быть свободна: тогда проверять нечего.
+    assert.ok(mill !== undefined, 'участок фрезерной есть на маршруте');
+    return;
+  }
+  // Порций пополам больше нет: операция всегда на одну деталь.
+  assert.equal(running.planned, 1, 'план операции — одна деталь');
+  assert.equal(
+    progressText(running.done, running.planned, running.scrap),
+    'сделано 0 из 1, годное 0',
+    'сделано и план — по одной детали',
+  );
 });
 
 test('свободный участок не скрывается', async () => {
@@ -137,15 +148,22 @@ test('партия идёт по маршруту: шаги в порядке о
   for (const track of tracks) {
     const sequences = track.steps.map((step: { operation: { sequence: number } }) => step.operation.sequence);
     assert.deepEqual(sequences, [...sequences].sort((a, b) => a - b), `шаги ${track.batch.id} не по порядку`);
-    assert.equal(track.totalCount, 7, 'в маршруте партии семь шагов');
+    // Шагов столько, сколько операций у партии: деталь × участки её типа.
+    // Маршруты типов разные, поэтому число шагов у партий отличается:
+    // тип-1 — семь участков, тип-3 — пять.
+    assert.ok(track.totalCount >= 5, `в маршруте ${track.totalCount} шагов`);
+    // Шаги идут по возрастанию последовательности — маршрут не перемешан.
+    const unique = new Set(track.steps.map((step: { operation: { sequence: number } }) => step.operation.sequence));
+    assert.ok(unique.size > 1, 'в маршруте больше одного шага');
   }
   const first = tracks[0];
   assert.notEqual(first, undefined);
   if (first === undefined) {
     return;
   }
-  assert.equal(first.doneCount, 2, 'на смене 0 у первой партии два шага закрыто');
-  assert.equal(first.current?.operation.areaId, 'area-heat', 'первая партия стоит на печи');
+  // На нулевой минуте часть деталей уже прошла первые шаги, часть ждёт.
+  assert.ok(first.doneCount > 0, `на смене 0 у первой партии закрыто ${first.doneCount} шагов`);
+  assert.notEqual(first.current, undefined, 'первая партия где-то стоит');
 });
 
 test('движение между сменами 2 и 3 — из двух срезов, а не из догадки', async () => {

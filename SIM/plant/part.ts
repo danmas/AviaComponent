@@ -26,6 +26,14 @@ export interface PartEvent {
   readonly at: SimInstant;
   readonly type: 'appeared' | 'ready' | 'started' | 'closed' | 'scrap' | 'stock' | 'apart';
   readonly areaId: string | null;
+  /**
+   * Шаг маршрута на момент события.
+   *
+   * Хранится в событии, а не читается из детали: у детали `sequence` — текущий
+   * шаг, и история, собранная из него, показывала бы последний шаг у всех
+   * событий. По этой же причине шаг попал в след.
+   */
+  readonly sequence: number;
   readonly note: string;
 }
 
@@ -102,7 +110,7 @@ export function createParts(batchId: string, typeId: string, count: number, at: 
       areaId: first.areaId,
       readyAt: null,
       startedAt: null,
-      history: [{ at, type: 'appeared', areaId: first.areaId, note: `создана на «${first.areaId}»` }],
+      history: [{ at, type: 'appeared', areaId: first.areaId, sequence: 0, note: `создана на «${first.areaId}»` }],
     });
   }
   return parts;
@@ -120,7 +128,7 @@ export function makeReady(part: Part, at: SimInstant, areaId: string): Part {
   }
   return withEvent(
     { ...part, status: 'ready', readyAt: at, areaId },
-    { at, type: 'ready', areaId, note: 'встала в очередь' },
+    { at, type: 'ready', areaId, sequence: part.sequence, note: 'встала в очередь' },
   );
 }
 
@@ -131,7 +139,7 @@ export function takeRunning(part: Part, at: SimInstant, areaId: string): Part {
   }
   return withEvent(
     { ...part, status: 'running', startedAt: at, areaId },
-    { at, type: 'started', areaId, note: 'взята ресурсом' },
+    { at, type: 'started', areaId, sequence: part.sequence, note: 'взята ресурсом' },
   );
 }
 
@@ -146,7 +154,7 @@ export function closeOnArea(part: Part, at: SimInstant, areaId: string, scrap: b
   if (scrap) {
     return withEvent(
       { ...part, status: 'scrap', areaId },
-      { at, type: 'scrap', areaId, note: 'признана браком' },
+      { at, type: 'scrap', areaId, sequence: part.sequence, note: 'признана браком' },
     );
   }
   // Склад — это роль участка, а не отсутствие следующего шага. Так деталь не
@@ -154,7 +162,7 @@ export function closeOnArea(part: Part, at: SimInstant, areaId: string, scrap: b
   if (areaById(areaId).role.role === 'warehouse') {
     return withEvent(
       { ...part, status: 'stock', areaId },
-      { at, type: 'stock', areaId, note: 'на складе' },
+      { at, type: 'stock', areaId, sequence: part.sequence, note: 'на складе' },
     );
   }
   const route = routeOf(part);
@@ -164,7 +172,7 @@ export function closeOnArea(part: Part, at: SimInstant, areaId: string, scrap: b
   }
   const closed = withEvent(
     { ...part, status: 'transferred', areaId },
-    { at, type: 'closed', areaId, note: 'передана дальше' },
+    { at, type: 'closed', areaId, sequence: part.sequence, note: 'передана дальше' },
   );
   return {
     ...closed,
@@ -183,7 +191,7 @@ export function tearOffPart(part: Part, at: SimInstant): Part {
   }
   return withEvent(
     { ...part, status: 'apart' },
-    { at, type: 'apart', areaId: part.areaId, note: 'перенесена отрывом' },
+    { at, type: 'apart', areaId: part.areaId, sequence: part.sequence, note: 'перенесена отрывом' },
   );
 }
 

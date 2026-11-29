@@ -159,7 +159,9 @@ export function chargeText(
   }
   const occupied = running.reduce((sum, operation) => sum + operation.planned, 0);
   const free = chargePieces - occupied;
-  const names = running.map((operation) => operation.batchId).join(', ');
+  // Партии перечисляются по одной записи: в садке их может быть несколько
+  // деталей, и повторять имя на каждую деталь незачем.
+  const names = [...new Set(running.map((operation) => operation.batchId))].sort().join(', ');
   const room = free > 0 ? ` · свободно ${free}` : '';
   const who = names === '' ? '' : ` · ${names}`;
   return `занято ${occupied} из ${chargePieces}${room}${who}`;

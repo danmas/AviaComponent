@@ -443,19 +443,27 @@ test('order-5: срок 4320, факт 6420, расхождение 2100 чит�
     assert.equal(shop.statusCode, 200, shop.body);
     const shopBody = shop.json() as ShopResponse;
     const viewed = shopOf(shopBody);
-    const warehouse = shopBody.reality.operations.find((op) => (
+    // Складских операций у партии столько, сколько деталей: заказ закрыт,
+    // когда на складе последняя. Раньше операция была одна на партию.
+    const warehouse = shopBody.reality.operations.filter((op) => (
       op.batchId === 'batch-7' && viewed.warehouseAreaIds.includes(op.areaId) && op.status === 'done'
     ));
-    assert.ok(warehouse);
-    assert.equal(typeof warehouse.readyAt, 'number');
+    assert.equal(warehouse.length, 2, 'у batch-7 две детали — два приёма на склад');
+    const readyAt = warehouse.map((op) => op.readyAt);
+    for (const at of readyAt) {
+      assert.equal(typeof at, 'number');
+    }
+    const closedAt = Math.max(...(readyAt as number[]));
+    // Замер: первая деталь на складе 4631, вторая 4718. Заказ закрыт по последней.
+    assert.deepEqual(readyAt.slice().sort((a, b) => (a as number) - (b as number)), [4631, 4718]);
     const line = dueLines(recordsOf(roles.json() as RolesResponse), viewed).find((row) => row.orderId === 'order-5');
     assert.ok(line);
     assert.equal(line.due, 4320);
-    assert.equal(line.closedAt, warehouse.readyAt);
-    assert.equal(line.closedAt, 6420);
+    assert.equal(line.closedAt, closedAt);
+    assert.equal(line.closedAt, 4718);
     assert.equal(line.gap, line.closedAt - line.due);
-    assert.equal(line.gap, 2100);
-    assert.match(line.gapLabel, /2100/);
+    assert.equal(line.gap, 398);
+    assert.match(line.gapLabel, /398/);
     assert.match(line.gapLabel, /опоздал/);
     assert.equal(line.verdict, 'разошлось');
     assertPlain(line.gapLabel);

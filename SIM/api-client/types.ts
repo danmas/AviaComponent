@@ -301,18 +301,20 @@ export type ShopResponse = {
     }[];
     readonly batches: readonly {
       readonly id: string;
-      readonly partId: string;
+      readonly orderId: string;
+      readonly typeId: string;
       readonly qty: number;
+      readonly partIds: readonly string[];
       readonly parentId: null;
       readonly tearOff: null;
       readonly countsApart: boolean;
       readonly materialReady: boolean;
       readonly designDocReady: boolean;
-      readonly operationIds: readonly string[];
       readonly appearedAt: number;
     }[];
     readonly operations: readonly {
       readonly id: string;
+      readonly partId: string;
       readonly batchId: string;
       readonly areaId: string;
       readonly sequence: number;
@@ -328,6 +330,23 @@ export type ShopResponse = {
         readonly amount: number;
       } | null;
       readonly resourceId: string | null;
+    }[];
+    readonly parts: readonly {
+      readonly id: string;
+      readonly typeId: string;
+      readonly batchId: string;
+      readonly status: string;
+      readonly sequence: number;
+      readonly areaId: string;
+      readonly readyAt: number | null;
+      readonly startedAt: number | null;
+      readonly history: readonly {
+        readonly at: number;
+        readonly type: string;
+        readonly areaId: string;
+        readonly sequence: number;
+        readonly note: string;
+      }[];
     }[];
     readonly downtimes: readonly {
       readonly id: string;
@@ -450,6 +469,9 @@ export type TraceResponse = {
     readonly areaId?: string;
     readonly readyAt?: number;
     readonly startedAt?: number;
+    readonly partId?: string;
+    readonly typeId?: string;
+    readonly sequence?: number;
     readonly done?: number;
     readonly good?: number;
     readonly decisionType?: string;
@@ -500,6 +522,15 @@ export type TraceResponse = {
       readonly batchId: string;
       readonly areaId: string;
       readonly status: string;
+      readonly waitedMinutes: number;
+    }[];
+    readonly parts: readonly {
+      readonly partId: string;
+      readonly batchId: string;
+      readonly typeId: string;
+      readonly areaId: string;
+      readonly status: string;
+      readonly sequence: number;
       readonly waitedMinutes: number;
     }[];
   }[];

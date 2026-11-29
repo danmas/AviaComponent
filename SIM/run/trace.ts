@@ -357,6 +357,12 @@ function frameOf(source: TraceFrameSource): TraceFrame {
       continue;
     }
     const ops = source.operations.filter((operation) => operation.batchId === batch.id);
+    // Учётная ведомость (брак, отрыв) — не партия движения: у неё нет
+    // операций и маршрута, по цеху она не идёт. В кадр она не попадает,
+    // иначе у неё «нет участка».
+    if (ops.length === 0) {
+      continue;
+    }
     const current = ops.find((operation) => operation.status === 'running')
       ?? ops.find((operation) => operation.status === 'ready')
       ?? ops.find((operation) => operation.status === 'not-ready')
@@ -449,8 +455,11 @@ export function buildTrace(input: TraceBuildInput): Trace {
   }
 
   for (const batch of input.batches) {
-    const orderId = orderOfBatch.get(batch.id);
-    if (orderId === undefined) {
+    // Партия знает свою заявку сама. Каталог её не содержит, если партия
+    // создана по ходу прогона: ведомость на брак, отрыв, деталь брака.
+    // Искать только по каталогу — значит падать на первом же таком случае.
+    const orderId = orderOfBatch.get(batch.id) ?? batch.orderId;
+    if (orderId === undefined || orderId === '') {
       throw new Error(`Партия «${batch.id}» без заявки.`);
     }
     push(
@@ -571,7 +580,9 @@ export function buildTrace(input: TraceBuildInput): Trace {
           batchId: part.batchId,
           typeId: part.typeId,
           areaId: event.areaId,
-          sequence: part.sequence,
+          // Шаг берётся из события: у детали `sequence` — текущий шаг, и по
+          // нему все её прошлые события показывали бы последний.
+          sequence: event.sequence,
         },
       );
     }

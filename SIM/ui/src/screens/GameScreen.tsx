@@ -13,30 +13,45 @@ import {
   frameReadings,
   gameAt,
   nextEventMinute,
+  partsAt,
   ROUTE_STEPS,
   shiftStarts,
   spanOf,
-  type BatchStatus,
+  summarizeBatchAt,
   type GameAt,
+  type PartAt,
+  type PartStatus,
   type Trace,
 } from '../lib/game.ts';
 import type { PlayState } from '../lib/session.ts';
 import { ScreenTabs } from './ScreenTabs.tsx';
 
-const STATUS_WORD: Record<BatchStatus, string> = {
-  'not-ready': 'ждёт',
+const STATUS_WORD: Record<PartStatus, string> = {
+  'not-ready': 'не готова',
   ready: 'в очереди',
   running: 'в работе',
-  done: 'закрыт',
+  transfered: 'передана',
+  scrap: 'брак',
+  stock: 'на складе',
+  apart: 'отрыв',
 };
 
 /** Плотность линии несёт состояние, а не оценку. */
-const STATUS_CLASS: Record<BatchStatus, string> = {
+const STATUS_CLASS: Record<PartStatus, string> = {
   'not-ready': 'st-quiet',
   ready: 'st-wait',
   running: 'st-run',
-  done: 'st-done',
+  transfered: 'st-done',
+  scrap: 'st-scrap',
+  stock: 'st-stock',
+  apart: 'st-apart',
 };
+
+/** Короткая подпись детали: batch-1-д3 -> п1·3 */
+function partLabel(partId: string): string {
+  const match = /^(batch-\d+)-д(\d+)$/.exec(partId);
+  return match === null ? partId : `п${match[1]!.replace('batch-', '')}·${match[2]}`;
+}
 
 function clock(minute: number): string {
   const total = Math.max(0, Math.round(minute));
@@ -83,6 +98,27 @@ export function GameScreen(props: {
   const span = useMemo(() => (trace === null ? null : spanOf(trace)), [trace]);
   const state: GameAt | null = useMemo(
     () => (trace === null ? null : gameAt(trace, minute)),
+    [trace, minute],
+  );
+  // Детали читаются из того же следа: экран показывает их, а партия остаётся
+  // сводкой ниже.
+  // Сводка по партиям строится из деталей: количество годных не хранится
+  // отдельным счётчиком, а пересчитывается из списка.
+  const batchRows = useMemo(() => {
+    if (trace === null) {
+      return [];
+    }
+    const batchIds = new Set<string>();
+    for (const event of trace.events) {
+      if (event.type === 'batch-appeared' && event.batchId !== undefined && event.at <= minute) {
+        batchIds.add(event.batchId);
+      }
+    }
+    return [...batchIds].sort().map((batchId) => summarizeBatchAt(trace, batchId, minute));
+  }, [trace, minute]);
+
+  const parts: readonly PartAt[] = useMemo(
+    () => (trace === null ? [] : partsAt(trace, minute)),
     [trace, minute],
   );
 
@@ -196,31 +232,34 @@ export function GameScreen(props: {
       </section>
 
       <section className="game-route">
-        {state.areas.map((area) => (
-          <div key={area.areaId} className="game-area">
-            <div className="area-head">
-              <span className="step-no">{area.step}</span>
-              <span className="area-name">{area.areaName}</span>
-            </div>
-            <div className="area-queue">
-              <span className="q-wait" title="в очереди">{area.waiting}</span>
-              <span className="q-run" title="в работе">{area.running}</span>
-            </div>
-            <div className="area-batches">
-              {state.batches
-                .filter((batch) => batch.areaId === area.areaId)
-                .map((batch) => (
-                  <div key={batch.batchId} className={`chip ${STATUS_CLASS[batch.status]}`}>
-                    <span className="chip-id">{batch.batchId.replace('batch-', 'п')}</span>
-                    <span className="chip-st">{STATUS_WORD[batch.status]}</span>
-                    {batch.waitedMinutes > 0 ? (
-                      <span className="chip-wait">{Math.round(batch.waitedMinutes / 60)} ч</span>
+        {ROUTE_STEPS.map((step, index) => {
+          const here = parts.filter((part) => part.areaId === step.areaId);
+          const waiting = here.filter((part) => part.status === 'ready').length;
+          const running = here.filter((part) => part.status === 'running').length;
+          return (
+            <div key={step.areaId} className="game-area">
+              <div className="area-head">
+                <span className="step-no">{index + 1}</span>
+                <span className="area-name">{step.areaName}</span>
+              </div>
+              <div className="area-queue">
+                <span className="q-wait" title="деталей в очереди">{waiting}</span>
+                <span className="q-run" title="деталей в работе">{running}</span>
+              </div>
+              <div className="area-batches">
+                {here.map((part) => (
+                  <div key={part.partId} className={`chip ${STATUS_CLASS[part.status]}`} title={`${part.partId} · ${part.typeId}`}>
+                    <span className="chip-id">{partLabel(part.partId)}</span>
+                    <span className="chip-st">{STATUS_WORD[part.status]}</span>
+                    {part.waitedMinutes > 0 ? (
+                      <span className="chip-wait">{Math.round(part.waitedMinutes / 60)} ч</span>
                     ) : null}
                   </div>
                 ))}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </section>
 
       <section className="game-below">
@@ -244,29 +283,33 @@ export function GameScreen(props: {
         </div>
 
         <div className="game-batches">
-          <h2>Партии</h2>
+          <h2>Партии: сводка из деталей</h2>
           <table className="readings">
             <thead>
               <tr>
                 <th>партия</th>
-                <th>заказ</th>
-                <th>шаг</th>
-                <th>состояние</th>
-                <th>пролежала</th>
+                <th>деталей</th>
+                <th>годных</th>
+                <th>брак</th>
+                <th>на складе</th>
+                <th>где остальные</th>
               </tr>
             </thead>
             <tbody>
-              {state.batches.map((batch) => (
-                <tr key={batch.batchId}>
-                  <td>{batch.batchId}</td>
-                  <td>{batch.orderId ?? '—'}</td>
-                  <td>
-                    {batch.step === 0
-                      ? 'не в цехе'
-                      : `${batch.step} · ${ROUTE_STEPS[batch.step - 1]?.areaName ?? '—'}`}
+              {batchRows.map((row) => (
+                <tr key={row.batchId}>
+                  <td>{row.batchId}</td>
+                  <td>{row.total}</td>
+                  <td>{row.good}</td>
+                  <td>{row.scrap}</td>
+                  <td>{row.onStock}</td>
+                  <td className="summary-areas">
+                    {row.byArea.length === 0
+                      ? '—'
+                      : row.byArea
+                          .map((area) => `${ROUTE_STEPS.find((step) => step.areaId === area.areaId)?.areaName ?? area.areaId}: ${area.count}`)
+                          .join(', ')}
                   </td>
-                  <td className={STATUS_CLASS[batch.status]}>{STATUS_WORD[batch.status]}</td>
-                  <td>{batch.waitedMinutes > 0 ? `${Math.round(batch.waitedMinutes)} мин` : '—'}</td>
                 </tr>
               ))}
             </tbody>

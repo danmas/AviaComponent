@@ -450,7 +450,7 @@ export function receiveToWarehouse(state: PlantState, operationId: string): Plan
     ...part,
     status: 'stock' as const,
     areaId: operation.areaId,
-    history: [...part.history, { at, type: 'stock' as const, areaId: operation.areaId, note: 'на складе' }],
+    history: [...part.history, { at, type: 'stock' as const, areaId: operation.areaId, sequence: part.sequence, note: 'на складе' }],
   };
   return {
     ...state,

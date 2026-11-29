@@ -61,9 +61,19 @@ export interface GameAt {
   readonly eventsSeen: number;
 }
 
+/**
+ * Шаг маршрута по id операции.
+ *
+ * Id операции — `batch-1-д3-оп-5`: кириллическая «оп», а не латинское «op».
+ * Регулярка обязана это учитывать, иначе шаг всегда ноль и партия «не в цехе».
+ */
 function stepOf(operationId: string): number {
-  const match = /-op-(\d+)$/.exec(operationId);
-  return match === null ? 0 : Number(match[1]) + 1;
+  const match = /-оп-(\d+)$/.exec(operationId);
+  if (match !== null) {
+    return Number(match[1]) + 1;
+  }
+  const latin = /-op-(\d+)$/.exec(operationId);
+  return latin === null ? 0 : Number(latin[1]) + 1;
 }
 
 function areaName(areaId: string | null): string {
@@ -272,3 +282,198 @@ export function frameReadings(frame: TraceFrame): readonly {
 }
 
 export { areaName };
+
+
+/**
+ * Положение детали на минуте.
+ *
+ * Читается из событий детали, а не из операций: у детали своя история, и
+ * экран обязан показывать то же состояние, что и след. Кадр на границе смены
+ * остаётся точкой сверки.
+ */
+export interface PartAt {
+  readonly partId: string;
+  readonly batchId: string;
+  readonly typeId: string;
+  readonly areaId: string | null;
+  readonly status: PartStatus;
+  /** Шаг маршрута: 1..7. Ноль — деталь ещё не пришла в цех. */
+  readonly step: number;
+  /** Сколько пролежала на текущем участке к выбранной минуте. */
+  readonly waitedMinutes: number;
+  readonly appearedAt: number;
+}
+
+export type PartStatus = 'not-ready' | 'ready' | 'running' | 'transfered' | 'scrap' | 'stock' | 'apart';
+
+/** Состояние по типу события истории. */
+function partStatusOf(type: string): PartStatus | null {
+  switch (type) {
+    case 'part-appeared':
+      return 'not-ready';
+    case 'part-ready':
+      return 'ready';
+    case 'part-started':
+      return 'running';
+    case 'part-closed':
+      return 'transfered';
+    case 'part-scrap':
+      return 'scrap';
+    case 'part-stock':
+      return 'stock';
+    case 'part-apart':
+      return 'apart';
+    default:
+      return null;
+  }
+}
+
+/** Шаг маршрута по номеру операции. События детали несут `sequence`. */
+function stepOfSequence(sequence: number | undefined): number {
+  return sequence === undefined ? 0 : sequence + 1;
+}
+
+/**
+ * Положение деталей на минуте.
+ *
+ * Считается по событиям деталей. Кадры есть только на границах смен, а
+ * движение внутри смены видно лишь из событий.
+ */
+export function partsAt(trace: Trace, minute: number): readonly PartAt[] {
+  const rows: PartAt[] = [];
+  const seen = new Map<string, { at: number; batchId: string; typeId: string; sequence: number }>();
+
+  for (const event of trace.events) {
+    if (event.partId === undefined) {
+      continue;
+    }
+    if (event.at > minute) {
+      continue;
+    }
+    const status = partStatusOf(event.type);
+    if (status === null) {
+      continue;
+    }
+    // Первое появление задаёт партию и тип детали.
+    if (event.type === 'part-appeared') {
+      seen.set(event.partId, {
+        at: event.at,
+        batchId: event.batchId ?? '',
+        typeId: event.typeId ?? '',
+        sequence: 0,
+      });
+    }
+    const info = seen.get(event.partId);
+    if (info === undefined) {
+      continue;
+    }
+    const sequence = event.sequence ?? info.sequence;
+    seen.set(event.partId, { ...info, sequence });
+
+    // На складе и в браке участка нет: деталь вышла из маршрута.
+    const left = status === 'stock' || status === 'scrap' || status === 'apart';
+    const step = left ? 0 : stepOfSequence(sequence);
+    const areaId = left ? null : (event.areaId ?? null);
+
+    rows.push({
+      partId: event.partId,
+      batchId: info.batchId,
+      typeId: info.typeId,
+      areaId,
+      status,
+      step,
+      waitedMinutes: 0,
+      appearedAt: info.at,
+    });
+  }
+
+  // Последнее событие по каждой детали — её положение на минуте.
+  const last = new Map<string, PartAt>();
+  for (const row of rows) {
+    last.set(row.partId, row);
+  }
+
+  // Пролёживание: от готовности до выбранной минуты, только у ждущих.
+  const result: PartAt[] = [];
+  for (const [partId, row] of last) {
+    let waited = 0;
+    if (row.status === 'ready') {
+      const ready = trace.events.find(
+        (event) => event.partId === partId && event.type === 'part-ready' && event.at <= minute,
+      );
+      if (ready !== undefined) {
+        waited = Math.max(0, minute - ready.at);
+      }
+    }
+    result.push({ ...row, waitedMinutes: waited });
+  }
+  return result.sort((left, right) => left.partId.localeCompare(right.partId));
+}
+
+/** Сводка по партии из деталей: сколько где. */
+export interface BatchSummaryAt {
+  readonly batchId: string;
+  readonly total: number;
+  readonly byStatus: Readonly<Record<PartStatus, number>>;
+  readonly byArea: readonly { readonly areaId: string; readonly count: number }[];
+  readonly good: number;
+  readonly scrap: number;
+  readonly onStock: number;
+}
+
+export function summarizeBatchAt(trace: Trace, batchId: string, minute: number): BatchSummaryAt {
+  const parts = partsAt(trace, minute).filter((part) => part.batchId === batchId);
+  const byStatus: Record<PartStatus, number> = {
+    'not-ready': 0, ready: 0, running: 0, transfered: 0, scrap: 0, stock: 0, apart: 0,
+  };
+  const areaCount = new Map<string, number>();
+  for (const part of parts) {
+    byStatus[part.status] += 1;
+    if (part.areaId !== null) {
+      areaCount.set(part.areaId, (areaCount.get(part.areaId) ?? 0) + 1);
+    }
+  }
+  return {
+    batchId,
+    total: parts.length,
+    byStatus,
+    byArea: [...areaCount.entries()]
+      .map(([areaId, count]) => ({ areaId, count }))
+      .sort((left, right) => left.areaId.localeCompare(right.areaId)),
+    good: parts.length - byStatus.scrap,
+    scrap: byStatus.scrap,
+    onStock: byStatus.stock,
+  };
+}
+
+/** Сводка по заказу: сумма по его партиям. */
+export function summarizeOrderAt(trace: Trace, orderId: string, minute: number): {
+  readonly orderId: string;
+  readonly batches: readonly BatchSummaryAt[];
+  readonly total: number;
+  readonly good: number;
+  readonly scrap: number;
+  readonly onStock: number;
+  readonly done: boolean;
+} {
+  const batchIds = new Set<string>();
+  for (const event of trace.events) {
+    if (event.type === 'batch-appeared' && event.orderId === orderId && event.batchId !== undefined) {
+      batchIds.add(event.batchId);
+    }
+  }
+  const batches = [...batchIds].sort().map((batchId) => summarizeBatchAt(trace, batchId, minute));
+  const total = batches.reduce((sum, row) => sum + row.total, 0);
+  const good = batches.reduce((sum, row) => sum + row.good, 0);
+  const onStock = batches.reduce((sum, row) => sum + row.onStock, 0);
+  return {
+    orderId,
+    batches,
+    total,
+    good,
+    scrap: batches.reduce((sum, row) => sum + row.scrap, 0),
+    onStock,
+    // Заказ выполнен, когда все годные детали на складе.
+    done: total > 0 && onStock >= good,
+  };
+}

@@ -804,3 +804,30 @@ td[data-record='true'] > span {
     grid-template-columns: 1fr;
   }
 }
+
+/* Брак и склад — не оценка, а выход детали из маршрута. */
+.chip.st-scrap {
+  color: #c08a7a;
+  border-style: dotted;
+  opacity: 0.8;
+}
+
+.chip.st-stock {
+  color: #8aa88a;
+  border-style: solid;
+  opacity: 0.7;
+}
+
+.chip.st-apart {
+  color: #9a8ab0;
+  border-style: dashed;
+}
+
+.game-sheet .st-scrap { color: #c08a7a; }
+.game-sheet .st-stock { color: #8aa88a; }
+.game-sheet .st-apart { color: #9a8ab0; }
+
+.summary-areas {
+  font-size: 0.85em;
+  color: #8b959e;
+}
