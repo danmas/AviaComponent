@@ -1,6 +1,6 @@
 import { SHIFT_MINUTES } from '../contract/time.ts';
 import type { ShopCompletion, ShopStart } from '../plant/engine.ts';
-import type { PlantBatch, PlantOperation } from '../plant/state.ts';
+import type { PlantBatch, PlantOperation, Resource } from '../plant/state.ts';
 import type { Part, PartEvent } from '../plant/part.ts';
 import type {
   AcceptedShiftValue,
@@ -56,6 +56,8 @@ export interface TraceStartedEvent {
   readonly operationId: string;
   readonly batchId: string;
   readonly areaId: string;
+  /** Станок, который взял деталь. Участка мало: экран движения читает только след. */
+  readonly resourceId: string;
   readonly startedAt: number;
 }
 
@@ -64,6 +66,11 @@ export interface TraceCompletedEvent {
   readonly type: 'operation-completed';
   readonly operationId: string;
   readonly batchId: string;
+  /**
+   * Станок, который освободился. У приёмки на склад станка нет — null.
+   * Поле есть всегда: у события закрытия один набор ключей.
+   */
+  readonly resourceId: string | null;
   readonly done: number;
   readonly good: number;
 }
@@ -142,6 +149,20 @@ export interface TraceFramePart {
   readonly waitedMinutes: number;
 }
 
+/**
+ * Загрузка станка на границе смены.
+ * Деталь в очереди сюда не попадает: у неё нет запуска и нет id станка.
+ */
+export interface TraceFrameMachine {
+  readonly id: string;
+  readonly machineClass: string;
+  readonly busy: boolean;
+  /** Первая по id деталь, если станок занят. Пусто, если станок свободен. */
+  readonly partId: string | null;
+  /** Все детали на станке. У садки их несколько, у discrete и personnel — одна. */
+  readonly partIds: readonly string[];
+}
+
 export interface TraceFrame {
   readonly shift: number;
   readonly at: number;
@@ -154,6 +175,8 @@ export interface TraceFrame {
   readonly batches: readonly TraceFrameBatch[];
   /** Положение каждой детали на границе смены. */
   readonly parts: readonly TraceFramePart[];
+  /** Загрузка каждого станка. Склад станков не имеет, поэтому его здесь нет. */
+  readonly machines: readonly TraceFrameMachine[];
 }
 
 export interface Trace {
@@ -181,6 +204,7 @@ export interface TraceFrameSource {
   readonly batches: readonly PlantBatch[];
   readonly operations: readonly PlantOperation[];
   readonly parts: readonly Part[];
+  readonly resources: readonly Resource[];
 }
 
 export interface TraceBuildInput {
@@ -422,7 +446,27 @@ function frameOf(source: TraceFrameSource): TraceFrame {
     },
     batches,
     parts: partsOf(source.parts, boundary),
+    machines: machinesOfFrame(source),
   };
+}
+
+/** Станки кадра — по возрастанию id, чтобы порядок каталога не менял след. */
+function machinesOfFrame(source: TraceFrameSource): TraceFrameMachine[] {
+  return [...source.resources]
+    .sort((left, right) => (left.id < right.id ? -1 : left.id > right.id ? 1 : 0))
+    .map((resource) => {
+      const partIds = source.operations
+        .filter((operation) => operation.resourceId === resource.id && operation.status === 'running')
+        .map((operation) => operation.partId)
+        .sort((left, right) => (left < right ? -1 : left > right ? 1 : 0));
+      return {
+        id: resource.id,
+        machineClass: resource.machineClass,
+        busy: partIds.length > 0,
+        partId: partIds[0] ?? null,
+        partIds,
+      };
+    });
 }
 
 /**
@@ -502,6 +546,7 @@ export function buildTrace(input: TraceBuildInput): Trace {
         operationId: start.operationId,
         batchId: operation.batchId,
         areaId: operation.areaId,
+        resourceId: start.resourceId,
         startedAt: start.at,
       },
     );
@@ -519,6 +564,7 @@ export function buildTrace(input: TraceBuildInput): Trace {
         type: 'operation-completed',
         operationId: completion.operationId,
         batchId: completion.batchId,
+        resourceId: completion.resourceId,
         done: completion.done,
         good,
       },

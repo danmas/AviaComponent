@@ -454,16 +454,18 @@ test('order-5: срок 4320, факт 6420, расхождение 2100 чит�
       assert.equal(typeof at, 'number');
     }
     const closedAt = Math.max(...(readyAt as number[]));
-    // Замер: первая деталь на складе 4631, вторая 4718. Заказ закрыт по последней.
-    assert.deepEqual(readyAt.slice().sort((a, b) => (a as number) - (b as number)), [4631, 4718]);
+    // Замер: первая деталь на складе 4620, вторая 4707. Было 4631 и 4718:
+    // второй токарный сдвинул обе на 11 минут. Заказ закрыт по последней.
+    // Причина — openspec/changes/sim-machines/ETALONS.md.
+    assert.deepEqual(readyAt.slice().sort((a, b) => (a as number) - (b as number)), [4620, 4707]);
     const line = dueLines(recordsOf(roles.json() as RolesResponse), viewed).find((row) => row.orderId === 'order-5');
     assert.ok(line);
     assert.equal(line.due, 4320);
     assert.equal(line.closedAt, closedAt);
-    assert.equal(line.closedAt, 4718);
+    assert.equal(line.closedAt, 4707);
     assert.equal(line.gap, line.closedAt - line.due);
-    assert.equal(line.gap, 398);
-    assert.match(line.gapLabel, /398/);
+    assert.equal(line.gap, 387);
+    assert.match(line.gapLabel, /387/);
     assert.match(line.gapLabel, /опоздал/);
     assert.equal(line.verdict, 'разошлось');
     assertPlain(line.gapLabel);

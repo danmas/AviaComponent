@@ -10,6 +10,7 @@ import {
   resourceDown,
   type PlantOperation,
   type PlantState,
+  type Resource,
 } from './state.ts';
 
 /** Модель: в документах наработки нет. 20 смен занятого времени станка. */
@@ -125,9 +126,15 @@ function byId(left: string, right: string): number {
   return 0;
 }
 
+/** Обход станков задан явно: по возрастанию id, независимо от порядка каталога. */
+function orderedResources(resources: readonly Resource[]): Resource[] {
+  return [...resources].sort((left, right) => byId(left.id, right.id));
+}
+
 /**
  * Физический прогон цеха. Записи Системы не читает и не пишет.
- * Генератор отказов тратится только на поломки станков, в порядке маршрута.
+ * Генератор отказов тратится только на поломки станков класса discrete,
+ * в порядке возрастания id, а не в порядке массива каталога.
  * Годность на контроле берётся из отдельного генератора и эту последовательность не сдвигает.
  */
 export function runShop(input: ShopRunInput): ShopRun {
@@ -149,7 +156,7 @@ export function runShop(input: ShopRunInput): ShopRun {
   const readyAtShift: ReadySnap[] = [];
   const seenShift = new Set<number>();
 
-  const machines = shop.resources.filter((resource) => resource.kind === 'machines');
+  const machines = orderedResources(shop.resources).filter((resource) => resource.machineClass === 'discrete');
   const failureBusyMinute: FailureDraw[] = machines.map((resource) => ({
     resourceId: resource.id,
     busyMinute: drawBusyMinute(input.rng, MACHINE_MTBF_BUSY_MINUTES),
@@ -342,7 +349,7 @@ export function runShop(input: ShopRunInput): ShopRun {
         continue;
       }
       const resource = shop.resources.find((item) => item.id === job.resourceId);
-      if (resource?.kind !== 'machines') {
+      if (resource?.machineClass !== 'discrete') {
         continue;
       }
       const spent = (busy.get(job.resourceId) ?? 0) + (job.finalAt - job.startedAt);
@@ -419,7 +426,8 @@ export function runShop(input: ShopRunInput): ShopRun {
   }
 
   function startResources(now: number): void {
-    for (const resource of shop.resources) {
+    // Меньший id берёт голову очереди, если на одной минуте свободны оба.
+    for (const resource of orderedResources(shop.resources)) {
       if (resourceDown(shop, resource.id, instant(now))) {
         continue;
       }
@@ -435,13 +443,13 @@ export function runShop(input: ShopRunInput): ShopRun {
           if (duration <= 0) {
             throw new Error(`У операции «${candidate.id}» нет длительности.`);
           }
-          if (resource.kind === 'personnel') {
+          if (resource.machineClass === 'personnel') {
             const shiftEnd = (Math.floor(now / SHIFT_MINUTES) + 1) * SHIFT_MINUTES;
             if (now + duration > shiftEnd) {
               continue;
             }
           }
-          if (resource.kind === 'cooperation') {
+          if (resource.machineClass === 'cooperation') {
             throw new Error('Кооперации на маршруте стенда нет.');
           }
           // Станок и человек берут одну деталь целиком: порций пополам больше

@@ -182,7 +182,7 @@ function defaultUnitOf(areaId: string): UnitKind {
   if (area === undefined || area.role.role !== 'processing') {
     throw new Error(`У участка «${areaId}» нет единицы загрузки.`);
   }
-  return area.role.resourceKind === 'furnaces' ? 'charge-day' : area.role.resourceKind === 'machines' ? 'machine-hour' : 'person-hour';
+  return area.role.machineClass === 'charge' ? 'charge-day' : area.role.machineClass === 'discrete' ? 'machine-hour' : 'person-hour';
 }
 
 function byText(left: string, right: string): number {

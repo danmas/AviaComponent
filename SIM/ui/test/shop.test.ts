@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import { buildApp } from '../../api/server.ts';
 import { pathV1 } from '../../api/version.ts';
-import { areasOf, batchesOf, chargeText, movementBetween, progressText, statusCounts, tracksOf } from '../src/lib/shop.ts';
+import { areasOf, batchesOf, chargeText, machinesOf, movementBetween, progressText, statusCounts, tracksOf } from '../src/lib/shop.ts';
 import { missingLine, missingReasons, downtimeText, STATUS_TEXT } from '../src/lib/missing.ts';
 
 type Shop = ReturnType<typeof areasOf> extends never ? never : any;
@@ -46,10 +46,46 @@ test('смена 0: шесть партий, операции по числу д
   // Единица работы — деталь: 22 детали по маршруту типа дают 134 операции.
   // Прежние 42 считались на партию с делением порций пополам.
   assert.equal(Object.values(counts).reduce((a, b) => a + b, 0), 134);
-  assert.equal(counts['done'], 21, '21 операция закрыта к нулевой минуте');
-  assert.equal(counts['running'], 10, 'десять деталей в работе');
-  assert.equal(counts['ready'], 12, 'двенадцать ждут очереди');
-  assert.equal(counts['not-ready'], 91, 'остальные ещё не дошли до своего шага');
+  // Два токарных закрывают за первую смену больше, чем один.
+  // Было 21/10/12/91. Причина — openspec/changes/sim-machines/ETALONS.md.
+  assert.equal(counts['done'], 31, '31 операция закрыта к концу первой смены');
+  assert.equal(counts['running'], 11, 'одиннадцать деталей в работе');
+  assert.equal(counts['ready'], 11, 'одиннадцать ждут очереди');
+  assert.equal(counts['not-ready'], 81, 'остальные ещё не дошли до своего шага');
+});
+
+test('экран цеха показывает очередь участка и каждый станок', async () => {
+  const shop = await shopAt(0);
+  const areas = areasOf(shop);
+  const turn = areas.find((area: { id: string }) => area.id === 'area-cnc-turn');
+  assert.ok(turn);
+  const machines = machinesOf(turn);
+  assert.equal(machines.length, 2);
+  assert.equal(machines[0]?.id, 'area-cnc-turn-1');
+  assert.equal(machines[1]?.id, 'area-cnc-turn-2');
+  assert.equal(machines[0]?.machineClass, 'discrete');
+  assert.equal(machines[1]?.machineClass, 'discrete');
+  assert.equal(machines[0]?.typeName, 'Токарный ЧПУ А');
+  assert.equal(machines[1]?.typeName, 'Токарный ЧПУ Б');
+  assert.notEqual(machines[0]?.typeName, machines[1]?.typeName);
+  const withPart = machines.filter((machine) => machine.partIds.length > 0);
+  assert.equal(withPart.length, 2, 'оба токарных держат деталь');
+  // К концу смены 0 очередь токарной пуста: оба станка уже взяли детали.
+  // Ожидающие лежат в одной очереди своего участка, не на станке.
+  // Замер: 11 готовых, токарная 0. Причина — sim-machines/ETALONS.md.
+  assert.equal(turn.waiting.length, 0, 'очередь токарной к концу смены пуста');
+  const queued = areas.flatMap((area: { waiting: readonly { resourceId: string | null }[] }) => area.waiting);
+  assert.equal(queued.length, 11, 'одиннадцать деталей ждут в очередях участков');
+  for (const operation of queued) {
+    assert.equal(operation.resourceId, null);
+  }
+  const heat = areas.find((area: { id: string }) => area.id === 'area-heat');
+  assert.ok(heat);
+  const furnace = machinesOf(heat)[0];
+  assert.equal(furnace?.typeName, 'Печь');
+  assert.equal(furnace?.machineClass, 'charge');
+  assert.match(furnace?.charge ?? '', /^занято \d+ из 8/);
+  assert.equal(areas.find((area: { id: string }) => area.id === 'area-fg')?.resources.length, 0);
 });
 
 test('работающая операция несёт ресурс, ожидающая нет', async () => {

@@ -11,7 +11,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ShopResponse } from '../../../api-client/types.ts';
 import { client } from '../lib/api.ts';
 import { pendingOrders, type PendingOrder } from '../lib/orders.ts';
-import { areasOf, arrivalText, chargeText, movementBetween, progressText, statusCounts, tracksOf } from '../lib/shop.ts';
+import { areasOf, arrivalText, machinesOf, movementBetween, progressText, statusCounts, tracksOf } from '../lib/shop.ts';
 import { downtimeText, missingLine, STATUS_TEXT } from '../lib/missing.ts';
 import type { ScreenParams } from '../lib/params.ts';
 import { flowOf, hoursOf, waitMinutes } from '../lib/flow.ts';
@@ -244,17 +244,20 @@ export function ShopScreen(props: {
           <article key={area.id} className={`area ${area.idle ? 'area-idle' : ''}`}>
             <h2>
               {area.name}
-              <span className="area-kind">{area.kind === 'warehouse' ? 'склад' : area.resources.map((r) => r.kind).join(', ')}</span>
+              <span className="area-kind">{area.kind === 'warehouse' ? 'склад' : area.resources[0]?.machineClass}</span>
             </h2>
 
-            {area.resources.map((resource) => {
-              const line = chargeText(resource.chargePieces, area.running);
-              return line === null ? null : (
-                <div key={resource.id} className="charge">
-                  садка: {line}
-                </div>
-              );
-            })}
+            {machinesOf(area).map((machine) => (
+              <div key={machine.id} className="machine">
+                <div className="group-title">{machine.typeName}</div>
+                {machine.down ? <div className="machine-state">простой</div> : null}
+                {machine.idle ? <div className="machine-state">простаивает</div> : null}
+                {machine.partIds.map((partId) => (
+                  <div key={partId} className="machine-state">{partId}</div>
+                ))}
+                {machine.charge !== null ? <div className="charge">садка: {machine.charge}</div> : null}
+              </div>
+            ))}
 
             {area.down.length > 0 ? (
               <div className="down">

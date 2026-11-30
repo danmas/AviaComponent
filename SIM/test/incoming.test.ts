@@ -147,10 +147,10 @@ test('без ранга новая партия не обгоняет старш
     ['batch-old-b', 8000],
     ['batch-new', 100],
   ]);
-  function turnStarts(run: ShopRun): { operationId: string; at: number }[] {
+  function turnStarts(run: ShopRun): { operationId: string; resourceId: string; at: number }[] {
     return run.starts
-      .filter((start) => start.resourceId === 'area-cnc-turn-1')
-      .map((start) => ({ operationId: start.operationId, at: start.at }));
+      .filter((start) => start.resourceId === 'area-cnc-turn-1' || start.resourceId === 'area-cnc-turn-2')
+      .map((start) => ({ operationId: start.operationId, resourceId: start.resourceId, at: start.at }));
   }
   const queued = runShop({
     shop,
@@ -163,19 +163,24 @@ test('без ранга новая партия не обгоняет старш
     launches: [{ at: 240, due: 100, batch: fresh('batch-new') }],
   });
   const order = turnStarts(queued);
-  // Деталей стало больше, и токарная обрабатывает их по одной: за нулевую
-  // минуту проходит только первая деталь. Порядок задаёт ранг, затем срок.
-  assert.equal(order[0]?.operationId, 'batch-old-b-д1-оп-0', 'первой идёт деталь партии с ранним сроком');
-  assert.equal(order[0]?.at, 0);
-  // batch-old-a встаёт в очередь следом и ждёт освобождения станка.
+  // Два свободных станка на нулевой минуте разбирают очередь по id.
+  // Раньше в очереди партия с более ранним сроком: batch-old-b, затем batch-old-a.
+  const atZero = order.filter((start) => start.at === 0).sort((left, right) => left.resourceId < right.resourceId ? -1 : 1);
+  assert.equal(atZero[0]?.resourceId, 'area-cnc-turn-1');
+  assert.equal(atZero[0]?.operationId, 'batch-old-b-д1-оп-0', 'меньший id берёт первую деталь партии с ранним сроком');
+  assert.equal(atZero[1]?.resourceId, 'area-cnc-turn-2');
+  assert.equal(atZero[1]?.operationId, 'batch-old-b-д2-оп-0', 'второй станок берёт следующую деталь той же очереди');
   const firstA = order.find((start) => start.operationId === 'batch-old-a-д1-оп-0');
   assert.ok(firstA !== undefined, 'деталь batch-old-a тоже прошла токарную');
-  assert.ok(firstA.at > 0, 'но не с нулевой минуты: станок был занят');
+  assert.ok(firstA.at > 0, 'не с нулевой минуты: впереди ещё детали batch-old-b');
   const firstB = order.find((start) => start.operationId === 'batch-old-b-д1-оп-0');
   assert.ok(firstB !== undefined && firstA.at > firstB.at, 'batch-old-b раньше batch-old-a');
   const lateStart = queued.starts.find((start) => start.operationId === 'batch-new-д1-оп-0');
   assert.ok(lateStart);
-  assert.ok(lateStart.at > 240);
+  assert.ok(lateStart.at >= 240, 'новая партия не стартует до своего появления');
+  for (const old of order.filter((start) => start.operationId.startsWith('batch-old-'))) {
+    assert.ok(old.at < lateStart.at, `без ранга ${old.operationId} должна идти раньше новой партии`);
+  }
   assert.equal(queued.shop.batches.find((batch) => batch.id === 'batch-new')?.appearedAt, 240);
   assert.equal(queued.shop.batches.find((batch) => batch.id === 'batch-old-a')?.appearedAt, 0);
   const lifted = runShop({
@@ -191,10 +196,8 @@ test('без ранга новая партия не обгоняет старш
   });
   const liftedOrder = turnStarts(lifted);
   // С рангом деталь новой партии идёт первой из тех, кто стартует после 240.
-  const afterLift = liftedOrder.filter((start) => start.at >= 240).sort((l, r) => l.at - r.at);
+  const afterLift = liftedOrder.filter((start) => start.at >= 240).sort((left, right) => left.at - right.at || (left.resourceId < right.resourceId ? -1 : 1));
   assert.equal(afterLift[0]?.operationId, 'batch-new-д1-оп-0', 'ранг поднял деталь новой партии');
-  // Ранг даёт первое место в очереди, но не освобождает станок: деталь
-  // стартует, как только токарная закончит текущую работу.
   assert.ok(afterLift[0]!.at >= 240, 'не раньше появления партии');
   const withoutRank = queued.starts.find((start) => start.operationId === 'batch-new-д1-оп-0');
   assert.ok(withoutRank !== undefined);

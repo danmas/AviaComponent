@@ -15,10 +15,11 @@ const EXAMPLE = path.join(repo, 'docs', 'TRACE-EXAMPLE.json');
 const RUN_FIXTURE = path.join(root, 'test', 'fixtures', 'run-clean-none-20261126.json');
 
 /** Объём JSON следа без apiVersion. Замер clean/incoming, seed 42, 12 смен, без решений. */
-// Пересобрано вместе с эталоном: след вырос на события деталей
-// и на сдвиг операций. Причина — ETALONS.md.
+// Пересобрано один раз вместе со станками. Число событий то же: 793.
+// Вырос объём: у запуска и закрытия появился resourceId, у кадра — станки,
+// минуты и показатели смен сдвинулись. Причина — sim-machines/ETALONS.md.
 // Считается без apiVersion: поле добавляет уровень API, а не сборка следа.
-const TRACE_BYTES = 147587;
+const TRACE_BYTES = 161910;
 
 interface TraceEvent {
   readonly at: number;
@@ -167,8 +168,9 @@ test('шапка, порядок и набор полей совпадают с 
 
 test('на стенде пять заявок, шесть партий и замеренные числа событий', async () => {
   const body = JSON.parse(await reference) as TraceBody;
-  // Пересобрано один раз: единица работы стала деталью. Причины — в
-  // openspec/changes/sim-part-level/ETALONS.md, таблица «было / стало / почему».
+  // Число событий не сдвинулось: второй токарный меняет минуты, не состав.
+  // Причины сдвига минут и показателей — в
+  // openspec/changes/sim-machines/ETALONS.md.
   assert.equal(body.events.length, 793, '155 прежних + 134 сдвиг + 504 новых part-*');
   assert.equal(countOf(body.events, 'order-registered'), 5, 'каталог не менялся');
   assert.equal(countOf(body.events, 'batch-appeared'), 6, 'каталог не менялся');

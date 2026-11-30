@@ -2,7 +2,15 @@ import { pieces, type Pieces, type TearOffGround } from '../contract/quantity.ts
 import { instant, type SimInstant } from '../contract/time.ts';
 import type { ShopSlice } from '../contract/slices.ts';
 import type { AnyQuantity } from '../contract/units.ts';
-import { AREAS, PLANT_STAND, type AreaRole, type Evidence, type ResourceKind } from './stand.ts';
+import {
+  AREAS,
+  MACHINES,
+  assertStandCatalog,
+  machineTypeById,
+  type AreaRole,
+  type Evidence,
+  type MachineClass,
+} from './stand.ts';
 import type { Part } from './part.ts';
 
 export type MissingGate = 'material' | 'kd' | 'previous';
@@ -22,8 +30,16 @@ export interface Area {
 export interface Resource {
   readonly id: string;
   readonly areaId: string;
-  readonly kind: ResourceKind;
-  /** Штук в одной садке. Только у печи. */
+  readonly machineClass: MachineClass;
+  /** Название из типа. На срезе и на экране видно его, а не только id. */
+  readonly typeId: string;
+  readonly typeName: string;
+  /**
+   * Скорость типа. На норму детали не умножается: длительность берётся
+   * из `baseMinutes` шага маршрута.
+   */
+  readonly speed: number;
+  /** Штук в одной садке. Только у класса charge. */
   readonly chargePieces: number | null;
 }
 
@@ -93,6 +109,7 @@ export interface PlantState {
 }
 
 export function createShop(now: SimInstant = instant(0)): PlantState {
+  assertStandCatalog();
   const areas: Area[] = AREAS.map((area) => ({
     id: area.areaId,
     name: area.areaName,
@@ -100,18 +117,20 @@ export function createShop(now: SimInstant = instant(0)): PlantState {
     evidence: area.evidence,
     evidenceNote: area.evidenceNote,
   }));
-  const resources: Resource[] = [];
-  for (const area of AREAS) {
-    if (area.role.role !== 'processing') {
-      continue;
-    }
-    resources.push({
-      id: `${area.areaId}-1`,
-      areaId: area.areaId,
-      kind: area.role.resourceKind,
-      chargePieces: area.role.resourceKind === 'furnaces' ? PLANT_STAND.furnaceChargePieces : null,
-    });
-  }
+  // Порядок каталога сохраняется. Движок при обходе сортирует по id сам:
+  // перестановка паспортов не меняет, кто какую деталь берёт.
+  const resources: Resource[] = MACHINES.map((passport) => {
+    const type = machineTypeById(passport.typeId);
+    return {
+      id: passport.id,
+      areaId: passport.areaId,
+      machineClass: passport.machineClass,
+      typeId: type.id,
+      typeName: type.name,
+      speed: type.speed,
+      chargePieces: type.chargePieces,
+    };
+  });
   return {
     now,
     areas,

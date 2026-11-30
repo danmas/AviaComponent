@@ -149,6 +149,40 @@ export function movementBetween(before: Shop, after: Shop): readonly OperationCh
   return changes;
 }
 
+export interface MachineView {
+  readonly id: string;
+  readonly typeName: string;
+  readonly machineClass: string;
+  readonly down: boolean;
+  /** Свободен и не в простое. */
+  readonly idle: boolean;
+  readonly partIds: readonly string[];
+  /** Строка садки. Только у печи. Считается по деталям этого станка, не всего участка. */
+  readonly charge: string | null;
+}
+
+/**
+ * Состояние каждого станка участка: название типа, простаивает или какая деталь,
+ * у печи — занятые штуки из ёмкости. Очередь участка сюда не входит.
+ */
+export function machinesOf(area: AreaCard): readonly MachineView[] {
+  return [...area.resources]
+    .sort((left, right) => (left.id < right.id ? -1 : left.id > right.id ? 1 : 0))
+    .map((resource) => {
+      const onIt = area.running.filter((operation) => operation.resourceId === resource.id);
+      const down = area.down.some((downtime) => downtime.resourceId === resource.id);
+      return {
+        id: resource.id,
+        typeName: resource.typeName,
+        machineClass: resource.machineClass,
+        down,
+        idle: onIt.length === 0 && !down,
+        partIds: onIt.map((operation) => operation.partId),
+        charge: chargeText(resource.chargePieces, onIt),
+      };
+    });
+}
+
 /** Строка садки из среза: занятые штуки, ёмкость и какие партии сидят. */
 export function chargeText(
   chargePieces: number | null,

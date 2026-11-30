@@ -644,6 +644,7 @@ export function createSessionStore(): SessionStore {
           batches: slice.shop.reality.batches,
           operations: slice.shop.reality.operations,
           parts: slice.shop.reality.parts,
+          resources: slice.shop.reality.resources,
         });
       }
       const decisions: TraceDecision[] = session.decisions.map((decision) => {

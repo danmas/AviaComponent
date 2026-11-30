@@ -205,13 +205,14 @@ test('реестр идёт первым блоком и совпадает с �
     assert.deepEqual(views.map((row) => row.coverageLabel), [
       'покрытие 0.8',
       'покрытие 1.00',
-      'покрытие 0.583',
+      'покрытие 0.611',
       'покрытие 1.00',
     ]);
     assert.equal(viewOf(views, 'portfolio').weight, 'plain');
     assert.equal(viewOf(views, 'overload').weight, 'full');
-    // Замер: покрытие 0.583 попадает в «faded», а не в «outline».
-    assert.equal(viewOf(views, 'acceptedShift').weight, 'faded');
+    // Замер: 22 из 36 = 0.611, порог 0.6 входит в «plain».
+    // Было 21 из 36 = 0.583 и вес «faded». Причина — sim-machines/ETALONS.md.
+    assert.equal(viewOf(views, 'acceptedShift').weight, 'plain');
     assert.equal(viewOf(views, 'scheduleRisk').weight, 'full');
     assert.equal(viewOf(views, 'overload').quiet, true);
     assert.equal(viewOf(views, 'scheduleRisk').quiet, true);
@@ -228,17 +229,17 @@ test('смена 4 incoming: значения равны замеру, мощн�
   try {
     const metrics = loaded.session.summary.metrics;
     // Замер после перехода на детали: норма на деталь вместо нормы на партию
-    // обнулила остаток (вся работа уже закрыта к смене 4) и увеличила число
-    // закрытий за смену: их стало 21 вместо 4.
+    // обнулила остаток. Два токарных подняли закрытия смены 4 с 21 до 22.
+    // Причина — openspec/changes/sim-machines/ETALONS.md.
     assert.equal(metrics.portfolio.coverage, 0.8);
     assert.equal(metrics.portfolio.value.openCount, 5);
     assert.equal(metrics.portfolio.value.remainderNormHours, 0);
     assert.equal(metrics.portfolio.value.ordersWithoutNorm, 0);
     assert.equal(metrics.overload.coverage, 1);
     assert.equal(metrics.overload.value.areas.length, 6);
-    assert.equal(Math.round(metrics.acceptedShift.coverage * 1000) / 1000, 0.583);
-    assert.equal(metrics.acceptedShift.value.normHours, 21);
-    assert.equal(metrics.acceptedShift.value.masterCloses, 21);
+    assert.equal(Math.round(metrics.acceptedShift.coverage * 1000) / 1000, 0.611);
+    assert.equal(metrics.acceptedShift.value.normHours, 22);
+    assert.equal(metrics.acceptedShift.value.masterCloses, 22);
     assert.equal(metrics.acceptedShift.value.workerCloses, 0);
     assert.equal(metrics.scheduleRisk.coverage, 1);
     assert.equal(metrics.scheduleRisk.value.overdue, 4);
@@ -251,7 +252,7 @@ test('смена 4 incoming: значения равны замеру, мощн�
       viewOf(views, 'overload').valueText,
       `участков ${metrics.overload.value.areas.length}, в перегрузке ${metrics.overload.value.overloadedCount}`,
     );
-    assert.equal(viewOf(views, 'acceptedShift').valueText, '21 н/ч, мастер 21, рабочий 0');
+    assert.equal(viewOf(views, 'acceptedShift').valueText, '22 н/ч, мастер 22, рабочий 0');
     assert.equal(viewOf(views, 'acceptedShift').valueText.includes('из 36'), false);
     assert.equal(viewOf(views, 'scheduleRisk').valueText, 'просрочено 4, в срок 1, без оценки 0');
     assert.deepEqual(viewOf(views, 'portfolio').reads, metrics.portfolio.reads);

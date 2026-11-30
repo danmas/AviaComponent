@@ -287,7 +287,7 @@ export type ShopResponse = {
       readonly name: string;
       readonly role: {
         readonly role: string;
-        readonly resourceKind?: string;
+        readonly machineClass?: string;
         readonly schedule?: string;
       };
       readonly evidence: string;
@@ -296,7 +296,10 @@ export type ShopResponse = {
     readonly resources: readonly {
       readonly id: string;
       readonly areaId: string;
-      readonly kind: string;
+      readonly machineClass: string;
+      readonly typeId: string;
+      readonly typeName: string;
+      readonly speed: number;
       readonly chargePieces: number | null;
     }[];
     readonly batches: readonly {
@@ -468,6 +471,7 @@ export type TraceResponse = {
     readonly operationId?: string;
     readonly areaId?: string;
     readonly readyAt?: number;
+    readonly resourceId: string | null;
     readonly startedAt?: number;
     readonly partId?: string;
     readonly typeId?: string;
@@ -532,6 +536,13 @@ export type TraceResponse = {
       readonly status: string;
       readonly sequence: number;
       readonly waitedMinutes: number;
+    }[];
+    readonly machines: readonly {
+      readonly id: string;
+      readonly machineClass: string;
+      readonly busy: boolean;
+      readonly partId: string | null;
+      readonly partIds: readonly string[];
     }[];
   }[];
 };

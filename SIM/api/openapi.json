@@ -821,7 +821,7 @@
                                   "type": "string"
                                 },
                                 "load": {
-                                  "type": "number"
+                                  "type": "integer"
                                 },
                                 "overloaded": {
                                   "type": "boolean"
@@ -1173,7 +1173,7 @@
                                             "type": "string"
                                           },
                                           "load": {
-                                            "type": "number"
+                                            "type": "integer"
                                           },
                                           "overloaded": {
                                             "type": "boolean"
@@ -1490,7 +1490,7 @@
                         "role": {
                           "type": "string"
                         },
-                        "resourceKind": {
+                        "machineClass": {
                           "type": "string"
                         },
                         "schedule": {
@@ -1528,8 +1528,17 @@
                     "areaId": {
                       "type": "string"
                     },
-                    "kind": {
+                    "machineClass": {
                       "type": "string"
+                    },
+                    "typeId": {
+                      "type": "string"
+                    },
+                    "typeName": {
+                      "type": "string"
+                    },
+                    "speed": {
+                      "type": "integer"
                     },
                     "chargePieces": {
                       "type": "integer",
@@ -1540,7 +1549,10 @@
                     "areaId",
                     "chargePieces",
                     "id",
-                    "kind"
+                    "machineClass",
+                    "speed",
+                    "typeId",
+                    "typeName"
                   ]
                 }
               },
@@ -2187,6 +2199,10 @@
                 "readyAt": {
                   "type": "integer"
                 },
+                "resourceId": {
+                  "type": "string",
+                  "nullable": true
+                },
                 "startedAt": {
                   "type": "integer"
                 },
@@ -2446,11 +2462,46 @@
                       "waitedMinutes"
                     ]
                   }
+                },
+                "machines": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "machineClass": {
+                        "type": "string"
+                      },
+                      "busy": {
+                        "type": "boolean"
+                      },
+                      "partId": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "partIds": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": [
+                      "busy",
+                      "id",
+                      "machineClass",
+                      "partId",
+                      "partIds"
+                    ]
+                  }
                 }
               },
               "required": [
                 "at",
                 "batches",
+                "machines",
                 "metrics",
                 "parts",
                 "shift"

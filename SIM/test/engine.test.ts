@@ -174,7 +174,7 @@ test('печь держит общую садку, человек остаётс
     const nextSeated = byEnd.get(nextEnd) ?? [];
     assert.ok(Math.min(...nextSeated) >= previousEnd, 'новая садка не начинается, пока предыдущая не закрыта');
   }
-  const personnel = new Set(run.shop.resources.filter((resource) => resource.kind === 'personnel').map((resource) => resource.id));
+  const personnel = new Set(run.shop.resources.filter((resource) => resource.machineClass === 'personnel').map((resource) => resource.id));
   let personnelStarts = 0;
   for (const start of run.starts) {
     if (!personnel.has(start.resourceId)) {

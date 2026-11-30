@@ -35,9 +35,9 @@ test('параметры стенда лежат в диапазонах спе�
   ]);
 });
 
-test('типы ресурсов планируются по правилу документа', () => {
-  assert.equal(scheduleOf('machines'), 'queue');
-  assert.equal(scheduleOf('furnaces'), 'charge-day');
+test('классы станков планируются по правилу документа', () => {
+  assert.equal(scheduleOf('discrete'), 'queue');
+  assert.equal(scheduleOf('charge'), 'charge-day');
   assert.equal(scheduleOf('personnel'), 'shift');
   assert.equal(scheduleOf('cooperation'), 'external-lead');
   const heat = AREAS.find((area) => area.areaName === 'Термообработка');
