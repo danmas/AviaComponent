@@ -341,8 +341,13 @@ test('кабинет по HTTP не отдаёт цех и принимает в
     assert.equal(office.statusCode, 200, office.body);
     const body = office.json() as {
       layer: string;
-      offers: { id: string; terms: { kind: string; payment: number; risky: boolean }[] }[];
-      purchases: { areaId: string; price: number }[];
+      offers: {
+        id: string;
+        material: number;
+        blockedArea: string | null;
+        terms: { kind: string; payment: number; profit: number; risky: boolean }[];
+      }[];
+      purchases: { areaId: string; price: number; opens: string[] }[];
       areas: { load: number; coverage: number }[];
       outcome: unknown;
     };
@@ -354,7 +359,13 @@ test('кабинет по HTTP не отдаёт цех и принимает в
     assert.ok(short && long);
     assert.ok(short.payment > long.payment);
     assert.equal(short.risky, true);
-    assert.ok(body.purchases.some((item) => item.areaId === 'area-heat' && item.price === machinePriceOf('charge')));
+    assert.equal(short.profit, short.payment - (body.offers[0]?.material ?? 0));
+    assert.equal(body.offers[0]?.blockedArea, 'Термообработка');
+    assert.equal(body.offers[1]?.blockedArea, null);
+    const heat = body.purchases.find((item) => item.areaId === 'area-heat');
+    assert.ok(heat);
+    assert.equal(heat.price, machinePriceOf('charge'));
+    assert.deepEqual(heat.opens, ['тип-1', 'тип-3']);
     assert.ok(body.areas.every((area) => typeof area.load === 'number' && typeof area.coverage === 'number'));
     assert.equal(body.outcome, null);
     const taken = await app.inject({

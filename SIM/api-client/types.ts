@@ -580,11 +580,14 @@ export type OfficeResponse = {
       readonly typeId: string;
       readonly pieces: number;
     }[];
+    readonly material: number;
+    readonly blockedArea: string | null;
     readonly terms: readonly {
       readonly kind: string;
       readonly label: string;
       readonly shifts: number;
       readonly payment: number;
+      readonly profit: number;
       readonly risky: boolean;
     }[];
   }[];
@@ -595,6 +598,7 @@ export type OfficeResponse = {
     readonly typeName: string;
     readonly machineClass: string;
     readonly price: number;
+    readonly opens: readonly string[];
   }[];
   readonly orders: readonly {
     readonly id: string;

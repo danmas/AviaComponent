@@ -18,6 +18,7 @@ import {
 } from '../lib/decisions.ts';
 import { areaViews, metricViews, registryRows } from '../lib/metrics.ts';
 import { pendingOrders } from '../lib/orders.ts';
+import { viewMode } from '../lib/mode.ts';
 import { screenSearch, type ScreenParams } from '../lib/params.ts';
 import { preparationRows } from '../lib/preparation.ts';
 import type { PlayState, ScreenId } from '../lib/session.ts';
@@ -139,7 +140,7 @@ export function DashboardScreen(props: ShellProps): JSX.Element {
       });
 
   return (
-    <div className="sheet" data-screen="dashboard" data-ready={load !== null && !loading ? 'true' : 'false'}>
+    <div className="sheet" data-screen="dashboard" data-mode={viewMode('dashboard')} data-ready={load !== null && !loading ? 'true' : 'false'}>
       <header className="sheet-head">
         <div>
           <ScreenTabs screen="dashboard" onScreen={props.onScreen} />

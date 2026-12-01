@@ -1,0 +1,149 @@
+/**
+ * Схема маршрута из уже пришедшего среза. Модель цеха не пересчитывается.
+ */
+import type { ShopResponse } from '../../../api-client/types.ts';
+
+type Shop = ShopResponse['reality'];
+
+export interface PictureMachine {
+  readonly id: string;
+  readonly name: string;
+  readonly machineClass: string;
+  readonly chargePartIds: readonly string[];
+}
+
+export interface PictureArea {
+  readonly id: string;
+  readonly name: string;
+  readonly queue: number;
+  readonly machines: readonly PictureMachine[];
+}
+
+export interface PictureMark {
+  readonly partId: string;
+  readonly fromAreaId: string;
+  readonly toAreaId: string;
+}
+
+export interface RoutePicture {
+  readonly areas: readonly PictureArea[];
+  readonly marks: readonly PictureMark[];
+}
+
+/** Толщина стопки очереди растёт с числом ожидающих. */
+export function stackThickness(count: number): number {
+  if (count < 0) {
+    return 0;
+  }
+  return count;
+}
+
+/** Метка стоит на связи участка с следующим. У последнего участка связи нет. */
+export function markBetween(
+  areaId: string,
+  areas: readonly { readonly id: string }[],
+): { readonly from: string; readonly to: string } | null {
+  const index = areas.findIndex((area) => area.id === areaId);
+  const next = areas[index + 1];
+  if (index < 0 || next === undefined) {
+    return null;
+  }
+  return { from: areaId, to: next.id };
+}
+
+/** Детали садки — группа, а не одно число. */
+export function chargeGroup(partIds: readonly string[]): readonly string[] {
+  return [...partIds];
+}
+
+export function pictureFromShop(shop: Shop): RoutePicture {
+  const areas = shop.areas.map((area) => ({ id: area.id, name: area.name }));
+  const pictureAreas: PictureArea[] = shop.areas.map((area) => {
+    const waiting = shop.operations.filter((operation) => operation.areaId === area.id && operation.status === 'ready');
+    const machines = shop.resources
+      .filter((resource) => resource.areaId === area.id)
+      .sort((left, right) => (left.id < right.id ? -1 : left.id > right.id ? 1 : 0))
+      .map((resource) => {
+        const chargePartIds = resource.machineClass === 'charge'
+          ? shop.operations
+            .filter((operation) => operation.resourceId === resource.id && operation.status === 'running')
+            .map((operation) => operation.partId)
+          : [];
+        return {
+          id: resource.id,
+          name: resource.typeName,
+          machineClass: resource.machineClass,
+          chargePartIds: chargeGroup(chargePartIds),
+        };
+      });
+    return { id: area.id, name: area.name, queue: waiting.length, machines };
+  });
+
+  const marks: PictureMark[] = [];
+  const partIds = [...new Set(shop.operations.map((operation) => operation.partId))];
+  for (const partId of partIds) {
+    const steps = shop.operations
+      .filter((operation) => operation.partId === partId)
+      .sort((left, right) => left.sequence - right.sequence);
+    const current = steps.find((operation) => operation.status !== 'done');
+    if (current === undefined) {
+      continue;
+    }
+    const sitting = pictureAreas
+      .find((area) => area.id === current.areaId)
+      ?.machines.some((machine) => machine.chargePartIds.includes(partId)) ?? false;
+    if (sitting) {
+      continue;
+    }
+    const link = markBetween(current.areaId, areas);
+    if (link === null) {
+      continue;
+    }
+    marks.push({ partId, fromAreaId: link.from, toAreaId: link.to });
+  }
+
+  return { areas: pictureAreas, marks };
+}
+
+/** Та же схема из кадра следа: участки, детали и станки уже посчитаны. */
+export function pictureFromTrace(input: {
+  readonly areas: readonly { readonly id: string; readonly name: string }[];
+  readonly parts: readonly { readonly partId: string; readonly areaId: string | null; readonly status: string }[];
+  readonly machines: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly machineClass: string;
+    readonly areaId: string;
+    readonly partIds: readonly string[];
+  }[];
+}): RoutePicture {
+  const areas: PictureArea[] = input.areas.map((area) => ({
+    id: area.id,
+    name: area.name,
+    queue: input.parts.filter((part) => part.areaId === area.id && part.status === 'ready').length,
+    machines: input.machines
+      .filter((machine) => machine.areaId === area.id)
+      .map((machine) => ({
+        id: machine.id,
+        name: machine.name,
+        machineClass: machine.machineClass,
+        chargePartIds: machine.machineClass === 'charge' ? chargeGroup(machine.partIds) : [],
+      })),
+  }));
+  const marks: PictureMark[] = [];
+  for (const part of input.parts) {
+    if (part.areaId === null || part.status === 'stock') {
+      continue;
+    }
+    const sitting = areas.some((area) => area.machines.some((machine) => machine.chargePartIds.includes(part.partId)));
+    if (sitting) {
+      continue;
+    }
+    const link = markBetween(part.areaId, input.areas);
+    if (link === null) {
+      continue;
+    }
+    marks.push({ partId: part.partId, fromAreaId: link.from, toAreaId: link.to });
+  }
+  return { areas, marks };
+}

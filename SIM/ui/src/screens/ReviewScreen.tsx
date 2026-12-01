@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 
 import { client } from '../lib/api.ts';
 import { decisionsInShift } from '../lib/decisions.ts';
+import { viewMode } from '../lib/mode.ts';
 import type { ScreenParams } from '../lib/params.ts';
 import {
   dueLines,
@@ -74,7 +75,7 @@ export function ReviewScreen(props: ShellProps): JSX.Element {
   const ready = load !== null && !loading;
 
   return (
-    <div className="sheet" data-screen="review" data-ready={ready ? 'true' : 'false'}>
+    <div className="sheet" data-screen="review" data-mode={viewMode('review')} data-ready={ready ? 'true' : 'false'}>
       <header className="sheet-head">
         <div>
           <ScreenTabs screen="review" onScreen={props.onScreen} />

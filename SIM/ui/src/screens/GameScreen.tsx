@@ -23,7 +23,11 @@ import {
   type PartStatus,
   type Trace,
 } from '../lib/game.ts';
+import { viewMode } from '../lib/mode.ts';
+import { pictureFromTrace } from '../lib/route-picture.ts';
+import { ribbonOf, shiftOutcome, viewedMinute, type SlicePart } from '../lib/shift-card.ts';
 import type { PlayState, ScreenId } from '../lib/session.ts';
+import { RoutePictureView } from './RoutePicture.tsx';
 import { ScreenTabs } from './ScreenTabs.tsx';
 
 const STATUS_WORD: Record<PartStatus, string> = {
@@ -147,7 +151,7 @@ export function GameScreen(props: {
 
   if (error !== null) {
     return (
-      <div className="sheet game-sheet" data-ready="error">
+      <div className="sheet game-sheet" data-screen="game" data-mode={viewMode('game')} data-ready="error">
         <h1>След недоступен</h1>
         <p className="ink-faint">{error}</p>
         <ScreenTabs screen="game" onScreen={props.onScreen} />
@@ -157,7 +161,7 @@ export function GameScreen(props: {
 
   if (trace === null || span === null || state === null) {
     return (
-      <div className="sheet game-sheet">
+      <div className="sheet game-sheet" data-screen="game" data-mode={viewMode('game')}>
         <h1>Читаем след…</h1>
       </div>
     );
@@ -165,6 +169,40 @@ export function GameScreen(props: {
 
   const starts = shiftStarts(trace);
   const next = nextEventMinute(trace, minute);
+  const ribbon = ribbonOf(trace.meta.horizonShifts, trace.events, span.shiftMinutes);
+  const lastShift = trace.meta.horizonShifts - 1;
+  const closedShift = state.shift - 1;
+  const beforeFrame = trace.frames.find((frame) => frame.shift === closedShift);
+  const afterFrame = trace.frames.find((frame) => frame.shift === state.shift);
+  const areas = ROUTE_STEPS.map((step) => ({ id: step.areaId, name: step.areaName }));
+  const outcome = state.shift === lastShift && beforeFrame !== undefined && afterFrame !== undefined
+    ? shiftOutcome(
+      beforeFrame.parts.map(slicePart),
+      afterFrame.parts.map(slicePart),
+      trace.events
+        .filter((event) => event.type === 'decision-applied'
+          && event.at >= closedShift * span.shiftMinutes
+          && event.at < state.shift * span.shiftMinutes)
+        .map((event) => ({ action: decisionAction(event) })),
+      areas,
+    )
+    : null;
+  const shown = afterFrame ?? trace.frames.find((frame) => frame.shift === state.shift);
+  const picture = pictureFromTrace({
+    areas,
+    parts: (shown?.parts ?? parts).map((part) => ({
+      partId: part.partId,
+      areaId: part.areaId,
+      status: part.status,
+    })),
+    machines: (shown?.machines ?? []).map((machine) => ({
+      id: machine.id,
+      name: machine.machineClass,
+      machineClass: machine.machineClass,
+      areaId: areaOfMachine(machine.id),
+      partIds: machine.partIds,
+    })),
+  });
 
   function seek(value: number): void {
     setPlaying(false);
@@ -172,7 +210,7 @@ export function GameScreen(props: {
   }
 
   return (
-    <div className="sheet game-sheet" data-ready="true">
+    <div className="sheet game-sheet" data-screen="game" data-mode={viewMode('game')} data-ready="true">
       <header className="sheet-head">
         <div>
           <h1>Производство в движении</h1>
@@ -198,7 +236,7 @@ export function GameScreen(props: {
         >
           событие ⏭
         </button>
-        <button type="button" onClick={() => seek(minute + span.shiftMinutes)} title="смена вперёд">
+        <button type="button" className="act" onClick={() => seek(minute + span.shiftMinutes)} title="смена вперёд">
           смена ▶
         </button>
         <button type="button" onClick={() => seek(span.to)} title="в конец">
@@ -229,6 +267,31 @@ export function GameScreen(props: {
             </button>
           ))}
         </div>
+      </section>
+
+      {outcome !== null ? (
+        <section className="shift-card" data-block="outcome">
+          <h2>Итог смены {closedShift}</h2>
+          {outcome.map((line) => <p key={line}>{line}</p>)}
+        </section>
+      ) : null}
+
+      <RoutePictureView picture={picture} />
+
+      <section className="shift-ribbon" data-ribbon="shifts">
+        {ribbon.map((cell) => (
+          <button
+            key={cell.shift}
+            type="button"
+            className={cell.shift === state.shift ? 'mark on' : 'mark'}
+            data-shift={cell.shift}
+            data-decisions={cell.decisions}
+            onClick={() => seek(viewedMinute(cell.shift, span.shiftMinutes))}
+          >
+            {cell.shift}
+            <span className="ribbon-count">{cell.decisions}</span>
+          </button>
+        ))}
       </section>
 
       <section className="game-route">
@@ -324,4 +387,34 @@ export function GameScreen(props: {
       </footer>
     </div>
   );
+}
+
+function slicePart(part: {
+  readonly partId: string;
+  readonly batchId: string;
+  readonly areaId: string;
+  readonly status: string;
+  readonly waitedMinutes: number;
+}): SlicePart {
+  return {
+    partId: part.partId,
+    batchId: part.batchId,
+    areaId: part.areaId,
+    status: part.status,
+    waitedMinutes: part.waitedMinutes,
+  };
+}
+
+function areaOfMachine(id: string): string {
+  const found = [...ROUTE_STEPS]
+    .sort((left, right) => right.areaId.length - left.areaId.length)
+    .find((step) => id === step.areaId || id.startsWith(`${step.areaId}-`));
+  return found?.areaId ?? id;
+}
+
+function decisionAction(event: { readonly decisionType?: string; readonly batchId?: string }): string {
+  if (event.decisionType === 'priority' && event.batchId !== undefined) {
+    return `приоритет партии ${event.batchId}`;
+  }
+  return event.decisionType ?? '';
 }

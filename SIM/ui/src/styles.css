@@ -870,3 +870,192 @@ td[data-record='true'] > span {
   font-size: 0.85em;
   color: #8b959e;
 }
+
+/* Режим live: токены на корне экрана. Правила бланка не копируются. */
+[data-mode="live"] {
+  --paper: #070a12;
+  --paper-edge: #070a12;
+  --ink: #e8edf5;
+  --ink-mid: #94a3b8;
+  --ink-faint: #64748b;
+  --rule: #1e293b;
+  --stamp: #38bdf8;
+  --accent: #38bdf8;
+  --risk: #f59e0b;
+}
+
+[data-mode="live"].sheet {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--rule);
+  font-family: ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  box-shadow: none;
+}
+
+body:has([data-mode="live"]) {
+  background: #070a12;
+}
+
+[data-mode="live"].game-sheet h1,
+[data-mode="live"].game-sheet h2 {
+  color: var(--ink);
+}
+
+[data-mode="live"].game-sheet .sub,
+[data-mode="live"].game-sheet .ink-faint {
+  color: var(--ink-faint);
+}
+
+[data-mode="live"].game-sheet .sheet-head,
+[data-mode="live"].game-sheet .game-foot {
+  border-color: var(--rule);
+}
+
+[data-mode="live"].game-sheet .tabs button {
+  color: var(--ink-mid);
+  border-color: var(--rule);
+}
+
+[data-mode="live"].game-sheet .tabs button.active {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+
+[data-mode="live"] .act {
+  background: #38bdf8;
+  color: #070a12;
+  border-color: #38bdf8;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+}
+
+[data-mode="live"] .act:disabled {
+  background: transparent;
+  color: var(--ink-faint);
+  border-color: var(--rule);
+  box-shadow: none;
+}
+
+[data-mode="live"] .risk,
+[data-mode="live"] .term-risky {
+  color: #f59e0b;
+}
+
+[data-mode="live"] .money-balance {
+  margin: 8px 0 0;
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.spend-list {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+
+.offer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.offer-card {
+  position: relative;
+  border: 1px solid var(--rule);
+  padding: 12px 14px 14px;
+}
+
+.offer-card h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+
+.term-row {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.term-choice {
+  flex: 1;
+  border: 1px solid var(--rule);
+  padding: 6px;
+  font-size: 13px;
+}
+
+.decision-stamp {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 4px 8px;
+  border: 2px solid var(--stamp);
+  color: var(--stamp);
+  letter-spacing: 0.12em;
+  font-size: 13px;
+  transform: rotate(-12deg);
+  animation: stamp-once 0.4s ease-out 1;
+}
+
+@keyframes stamp-once {
+  from { opacity: 0; transform: rotate(-12deg) scale(1.3); }
+  to { opacity: 1; transform: rotate(-12deg) scale(1); }
+}
+
+.route-picture {
+  margin: 16px 0;
+  overflow-x: auto;
+}
+
+.route-link {
+  stroke: var(--rule);
+  stroke-width: 2;
+}
+
+.route-node {
+  fill: transparent;
+  stroke: var(--ink-mid);
+}
+
+.route-label,
+.route-area {
+  fill: var(--ink);
+  font-size: 11px;
+}
+
+.route-mark {
+  fill: var(--accent, #38bdf8);
+}
+
+.route-stack {
+  fill: var(--ink-faint);
+}
+
+.route-charge {
+  fill: var(--ink);
+}
+
+.shift-ribbon {
+  display: flex;
+  gap: 4px;
+  margin: 8px 0 16px;
+}
+
+.shift-ribbon .mark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.ribbon-count {
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+}
+
+.shift-card {
+  border: 1px solid var(--rule);
+  padding: 10px 12px;
+  margin: 12px 0;
+}
+
+.shift-card p {
+  margin: 2px 0;
+}

@@ -1,12 +1,14 @@
 /**
- * Кабинет руководителя: взять заказ, выбрать срок, купить станок.
- * Очередей, станков и деталей здесь нет.
+ * Кабинет руководителя: деньги, карточка заказа, покупка станка.
+ * Очередей, станков цеха и деталей здесь нет.
  */
 import { useEffect, useState } from 'react';
 
 import type { OfficeResponse } from '../../../api-client/types.ts';
 import { client } from '../lib/api.ts';
 import { loadOffice } from '../lib/office.ts';
+import { viewMode } from '../lib/mode.ts';
+import { shortfall, spendRows, stampsOf, stampFor } from '../lib/office-view.ts';
 import type { ScreenParams } from '../lib/params.ts';
 import { screenSearch } from '../lib/params.ts';
 import type { PlayState, ScreenId } from '../lib/session.ts';
@@ -63,113 +65,117 @@ export function OfficeScreen(props: ShellProps): JSX.Element {
   }
 
   const ready = load !== null && error === null;
+  const stamps = load === null ? [] : stampsOf(load.journal);
+  const spends = load === null ? [] : spendRows(load.journal);
 
   return (
-    <div className="sheet" data-screen="office" data-ready={ready ? 'true' : 'false'}>
+    <div className="sheet" data-screen="office" data-mode={viewMode('office')} data-ready={ready ? 'true' : 'false'}>
       <header className="sheet-head">
         <div>
           <h1>Кабинет</h1>
           <p className="sub">смена {play.viewShift} из {play.shiftCount - 1}</p>
           <p className="sub">уровень {params.level} · помеха {params.overlay} · seed {params.seed}</p>
-          {load !== null ? (
-            <p className="sub">счёт {money(load.money.balance)} · доход {money(load.money.income)} · расход {money(load.money.expense)}</p>
-          ) : null}
         </div>
         <div className="controls">
           <a className="alt-link" href={screenSearch(params, 'dashboard')}>свод</a>
-          <button type="button" onClick={() => void props.onStep()} disabled={play.serverShift >= play.shiftCount - 1}>
-            следующая смена
-          </button>
+          <button type="button" className="act" onClick={() => void props.onStep()} disabled={play.serverShift >= play.shiftCount - 1}>следующая смена</button>
         </div>
       </header>
       {error !== null ? <p className="error">{error}</p> : null}
       {load === null ? <p>Считаем кабинет…</p> : (
         <>
+          <section className="money-hero" data-block="money">
+            <p className="money-balance">{money(load.money.balance)}</p>
+            <p className="sub">доход {money(load.money.income)} · расход {money(load.money.expense)}</p>
+            {spends.length === 0 ? <p className="ink-faint">Списаний пока нет.</p> : (
+              <ul className="spend-list">
+                {spends.map((row, index) => (
+                  <li key={`${row.reason}-${index}`}>списание {money(row.amount)}: {row.reason}</li>
+                ))}
+              </ul>
+            )}
+          </section>
           <section className="office-block" data-decision="take">
             <h2>Взять заказ</h2>
-            <p className="ink-faint">Срок выбирается здесь. Короткий платит больше и помечен, если он раньше расчётного.</p>
-            <table className="areas-table">
-              <thead>
-                <tr>
-                  <th>заявка</th>
-                  <th>срок</th>
-                  <th>оплата</th>
-                  <th>риск</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {load.offers.flatMap((offer) => offer.terms.map((term) => (
-                  <tr key={`${offer.id}-${term.kind}`}>
-                    <td>{offer.id}</td>
-                    <td>{term.label}, {term.shifts} смен</td>
-                    <td>{money(term.payment)}</td>
-                    <td>{term.risky ? 'рискованный' : 'по расчёту'}</td>
-                    <td>
-                      <button type="button" disabled={pending} onClick={() => void act({ type: 'take', offerId: offer.id, term: term.kind })}>взять</button>
-                    </td>
-                  </tr>
-                )))}
-              </tbody>
-            </table>
+            <p className="ink-faint">Рядом три варианта. Колонка — <b>срок</b>, оплата и прибыль.</p>
+            {load.offers.length === 0 ? <p className="ink-faint">Входящих заказов нет.</p> : (
+              <div className="offer-grid">
+                {load.offers.map((offer) => (
+                  <article key={offer.id} className="offer-card" data-offer={offer.id}>
+                    <h3>{offer.id}</h3>
+                    <p>{offer.lines.map((line) => `${line.typeId} × ${line.pieces}`).join(', ')}</p>
+                    <p className="ink-faint">материал {money(offer.material)}</p>
+                    {offer.blockedArea !== null ? (
+                      <p className="risk" data-blocked={offer.blockedArea}>участок «{offer.blockedArea}» закрыт, взять можно</p>
+                    ) : null}
+                    <div className="term-row">
+                      {offer.terms.map((term) => (
+                        <div key={term.kind} className={term.risky ? 'term-choice term-risky' : 'term-choice'}>
+                          <div>{term.label}, {term.shifts} смен</div>
+                          <div>оплата {money(term.payment)}</div>
+                          <div>прибыль {money(term.profit)}</div>
+                          {term.risky ? <div className="risk">рискованный</div> : <div className="ink-faint">по расчёту</div>}
+                          <button type="button" className="act" disabled={pending} onClick={() => void act({ type: 'take', offerId: offer.id, term: term.kind })}>взять</button>
+                        </div>
+                      ))}
+                    </div>
+                    <button type="button" disabled={pending} onClick={() => void act({ type: 'reject', offerId: offer.id })}>отклонить</button>
+                  </article>
+                ))}
+              </div>
+            )}
           </section>
+          {stamps.some((stamp) => stamp.kind === 'rejected') ? (
+            <section className="office-block" data-decided="closed">
+              {stamps.filter((stamp) => stamp.kind === 'rejected').map((stamp) => (
+                <article key={stamp.orderId} className="offer-card decided-card" data-order={stamp.orderId}>
+                  <h3>{stamp.orderId}</h3>
+                  <span className="decision-stamp" data-stamp={stamp.kind}>{stamp.label} · смена {stamp.shift}</span>
+                </article>
+              ))}
+            </section>
+          ) : null}
           <section className="office-block" data-decision="buy">
             <h2>Купить станок</h2>
-            <p className="ink-faint">Деньги списываются сразу. Станок доступен со следующей смены.</p>
-            <table className="areas-table">
-              <thead>
-                <tr>
-                  <th>участок</th>
-                  <th>тип</th>
-                  <th>цена</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {load.purchases.map((item) => (
-                  <tr key={`${item.areaId}-${item.typeId}`}>
-                    <td>{item.areaName}</td>
-                    <td>{item.typeName}</td>
-                    <td>{money(item.price)}</td>
-                    <td>
-                      <button type="button" disabled={pending} onClick={() => void act({ type: 'buy', areaId: item.areaId, typeId: item.typeId })}>купить</button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <p className="ink-faint">Цена и какие типы откроет. Деньги сейчас, станок со следующей смены.</p>
+            <div className="offer-grid">
+              {load.purchases.map((item) => {
+                const lack = shortfall(load.money.balance, item.price);
+                return (
+                  <article key={`${item.areaId}-${item.typeId}`} className="offer-card" data-purchase={item.areaId}>
+                    <h3>{item.areaName}</h3>
+                    <p>{item.typeName}</p>
+                    <p>цена {money(item.price)}</p>
+                    <p data-opens={item.opens.join(',')}>откроет {item.opens.join(', ')}</p>
+                    {lack !== null ? <p className="risk">не хватает {money(lack)}</p> : null}
+                    <button type="button" className="act" disabled={pending || lack !== null} onClick={() => void act({ type: 'buy', areaId: item.areaId, typeId: item.typeId })}>купить</button>
+                  </article>
+                );
+              })}
+            </div>
           </section>
           <section className="office-block" data-block="orders">
             <h2>Заказы</h2>
             {load.orders.length === 0 ? <p className="ink-faint">Пока ничего не взято.</p> : (
-              <table className="areas-table">
-                <thead>
-                  <tr>
-                    <th>заявка</th>
-                    <th>срок</th>
-                    <th>состояние</th>
-                    <th>итог</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {load.orders.map((order) => (
-                    <tr key={order.id}>
-                      <td>{order.id}</td>
-                      <td>{order.termLabel}{order.risky ? ', рискованный' : ''}</td>
-                      <td>{order.phaseLabel}</td>
-                      <td>{money(order.result)}</td>
-                      <td>
-                        {order.phase === 'taken' ? (
-                          <button type="button" disabled={pending} onClick={() => void act({ type: 'launch', orderId: order.id })}>
-                            запустить
-                          </button>
-                        ) : null}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <div className="offer-grid">
+                {load.orders.map((order) => {
+                  const stamp = stampFor(stamps, order.id);
+                  return (
+                    <article key={order.id} className="offer-card">
+                      <h3>{order.id}</h3>
+                      {stamp !== null ? (
+                        <span className="decision-stamp" data-stamp={stamp.kind}>{stamp.label} · смена {stamp.shift}</span>
+                      ) : null}
+                      <p>{order.termLabel}{order.risky ? ', рискованный' : ''}</p>
+                      <p>{order.phaseLabel}</p>
+                      <p>итог {money(order.result)}</p>
+                      {order.phase === 'taken' ? (
+                        <button type="button" className="act" disabled={pending} onClick={() => void act({ type: 'launch', orderId: order.id })}>запустить</button>
+                      ) : null}
+                    </article>
+                  );
+                })}
+              </div>
             )}
           </section>
           <section className="office-block" data-block="load">

@@ -14,6 +14,7 @@ import {
   MACHINES,
   areaById,
   machineTypeById,
+  PART_TYPES,
   partTypeById,
   routeStepOf,
   type MachineClass,
@@ -135,12 +136,16 @@ export interface OfficeTerm {
   readonly label: string;
   readonly shifts: number;
   readonly payment: number;
+  readonly profit: number;
   readonly risky: boolean;
 }
 
 export interface OfficeOffer {
   readonly id: string;
   readonly lines: readonly OfferLine[];
+  readonly material: number;
+  /** Имя участка, без станка которого запуск закрыт. null — запуск открыт. */
+  readonly blockedArea: string | null;
   readonly terms: readonly OfficeTerm[];
 }
 
@@ -151,6 +156,8 @@ export interface OfficePurchase {
   readonly typeName: string;
   readonly machineClass: string;
   readonly price: number;
+  /** Типы деталей, чей маршрут проходит этот участок. Персонал не открывает тип. */
+  readonly opens: readonly string[];
 }
 
 export interface OfficeOrder {
@@ -753,33 +760,63 @@ function outcomeOf(state: GameState): OfficeOutcome {
   };
 }
 
+/** Типы, которые станок участка открывает: маршрут проходит участок и это не персонал. */
+export function typesOpenedBy(areaId: string): readonly string[] {
+  return PART_TYPES
+    .filter((type) => type.route.some((step) => (
+      step.areaId === areaId && step.machineClass !== null && step.machineClass !== 'personnel'
+    )))
+    .map((type) => type.id);
+}
+
+function blockedAreaName(lines: readonly OfferLine[], machines: readonly GateMachine[], at: number): string | null {
+  const text = launchBlock(lines, machines, at);
+  if (text === null) {
+    return null;
+  }
+  const match = /«([^»]+)»/.exec(text);
+  return match?.[1] ?? null;
+}
+
 export function officeOf(state: GameState, shift: number, finished: boolean): OfficeBody {
   const openIds = new Set([...state.orders.map((order) => order.id), ...state.rejected]);
+  const moment = shift * SHIFT_MINUTES;
   const offers = state.offers.filter((offer) => !openIds.has(offer.id)).map((offer) => {
     const calculated = manufacturingShifts(offer.lines);
     const base = basePayment(offer.lines, state.catalog);
+    const material = materialCost(offer.lines, state.catalog);
     const terms = (['short', 'mid', 'long'] as const).map((kind) => {
       const shifts = termLength(calculated, kind);
+      const payment = paymentOf(base, kind);
       return {
         kind,
         label: TERM_LABEL[kind],
         shifts,
-        payment: paymentOf(base, kind),
+        payment,
+        profit: payment - material,
         risky: isRisky(shifts, calculated),
       };
     });
-    return { id: offer.id, lines: offer.lines, terms };
+    return {
+      id: offer.id,
+      lines: offer.lines,
+      material,
+      blockedArea: blockedAreaName(offer.lines, gateMachines(state), moment),
+      terms,
+    };
   });
   const purchases: OfficePurchase[] = SALE.map((sale) => {
     const area = areaById(sale.areaId);
     const type = machineTypeById(sale.typeId);
+    const machineClass = classOfType(sale.typeId);
     return {
       areaId: sale.areaId,
       areaName: area.areaName,
       typeId: sale.typeId,
       typeName: type.name,
-      machineClass: classOfType(sale.typeId),
-      price: machinePriceOf(classOfType(sale.typeId)),
+      machineClass,
+      price: machinePriceOf(machineClass),
+      opens: typesOpenedBy(sale.areaId),
     };
   });
   return {

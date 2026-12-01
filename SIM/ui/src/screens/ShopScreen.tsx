@@ -11,6 +11,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ShopResponse } from '../../../api-client/types.ts';
 import { client } from '../lib/api.ts';
 import { pendingOrders, type PendingOrder } from '../lib/orders.ts';
+import { viewMode } from '../lib/mode.ts';
+import { pictureFromShop } from '../lib/route-picture.ts';
 import { areasOf, arrivalText, machinesOf, movementBetween, progressText, statusCounts, tracksOf } from '../lib/shop.ts';
 import { downtimeText, missingLine, STATUS_TEXT } from '../lib/missing.ts';
 import type { ScreenParams } from '../lib/params.ts';
@@ -18,6 +20,7 @@ import { flowOf, hoursOf, waitMinutes } from '../lib/flow.ts';
 import type { PlayState, ScreenId } from '../lib/session.ts';
 import { waitingOf, waitingText } from '../lib/waiting.ts';
 import { RouteFlow } from './RouteFlow.tsx';
+import { RoutePictureView } from './RoutePicture.tsx';
 import { ScreenTabs } from './ScreenTabs.tsx';
 
 export type Shop = ShopResponse['reality'];
@@ -186,7 +189,7 @@ export function ShopScreen(props: {
   const ready = state.shop !== null && counts !== null && !state.loading;
 
   return (
-    <div className="sheet" data-screen="shop" data-ready={ready ? 'true' : 'false'}>
+    <div className="sheet" data-screen="shop" data-mode={viewMode('shop')} data-ready={ready ? 'true' : 'false'}>
       <header className="sheet-head">
         <div>
           <ScreenTabs screen="shop" onScreen={props.onScreen} />
@@ -206,7 +209,7 @@ export function ShopScreen(props: {
           >
             холст
           </a>
-          <button type="button" onClick={() => void step()} disabled={play.serverShift >= play.shiftCount - 1}>
+          <button type="button" className="act" onClick={() => void step()} disabled={play.serverShift >= play.shiftCount - 1}>
             следующая смена
           </button>
           <button type="button" className={state.mode === 'movement' ? 'active' : ''} onClick={toggleMode}>
@@ -237,6 +240,7 @@ export function ShopScreen(props: {
         <span>закрыто: <b>{counts['done']}</b></span>
       </section>
 
+      {state.shop !== null ? <RoutePictureView picture={pictureFromShop(state.shop)} /> : null}
       {flow !== null ? <RouteFlow flow={flow} /> : null}
 
       <section className="route">

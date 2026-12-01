@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 
 import type { ScreenParams } from '../lib/params.ts';
+import { viewMode } from '../lib/mode.ts';
 import { screenSearch } from '../lib/params.ts';
 import { client } from '../lib/api.ts';
 import { loadWork, type DeskOrder, type WorkLoad } from '../lib/preparation.ts';
@@ -97,7 +98,7 @@ export function WorkScreen(props: ShellProps): JSX.Element {
   const ready = load !== null && error === null;
 
   return (
-    <div className="sheet" data-screen="work" data-ready={ready ? 'true' : 'false'}>
+    <div className="sheet" data-screen="work" data-mode={viewMode('work')} data-ready={ready ? 'true' : 'false'}>
       <header className="sheet-head">
         <div>
           <h1>Рабочие места</h1>
