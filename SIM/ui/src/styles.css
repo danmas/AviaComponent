@@ -415,9 +415,14 @@ td.reason {
   margin-top: 20px;
 }
 
-.desk {
+.desk,
+.office-block {
   border: 1px solid var(--rule);
   padding: 12px 14px 16px;
+}
+
+.office-block {
+  margin-top: 16px;
 }
 
 .desk td,

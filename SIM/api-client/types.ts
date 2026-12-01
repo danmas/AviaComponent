@@ -564,5 +564,70 @@ export type TraceResponse = {
   }[];
 };
 
+/** Схема `OfficeResponse` из openapi.json. */
+export type OfficeResponse = {
+  readonly apiVersion: string;
+  readonly layer: string;
+  readonly shift: number;
+  readonly money: {
+    readonly balance: number;
+    readonly income: number;
+    readonly expense: number;
+  };
+  readonly offers: readonly {
+    readonly id: string;
+    readonly lines: readonly {
+      readonly typeId: string;
+      readonly pieces: number;
+    }[];
+    readonly terms: readonly {
+      readonly kind: string;
+      readonly label: string;
+      readonly shifts: number;
+      readonly payment: number;
+      readonly risky: boolean;
+    }[];
+  }[];
+  readonly purchases: readonly {
+    readonly areaId: string;
+    readonly areaName: string;
+    readonly typeId: string;
+    readonly typeName: string;
+    readonly machineClass: string;
+    readonly price: number;
+  }[];
+  readonly orders: readonly {
+    readonly id: string;
+    readonly phase: string;
+    readonly phaseLabel: string;
+    readonly term: string;
+    readonly termLabel: string;
+    readonly risky: boolean;
+    readonly payment: number;
+    readonly due: number;
+    readonly result: number;
+  }[];
+  readonly areas: readonly {
+    readonly areaId: string;
+    readonly areaName: string;
+    readonly load: number;
+    readonly coverage: number;
+  }[];
+  readonly outcome: {
+    readonly balance: number;
+    readonly profit: number;
+    readonly onTime: number;
+    readonly missed: number;
+    readonly material: number;
+    readonly machineCost: number;
+    readonly penalties: number;
+  } | null;
+  readonly journal: readonly {
+    readonly at: number;
+    readonly action: string;
+    readonly consequence: string;
+  }[];
+};
+
 /** Схема `EventTypes` из openapi.json. */
 export type EventTypes = "shift-started" | "shift-completed" | "metrics-updated" | "decision-applied" | "session-finished";

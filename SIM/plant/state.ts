@@ -5,8 +5,10 @@ import type { AnyQuantity } from '../contract/units.ts';
 import {
   AREAS,
   MACHINES,
+  areaById,
   assertStandCatalog,
   machineTypeById,
+  type MachinePassport,
   type AreaRole,
   type Evidence,
   type MachineClass,
@@ -106,6 +108,56 @@ export interface PlantState {
   readonly parts: readonly Part[];
   readonly operations: readonly PlantOperation[];
   readonly downtimes: readonly Downtime[];
+}
+
+/**
+ * Цех с заданным списком станков. Пустой участок допустим: это игра,
+ * где печи ещё нет. Каталог стенда эта функция не проверяет и не меняет.
+ */
+export function createShopFrom(passports: readonly MachinePassport[], now: SimInstant = instant(0)): PlantState {
+  const areas: Area[] = AREAS.map((area) => ({
+    id: area.areaId,
+    name: area.areaName,
+    role: area.role,
+    evidence: area.evidence,
+    evidenceNote: area.evidenceNote,
+  }));
+  const seen = new Set<string>();
+  const resources: Resource[] = passports.map((passport) => {
+    if (seen.has(passport.id)) {
+      throw new Error(`Станок «${passport.id}» повторяется.`);
+    }
+    seen.add(passport.id);
+    const area = areaById(passport.areaId);
+    if (area.role.role === 'warehouse') {
+      throw new Error(`Склад «${area.areaName}» не содержит станков.`);
+    }
+    if (passport.machineClass !== area.role.machineClass) {
+      throw new Error(`Класс станка «${passport.id}» не совпал с классом участка «${area.areaName}».`);
+    }
+    const type = machineTypeById(passport.typeId);
+    if (passport.machineClass === 'charge' && type.chargePieces === null) {
+      throw new Error(`У станка «${passport.id}» класса charge нет ёмкости садки.`);
+    }
+    return {
+      id: passport.id,
+      areaId: passport.areaId,
+      machineClass: passport.machineClass,
+      typeId: type.id,
+      typeName: type.name,
+      speed: type.speed,
+      chargePieces: type.chargePieces,
+    };
+  });
+  return {
+    now,
+    areas,
+    resources,
+    batches: [],
+    operations: [],
+    parts: [],
+    downtimes: [],
+  };
 }
 
 export function createShop(now: SimInstant = instant(0)): PlantState {

@@ -72,7 +72,9 @@ export function scanUi(root = UI_ROOT): string[] {
   const violations: string[] = [];
   for (const file of walk(root)) {
     const relative = path.relative(root, file);
-    if (ALLOWED_FILES.has(relative.replace(/\\/g, '/')) || isTestFile(relative)) {
+    const name = relative.replace(/\\/g, '/');
+    // Разовые скрипты с префиксом `_` в сборку не входят и границу экрана не проверяют.
+    if (ALLOWED_FILES.has(name) || isTestFile(relative) || path.basename(file).startsWith('_')) {
       continue;
     }
     const source = fs.readFileSync(file, 'utf8');

@@ -8,11 +8,13 @@ import type { PriorityOrder } from '../plant/engine.ts';
 import { shopSlice } from '../plant/state.ts';
 import type { PlantState } from '../plant/state.ts';
 import { ordersFor } from '../run/catalog.ts';
+import { officeAt, replay, type GameCommand, type OfficeBody } from '../run/game.ts';
 import { EXPECTED, LEVEL_NAMES, OVERLAY_NAMES, type LevelName, type OverlayName } from '../run/levels.ts';
 import { type OrderChoice } from '../run/run.ts';
 import { runStand } from '../run/run.ts';
 import { buildTrace, type Trace, type TraceDecision, type TraceFrameSource } from '../run/trace.ts';
 import { orderDecisionRecord, recordDecision, type DecisionRecord } from '../system/journal.ts';
+import { isTermKind } from '../system/market.ts';
 import { fourMetrics, summarySlice, type FourMetrics, type MetricId } from '../system/metrics.ts';
 import { STAGE_LABEL } from '../system/preparation.ts';
 import type { SystemRecords } from '../system/types.ts';
@@ -203,6 +205,15 @@ export interface DecisionInput {
   readonly appliedAt?: number;
 }
 
+export interface OfficeActInput {
+  readonly type: string;
+  readonly offerId?: string;
+  readonly term?: string;
+  readonly areaId?: string;
+  readonly typeId?: string;
+  readonly orderId?: string;
+}
+
 export interface Sender {
   send(data: string): void;
 }
@@ -225,6 +236,7 @@ interface Session {
   readonly issued: IssuedSlice[];
   readonly events: SessionEvent[];
   readonly decisionJournal: DecisionRecord[];
+  readonly gameCommands: GameCommand[];
   nextSeq: number;
   readonly listeners: Set<Sender>;
 }
@@ -488,9 +500,45 @@ export interface SessionStore {
   decide(id: string, input: DecisionInput): { decision: DecisionRow; journal: DecisionRecord; event: SessionEvent };
   advance(id: string): { currentShift: number; summary: SummaryBody; events: readonly SessionEvent[] };
   trace(id: string): Trace;
+  office(id: string, shift?: number): OfficeBody;
+  officeAct(id: string, input: OfficeActInput): OfficeBody;
   replay(id: string, lastSeq: number): ReplaySlice<SessionEvent>;
   attach(id: string, sender: Sender, lastSeq: number, options?: { replay?: boolean }): void;
   detach(id: string, sender: Sender): void;
+}
+
+function requiredText(value: string | undefined, message: string): string {
+  const text = (value ?? '').trim();
+  if (text.length === 0) {
+    throw new ApiError(400, message);
+  }
+  return text;
+}
+
+function officeCommand(input: OfficeActInput, at: number): GameCommand {
+  if (input.type === 'take') {
+    const offerId = requiredText(input.offerId, 'Взятие заказа требует идентификатор.');
+    const term = input.term ?? '';
+    if (!isTermKind(term)) {
+      throw new ApiError(400, 'Срок обещания: short, mid или long.');
+    }
+    return { type: 'take', offerId, term, at };
+  }
+  if (input.type === 'reject') {
+    return { type: 'reject', offerId: requiredText(input.offerId, 'Отклонение заказа требует идентификатор.'), at };
+  }
+  if (input.type === 'buy') {
+    return {
+      type: 'buy',
+      areaId: requiredText(input.areaId, 'Покупка станка требует участок.'),
+      typeId: requiredText(input.typeId, 'Покупка станка требует тип.'),
+      at,
+    };
+  }
+  if (input.type === 'launch') {
+    return { type: 'launch', orderId: requiredText(input.orderId, 'Запуск требует заявку.'), at };
+  }
+  throw new ApiError(400, 'Решение кабинета: взять, отклонить, купить или запустить.');
 }
 
 export function createSessionStore(): SessionStore {
@@ -531,6 +579,7 @@ export function createSessionStore(): SessionStore {
         issued: [],
         events: [],
         decisionJournal: [],
+        gameCommands: [],
         nextSeq: 1,
         listeners: new Set(),
       };
@@ -634,6 +683,40 @@ export function createSessionStore(): SessionStore {
         payload: { type: 'priority', batchId, rank, appliedAt },
       });
       return { decision, journal, event };
+    },
+
+    office(id, shift) {
+      const session = take(id);
+      const index = shift ?? session.currentShift;
+      if (!Number.isInteger(index) || index < 0 || index > session.currentShift) {
+        throw new ApiError(400, 'Номер смены кабинета — уже выданная смена.');
+      }
+      return officeAt(session.gameCommands, {
+        seed: session.seed,
+        horizonShifts: session.horizonShifts,
+        shift: index,
+      });
+    },
+
+    officeAct(id, input) {
+      const session = take(id);
+      const at = session.currentShift * SHIFT_MINUTES;
+      const command = officeCommand(input, at);
+      try {
+        replay([...session.gameCommands, command], {
+          seed: session.seed,
+          horizonShifts: session.horizonShifts,
+        });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Решение кабинета отклонено.';
+        throw new ApiError(409, message);
+      }
+      session.gameCommands.push(command);
+      return officeAt(session.gameCommands, {
+        seed: session.seed,
+        horizonShifts: session.horizonShifts,
+        shift: session.currentShift,
+      });
     },
 
     trace(id) {

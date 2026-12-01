@@ -10,6 +10,7 @@ import {
   createSessionStore,
   type CreateSessionInput,
   type DecisionInput,
+  type OfficeActInput,
   type Sender,
   type SessionStore,
 } from './sessions.ts';
@@ -220,6 +221,44 @@ export async function buildApp(
       ...(body.appliedAt === undefined ? {} : { appliedAt: body.appliedAt }),
     };
     return versioned(store.decide(id, input));
+  });
+
+  app.get(pathV1('/sessions/:id/office'), {
+    schema: { response: { 200: anyObject, 400: errorBody, 404: errorBody } },
+  }, async (request) => {
+    const { id } = request.params as { id: string };
+    return versioned(store.office(id, readShift(request.query)));
+  });
+
+  app.post(pathV1('/sessions/:id/office'), {
+    schema: {
+      body: {
+        type: 'object',
+        required: ['type'],
+        additionalProperties: false,
+        properties: {
+          type: { type: 'string' },
+          offerId: { type: 'string' },
+          term: { type: 'string' },
+          areaId: { type: 'string' },
+          typeId: { type: 'string' },
+          orderId: { type: 'string' },
+        },
+      },
+      response: { 200: anyObject, 400: errorBody, 404: errorBody, 409: errorBody },
+    },
+  }, async (request) => {
+    const { id } = request.params as { id: string };
+    const body = request.body as OfficeActInput;
+    const input: OfficeActInput = {
+      type: body.type,
+      ...(body.offerId === undefined ? {} : { offerId: body.offerId }),
+      ...(body.term === undefined ? {} : { term: body.term }),
+      ...(body.areaId === undefined ? {} : { areaId: body.areaId }),
+      ...(body.typeId === undefined ? {} : { typeId: body.typeId }),
+      ...(body.orderId === undefined ? {} : { orderId: body.orderId }),
+    };
+    return versioned(store.officeAct(id, input));
   });
 
   app.post(pathV1('/sessions/:id/advance'), {

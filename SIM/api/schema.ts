@@ -205,6 +205,28 @@ async function main(): Promise<void> {
     }
     record('TraceResponse', (await app.inject({ method: 'GET', url: pathV1(`/sessions/${tracedId}/trace`) })).json());
 
+    const cabinet = await app.inject({
+      method: 'POST',
+      url: pathV1('/sessions'),
+      payload: { seed: SEED, level: 'clean', overlay: 'none' },
+    });
+    const cabinetId = (cabinet.json() as { id: string }).id;
+    record('OfficeResponse', (await app.inject({ method: 'GET', url: pathV1(`/sessions/${cabinetId}/office`) })).json());
+    const took = await app.inject({
+      method: 'POST',
+      url: pathV1(`/sessions/${cabinetId}/office`),
+      payload: { type: 'take', offerId: 'offer-1', term: 'short' },
+    });
+    record('OfficeResponse', took.json());
+    for (;;) {
+      const current = (await app.inject({ method: 'GET', url: pathV1(`/sessions/${cabinetId}`) })).json() as { currentShift: number; horizonShifts: number };
+      if (current.currentShift >= current.horizonShifts - 1) {
+        break;
+      }
+      await app.inject({ method: 'POST', url: pathV1(`/sessions/${cabinetId}/advance`) });
+    }
+    record('OfficeResponse', (await app.inject({ method: 'GET', url: pathV1(`/sessions/${cabinetId}/office`) })).json());
+
     const openapi = {
       x_generated: true,
       'x-generated-by': 'node --experimental-strip-types api/schema.ts',
@@ -291,6 +313,24 @@ async function main(): Promise<void> {
             responses: {
               200: { description: 'Решение записано', content: { 'application/json': { schema: { $ref: '#/components/schemas/DecisionResponse' } } } },
               409: { description: 'Момент применения в прошлом', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            },
+          },
+        },
+        [pathV1('/sessions/{id}/office')]: {
+          get: {
+            summary: 'Кабинет: деньги, заказы, загрузка числом. Цеха нет',
+            parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+            responses: {
+              200: { description: 'Кабинет', content: { 'application/json': { schema: { $ref: '#/components/schemas/OfficeResponse' } } } },
+              404: { description: 'Сессия не найдена', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            },
+          },
+          post: {
+            summary: 'Решение кабинета: взять, срок, купить, запустить',
+            parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+            responses: {
+              200: { description: 'Кабинет после решения', content: { 'application/json': { schema: { $ref: '#/components/schemas/OfficeResponse' } } } },
+              409: { description: 'Решение отклонено', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
             },
           },
         },

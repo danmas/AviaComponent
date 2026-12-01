@@ -255,6 +255,78 @@
         }
       }
     },
+    "/v1/sessions/{id}/office": {
+      "get": {
+        "summary": "Кабинет: деньги, заказы, загрузка числом. Цеха нет",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Кабинет",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficeResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Сессия не найдена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Решение кабинета: взять, срок, купить, запустить",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Кабинет после решения",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficeResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Решение отклонено",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/sessions/{id}/advance": {
       "post": {
         "summary": "Шаг на следующую смену",
@@ -2589,6 +2661,279 @@
           "events",
           "frames",
           "meta"
+        ]
+      },
+      "OfficeResponse": {
+        "type": "object",
+        "properties": {
+          "apiVersion": {
+            "type": "string"
+          },
+          "layer": {
+            "type": "string"
+          },
+          "shift": {
+            "type": "integer"
+          },
+          "money": {
+            "type": "object",
+            "properties": {
+              "balance": {
+                "type": "integer"
+              },
+              "income": {
+                "type": "integer"
+              },
+              "expense": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "balance",
+              "expense",
+              "income"
+            ]
+          },
+          "offers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "lines": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "typeId": {
+                        "type": "string"
+                      },
+                      "pieces": {
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "pieces",
+                      "typeId"
+                    ]
+                  }
+                },
+                "terms": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "shifts": {
+                        "type": "integer"
+                      },
+                      "payment": {
+                        "type": "integer"
+                      },
+                      "risky": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "label",
+                      "payment",
+                      "risky",
+                      "shifts"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "lines",
+                "terms"
+              ]
+            }
+          },
+          "purchases": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "areaId": {
+                  "type": "string"
+                },
+                "areaName": {
+                  "type": "string"
+                },
+                "typeId": {
+                  "type": "string"
+                },
+                "typeName": {
+                  "type": "string"
+                },
+                "machineClass": {
+                  "type": "string"
+                },
+                "price": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "areaId",
+                "areaName",
+                "machineClass",
+                "price",
+                "typeId",
+                "typeName"
+              ]
+            }
+          },
+          "orders": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "phase": {
+                  "type": "string"
+                },
+                "phaseLabel": {
+                  "type": "string"
+                },
+                "term": {
+                  "type": "string"
+                },
+                "termLabel": {
+                  "type": "string"
+                },
+                "risky": {
+                  "type": "boolean"
+                },
+                "payment": {
+                  "type": "integer"
+                },
+                "due": {
+                  "type": "integer"
+                },
+                "result": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "due",
+                "id",
+                "payment",
+                "phase",
+                "phaseLabel",
+                "result",
+                "risky",
+                "term",
+                "termLabel"
+              ]
+            }
+          },
+          "areas": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "areaId": {
+                  "type": "string"
+                },
+                "areaName": {
+                  "type": "string"
+                },
+                "load": {
+                  "type": "integer"
+                },
+                "coverage": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "areaId",
+                "areaName",
+                "coverage",
+                "load"
+              ]
+            }
+          },
+          "outcome": {
+            "type": "object",
+            "properties": {
+              "balance": {
+                "type": "integer"
+              },
+              "profit": {
+                "type": "integer"
+              },
+              "onTime": {
+                "type": "integer"
+              },
+              "missed": {
+                "type": "integer"
+              },
+              "material": {
+                "type": "integer"
+              },
+              "machineCost": {
+                "type": "integer"
+              },
+              "penalties": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "balance",
+              "machineCost",
+              "material",
+              "missed",
+              "onTime",
+              "penalties",
+              "profit"
+            ],
+            "nullable": true
+          },
+          "journal": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "integer"
+                },
+                "action": {
+                  "type": "string"
+                },
+                "consequence": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "at",
+                "consequence"
+              ]
+            }
+          }
+        },
+        "required": [
+          "apiVersion",
+          "areas",
+          "journal",
+          "layer",
+          "money",
+          "offers",
+          "orders",
+          "outcome",
+          "purchases",
+          "shift"
         ]
       },
       "EventTypes": {

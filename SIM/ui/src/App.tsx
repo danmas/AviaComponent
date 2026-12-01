@@ -10,6 +10,7 @@ import { followServer, openScreen, viewShift, type PlayState, type ScreenId } fr
 import { DashboardScreen } from './screens/DashboardScreen.tsx';
 import { GameScreen } from './screens/GameScreen.tsx';
 import { ReviewScreen } from './screens/ReviewScreen.tsx';
+import { OfficeScreen } from './screens/OfficeScreen.tsx';
 import { ShopScreen } from './screens/ShopScreen.tsx';
 import { WorkScreen } from './screens/WorkScreen.tsx';
 
@@ -97,6 +98,9 @@ export function App(): JSX.Element {
   }
   if (play.screen === 'work') {
     return <WorkScreen {...shared} />;
+  }
+  if (play.screen === 'office') {
+    return <OfficeScreen {...shared} />;
   }
   return <ShopScreen {...shared} />;
 }

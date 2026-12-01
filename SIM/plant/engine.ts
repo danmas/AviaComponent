@@ -74,6 +74,15 @@ export interface ScheduledLaunch {
   readonly batch: NewBatch;
 }
 
+/**
+ * Станок, которого не было в начальном списке. Появляется в минуту `at`.
+ * В генератор отказов не входит: набор стенда и порядок жеребьёвки не меняются.
+ */
+export interface ScheduledArrival {
+  readonly at: number;
+  readonly resource: Resource;
+}
+
 export interface ShopRunInput {
   readonly shop: PlantState;
   readonly dueByBatch: ReadonlyMap<string, number | null>;
@@ -90,6 +99,8 @@ export interface ShopRunInput {
   readonly priority?: readonly PriorityOrder[];
   /** Запуски после нулевой минуты. Нулевые партии передаются уже созданными. */
   readonly launches?: readonly ScheduledLaunch[];
+  /** Станки после нулевой минуты. Пусто на стенде: физика прежняя. */
+  readonly arrivals?: readonly ScheduledArrival[];
 }
 
 interface Job {
@@ -150,6 +161,9 @@ export function runShop(input: ShopRunInput): ShopRun {
   const pendingLaunches = [...(input.launches ?? [])].sort(
     (left, right) => left.at - right.at || byId(left.batch.id, right.batch.id),
   );
+  const pendingArrivals = [...(input.arrivals ?? [])].sort(
+    (left, right) => left.at - right.at || byId(left.resource.id, right.resource.id),
+  );
   const jobs: Job[] = [];
   const starts: ShopStart[] = [];
   const completions: ShopCompletion[] = [];
@@ -181,6 +195,25 @@ export function runShop(input: ShopRunInput): ShopRun {
   function appearedAtOf(batchId: string): number {
     const batch = shop.batches.find((item) => item.id === batchId);
     return batch === undefined ? 0 : batch.appearedAt;
+  }
+
+  function machinesArrived(now: number): void {
+    let count = 0;
+    while (count < pendingArrivals.length) {
+      const arrival = pendingArrivals[count];
+      if (arrival === undefined || arrival.at > now) {
+        break;
+      }
+      if (arrival.at !== now) {
+        throw new Error('Часы цеха проскочили минуту появления станка.');
+      }
+      if (shop.resources.some((item) => item.id === arrival.resource.id)) {
+        throw new Error(`Станок «${arrival.resource.id}» уже есть.`);
+      }
+      shop = { ...shop, resources: [...shop.resources, arrival.resource] };
+      count += 1;
+    }
+    pendingArrivals.splice(0, count);
   }
 
   function launchArrived(now: number): void {
@@ -495,6 +528,7 @@ export function runShop(input: ShopRunInput): ShopRun {
 
   function tick(now: number, allowStart: boolean): void {
     shop = at(shop, instant(now));
+    machinesArrived(now);
     launchArrived(now);
     completeDue(now);
     receiveWarehouses(now);
@@ -526,6 +560,11 @@ export function runShop(input: ShopRunInput): ShopRun {
     for (const launch of pendingLaunches) {
       if (launch.at > now && launch.at < next) {
         next = launch.at;
+      }
+    }
+    for (const arrival of pendingArrivals) {
+      if (arrival.at > now && arrival.at < next) {
+        next = arrival.at;
       }
     }
     if (next <= now) {

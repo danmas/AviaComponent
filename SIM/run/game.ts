@@ -1,0 +1,834 @@
+/**
+ * Игровой контур: взять заказ, выбрать срок, купить станок.
+ * Физика цеха — существующий прогон. Деньги в след не пишутся.
+ * Стенд (runStand) этот модуль не вызывает, эталоны цеха не двигает.
+ */
+import { pieces } from '../contract/quantity.ts';
+import { createRng } from '../contract/rng.ts';
+import { CONTRACT_STAND } from '../contract/stand.ts';
+import { instant, nextShiftStart, SHIFT_MINUTES } from '../contract/time.ts';
+import { launchBatch } from '../plant/batch.ts';
+import { runShop, type ScheduledArrival, type ScheduledLaunch, type ShopCompletion } from '../plant/engine.ts';
+import {
+  AREAS,
+  MACHINES,
+  areaById,
+  machineTypeById,
+  partTypeById,
+  routeStepOf,
+  type MachineClass,
+  type MachinePassport,
+} from '../plant/stand.ts';
+import { createShopFrom, type PlantState, type Resource } from '../plant/state.ts';
+import { spend, receive, openAccount, type Account, type SpendReason } from '../system/account.ts';
+import { recordDecision, type DecisionRecord } from '../system/journal.ts';
+import {
+  GAME_OFFERS,
+  PRICE_CATALOG,
+  TERM_LABEL,
+  basePayment,
+  isRisky,
+  isTermKind,
+  materialCost,
+  paymentOf,
+  penaltyOf,
+  presentedOffers,
+  priceOf,
+  termLength,
+  type GameOffer,
+  type OfferLine,
+  type PricePosition,
+  type TermKind,
+} from '../system/market.ts';
+
+/**
+ * Стартовый остаток. Хватает на материал самого дешёвого заказа, но не на
+ * станок: после первого заказа остаётся впритык — не хватает на дискретный
+ * станок, нужен второй заказ. Это развилка «купить или копить».
+ */
+export const OPENING_BALANCE = 15000;
+
+/**
+ * Цена станка зависит от класса: печь в 2.25 раза дороже дискретного, потому
+ * что открывает типы с термообработкой (тип-1, тип-3). Одинаковая цена убила бы
+ * развилку «дешёвый станок или копить на печь».
+ */
+export const MACHINE_PRICE: Readonly<Record<string, number>> = {
+  discrete: 20000,
+  charge: 45000,
+  personnel: 20000,
+  cooperation: 45000,
+};
+
+const SALE: readonly { readonly areaId: string; readonly typeId: string }[] = [
+  { areaId: 'area-heat', typeId: 'type-heat' },
+  { areaId: 'area-mill', typeId: 'type-mill' },
+  { areaId: 'area-cnc-turn', typeId: 'type-turn-a' },
+];
+
+/** Цена станка по классу участка. */
+export function machinePriceOf(machineClass: string): number {
+  const price = MACHINE_PRICE[machineClass];
+  if (price === undefined) {
+    throw new Error(`Нет цены для класса станка «${machineClass}».`);
+  }
+  return price;
+}
+
+export type OrderPhase = 'taken' | 'launched' | 'paid' | 'penalized' | 'missed';
+
+export interface OwnedMachine {
+  readonly id: string;
+  readonly areaId: string;
+  readonly machineClass: MachineClass;
+  readonly typeId: string;
+  readonly availableFrom: number;
+}
+
+export interface GameOrder {
+  readonly id: string;
+  readonly lines: readonly OfferLine[];
+  readonly term: TermKind;
+  readonly shifts: number;
+  readonly risky: boolean;
+  readonly payment: number;
+  readonly due: number;
+  readonly takenAt: number;
+  readonly launchedAt: number | null;
+  readonly finishedAt: number | null;
+  readonly phase: OrderPhase;
+  readonly materialSpent: number;
+  readonly penalty: number;
+  readonly paid: number;
+}
+
+export interface GameState {
+  readonly seed: number;
+  readonly horizonShifts: number;
+  readonly catalog: readonly PricePosition[];
+  readonly offers: readonly GameOffer[];
+  readonly rejected: readonly string[];
+  readonly orders: readonly GameOrder[];
+  readonly fleet: readonly MachinePassport[];
+  readonly owned: readonly OwnedMachine[];
+  readonly account: Account;
+  readonly journal: readonly DecisionRecord[];
+}
+
+export interface GameOptions {
+  readonly seed?: number;
+  readonly horizonShifts?: number;
+  readonly opening?: number;
+  readonly offers?: readonly GameOffer[];
+  readonly fleet?: readonly MachinePassport[];
+  readonly catalog?: readonly PricePosition[];
+}
+
+export type GameCommand =
+  | { readonly type: 'take'; readonly offerId: string; readonly term: TermKind; readonly at: number }
+  | { readonly type: 'reject'; readonly offerId: string; readonly at: number }
+  | { readonly type: 'buy'; readonly areaId: string; readonly typeId: string; readonly at: number }
+  | { readonly type: 'launch'; readonly orderId: string; readonly at: number };
+
+export interface OfficeTerm {
+  readonly kind: TermKind;
+  readonly label: string;
+  readonly shifts: number;
+  readonly payment: number;
+  readonly risky: boolean;
+}
+
+export interface OfficeOffer {
+  readonly id: string;
+  readonly lines: readonly OfferLine[];
+  readonly terms: readonly OfficeTerm[];
+}
+
+export interface OfficePurchase {
+  readonly areaId: string;
+  readonly areaName: string;
+  readonly typeId: string;
+  readonly typeName: string;
+  readonly machineClass: string;
+  readonly price: number;
+}
+
+export interface OfficeOrder {
+  readonly id: string;
+  readonly phase: OrderPhase;
+  readonly phaseLabel: string;
+  readonly term: TermKind;
+  readonly termLabel: string;
+  readonly risky: boolean;
+  readonly payment: number;
+  readonly due: number;
+  readonly result: number;
+}
+
+export interface OfficeArea {
+  readonly areaId: string;
+  readonly areaName: string;
+  readonly load: number;
+  readonly coverage: number;
+}
+
+export interface OfficeOutcome {
+  readonly balance: number;
+  readonly profit: number;
+  readonly onTime: number;
+  readonly missed: number;
+  readonly material: number;
+  readonly machineCost: number;
+  readonly penalties: number;
+}
+
+export interface OfficeJournalLine {
+  readonly at: number;
+  readonly action: string;
+  readonly consequence: string;
+}
+
+export interface OfficeBody {
+  readonly layer: 'office';
+  readonly shift: number;
+  readonly money: { readonly balance: number; readonly income: number; readonly expense: number };
+  readonly offers: readonly OfficeOffer[];
+  readonly purchases: readonly OfficePurchase[];
+  readonly orders: readonly OfficeOrder[];
+  readonly areas: readonly OfficeArea[];
+  readonly outcome: OfficeOutcome | null;
+  readonly journal: readonly OfficeJournalLine[];
+}
+
+export function gameFleet(source: readonly MachinePassport[] = MACHINES): MachinePassport[] {
+  return source.filter((machine) => machine.machineClass !== 'charge');
+}
+
+export function gameBatchId(orderId: string, index: number): string {
+  return `${orderId}-п${index + 1}`;
+}
+
+/** Расчётный срок изготовления: маршрут типа, садка один раз, остальное — на каждую деталь. */
+export function manufacturingShifts(lines: readonly OfferLine[]): number {
+  let minutes = 0;
+  for (const line of lines) {
+    if (!Number.isInteger(line.pieces) || line.pieces < 1) {
+      throw new Error('В строке заказа штуки — целое число от одной.');
+    }
+    for (const step of partTypeById(line.typeId).route) {
+      if (step.machineClass === null) {
+        continue;
+      }
+      minutes += step.machineClass === 'charge' ? step.baseMinutes : step.baseMinutes * line.pieces;
+    }
+  }
+  return Math.max(1, Math.ceil(minutes / SHIFT_MINUTES));
+}
+
+export function openGame(options: GameOptions = {}): GameState {
+  const horizonShifts = options.horizonShifts ?? CONTRACT_STAND.horizonShifts;
+  if (!Number.isInteger(horizonShifts) || horizonShifts < 1) {
+    throw new Error('Горизонт игры — целое число смен от одной.');
+  }
+  const seed = options.seed ?? 42;
+  if (!Number.isInteger(seed)) {
+    throw new Error('Seed игры — целое число.');
+  }
+  return {
+    seed,
+    horizonShifts,
+    catalog: options.catalog ?? PRICE_CATALOG,
+    offers: presentedOffers(options.offers ?? GAME_OFFERS),
+    rejected: [],
+    orders: [],
+    fleet: options.fleet ?? gameFleet(),
+    owned: [],
+    account: openAccount(options.opening ?? OPENING_BALANCE),
+    journal: [],
+  };
+}
+
+function atMinute(at: number): number {
+  if (!Number.isInteger(at) || at < 0) {
+    throw new Error('Момент решения — целое число минут от нуля.');
+  }
+  return at;
+}
+
+function note(state: GameState, at: number, action: string, consequence: string, basisValue: string): GameState {
+  const row = recordDecision({
+    at: instant(at),
+    action,
+    basisMetric: 'scheduleRisk',
+    basisValue,
+    coverage: 1,
+    consequence,
+  });
+  return { ...state, journal: [...state.journal, row] };
+}
+
+function reasonWord(reason: SpendReason): string {
+  if (reason === 'material') {
+    return 'материал';
+  }
+  if (reason === 'purchase') {
+    return 'покупка';
+  }
+  return 'штраф';
+}
+
+function postSpend(state: GameState, amount: number, reason: SpendReason, at: number, ref: string): GameState {
+  const account = spend(state.account, amount, reason, at, ref);
+  return note(
+    { ...state, account },
+    at,
+    `списание ${amount}: ${reasonWord(reason)}`,
+    `${reasonWord(reason)} ${ref}`,
+    String(account.balance),
+  );
+}
+
+function postPay(state: GameState, amount: number, at: number, ref: string): GameState {
+  const account = receive(state.account, amount, at, ref);
+  return note(
+    { ...state, account },
+    at,
+    `зачисление ${amount}: оплата`,
+    `оплата ${ref}`,
+    String(account.balance),
+  );
+}
+
+function offerById(state: GameState, offerId: string): GameOffer {
+  const offer = state.offers.find((item) => item.id === offerId);
+  if (offer === undefined) {
+    throw new Error(`Заказа «${offerId}» нет.`);
+  }
+  if (state.rejected.includes(offerId) || state.orders.some((order) => order.id === offerId)) {
+    throw new Error(`Заказ «${offerId}» уже решён.`);
+  }
+  return offer;
+}
+
+export function take(state: GameState, offerId: string, term: TermKind, at: number): GameState {
+  const moment = atMinute(at);
+  if (!isTermKind(term)) {
+    throw new Error('Срок обещания: короткий, обычный или длинный.');
+  }
+  const offer = offerById(state, offerId);
+  const calculated = manufacturingShifts(offer.lines);
+  const shifts = termLength(calculated, term);
+  const payment = paymentOf(basePayment(offer.lines, state.catalog), term);
+  const risky = isRisky(shifts, calculated);
+  const order: GameOrder = {
+    id: offer.id,
+    lines: offer.lines,
+    term,
+    shifts,
+    risky,
+    payment,
+    due: moment + shifts * SHIFT_MINUTES,
+    takenAt: moment,
+    launchedAt: null,
+    finishedAt: null,
+    phase: 'taken',
+    materialSpent: 0,
+    penalty: 0,
+    paid: 0,
+  };
+  const next = note(
+    { ...state, orders: [...state.orders, order] },
+    moment,
+    `взять заказ ${offer.id}, срок ${shifts} смен`,
+    risky ? 'срок короче расчётного и помечен как рискованный' : 'срок не короче расчётного',
+    String(payment),
+  );
+  return next;
+}
+
+export function reject(state: GameState, offerId: string, at: number): GameState {
+  const moment = atMinute(at);
+  offerById(state, offerId);
+  return note(
+    { ...state, rejected: [...state.rejected, offerId].sort() },
+    moment,
+    `отклонить заказ ${offerId}`,
+    'заявки и партий нет, деньги не тратятся',
+    String(state.account.balance),
+  );
+}
+
+function classOfType(typeId: string): MachineClass {
+  const found = MACHINES.find((machine) => machine.typeId === typeId);
+  if (found === undefined) {
+    throw new Error(`Тип станка «${typeId}» не продаётся.`);
+  }
+  return found.machineClass;
+}
+
+export function buy(state: GameState, areaId: string, typeId: string, at: number): GameState {
+  const moment = atMinute(at);
+  const area = areaById(areaId);
+  if (area.role.role !== 'processing') {
+    throw new Error(`Участок «${area.areaName}» станки не принимает.`);
+  }
+  const machineClass = classOfType(typeId);
+  if (machineClass !== area.role.machineClass) {
+    throw new Error(`Покупка отклонена: участок «${area.areaName}» держит станки класса ${area.role.machineClass}.`);
+  }
+  const price = machinePriceOf(machineClass);
+  if (price > state.account.balance) {
+    throw new Error(`Покупка отклонена: на счёте ${state.account.balance}, цена ${price}.`);
+  }
+  const id = `bought-${areaId}-${state.owned.filter((machine) => machine.areaId === areaId).length + 1}`;
+  const owned: OwnedMachine = {
+    id,
+    areaId,
+    machineClass,
+    typeId,
+    availableFrom: nextShiftStart(instant(moment)),
+  };
+  const spent = postSpend(state, price, 'purchase', moment, id);
+  return { ...spent, owned: [...spent.owned, owned] };
+}
+
+interface GateMachine {
+  readonly areaId: string;
+  readonly machineClass: MachineClass;
+  readonly availableFrom: number;
+}
+
+function gateMachines(state: GameState): readonly GateMachine[] {
+  return [
+    ...state.fleet.map((machine) => ({
+      areaId: machine.areaId,
+      machineClass: machine.machineClass,
+      availableFrom: 0,
+    })),
+    ...state.owned.map((machine) => ({
+      areaId: machine.areaId,
+      machineClass: machine.machineClass,
+      availableFrom: machine.availableFrom,
+    })),
+  ];
+}
+
+/** null — запуск открыт. Иначе текст отказа с именем участка. Персонал не проверяется. */
+export function launchBlock(lines: readonly OfferLine[], machines: readonly GateMachine[], at: number): string | null {
+  const seen = new Set<string>();
+  for (const line of lines) {
+    for (const step of partTypeById(line.typeId).route) {
+      if (step.machineClass === null || step.machineClass === 'personnel') {
+        continue;
+      }
+      const key = `${step.areaId}:${step.machineClass}`;
+      if (seen.has(key)) {
+        continue;
+      }
+      seen.add(key);
+      const present = machines.some(
+        (machine) => machine.areaId === step.areaId && machine.machineClass === step.machineClass && machine.availableFrom <= at,
+      );
+      if (!present) {
+        return `Запуск отклонён: на участке «${areaById(step.areaId).areaName}» нет станка класса ${step.machineClass}.`;
+      }
+    }
+  }
+  return null;
+}
+
+export function launch(state: GameState, orderId: string, at: number): GameState {
+  const moment = atMinute(at);
+  const order = state.orders.find((item) => item.id === orderId);
+  if (order === undefined) {
+    throw new Error(`Заявки «${orderId}» нет.`);
+  }
+  if (order.phase !== 'taken') {
+    throw new Error(`Заявка «${orderId}» уже запущена.`);
+  }
+  const block = launchBlock(order.lines, gateMachines(state), moment);
+  if (block !== null) {
+    throw new Error(block);
+  }
+  const cost = materialCost(order.lines, state.catalog);
+  if (cost > state.account.balance) {
+    throw new Error(`Запуск отклонён: материал стоит ${cost}, на счёте ${state.account.balance}.`);
+  }
+  const spent = cost === 0 ? state : postSpend(state, cost, 'material', moment, orderId);
+  return {
+    ...spent,
+    orders: spent.orders.map((item) => (
+      item.id === orderId
+        ? { ...item, phase: 'launched', launchedAt: moment, materialSpent: cost }
+        : item
+    )),
+  };
+}
+
+export function applyCommand(state: GameState, command: GameCommand): GameState {
+  switch (command.type) {
+    case 'take':
+      return take(state, command.offerId, command.term, command.at);
+    case 'reject':
+      return reject(state, command.offerId, command.at);
+    case 'buy':
+      return buy(state, command.areaId, command.typeId, command.at);
+    case 'launch':
+      return launch(state, command.orderId, command.at);
+    default: {
+      const unknown: never = command;
+      throw new Error(`Неизвестная команда игры: ${JSON.stringify(unknown)}`);
+    }
+  }
+}
+
+function commandRank(command: GameCommand): number {
+  switch (command.type) {
+    case 'take':
+      return 0;
+    case 'reject':
+      return 1;
+    case 'buy':
+      return 2;
+    case 'launch':
+      return 3;
+    default: {
+      const unknown: never = command;
+      return unknown;
+    }
+  }
+}
+
+function commandKey(command: GameCommand): string {
+  switch (command.type) {
+    case 'take':
+    case 'reject':
+      return command.offerId;
+    case 'buy':
+      return `${command.areaId}:${command.typeId}`;
+    case 'launch':
+      return command.orderId;
+    default: {
+      const unknown: never = command;
+      return unknown;
+    }
+  }
+}
+
+export function replay(commands: readonly GameCommand[], options: GameOptions = {}): GameState {
+  const ordered = [...commands].sort((left, right) => {
+    if (left.at !== right.at) {
+      return left.at - right.at;
+    }
+    const rank = commandRank(left) - commandRank(right);
+    if (rank !== 0) {
+      return rank;
+    }
+    const leftKey = commandKey(left);
+    const rightKey = commandKey(right);
+    return leftKey < rightKey ? -1 : leftKey > rightKey ? 1 : 0;
+  });
+  let state = openGame(options);
+  for (const command of ordered) {
+    state = applyCommand(state, command);
+  }
+  return state;
+}
+
+function resourceOf(machine: OwnedMachine): Resource {
+  const type = machineTypeById(machine.typeId);
+  return {
+    id: machine.id,
+    areaId: machine.areaId,
+    machineClass: machine.machineClass,
+    typeId: type.id,
+    typeName: type.name,
+    speed: type.speed,
+    chargePieces: type.chargePieces,
+  };
+}
+
+function drive(state: GameState, horizonShifts: number): { shop: PlantState; completions: readonly ShopCompletion[] } {
+  let shop = createShopFrom(state.fleet);
+  const dueByBatch = new Map<string, number | null>();
+  const launches: ScheduledLaunch[] = [];
+  for (const order of state.orders) {
+    const launchedAt = order.launchedAt;
+    if (launchedAt === null) {
+      continue;
+    }
+    order.lines.forEach((line, index) => {
+      const id = gameBatchId(order.id, index);
+      dueByBatch.set(id, order.due);
+      const batch = {
+        id,
+        orderId: order.id,
+        typeId: line.typeId,
+        qty: pieces(line.pieces),
+        materialReady: true,
+        designDocReady: true,
+      };
+      if (launchedAt === 0) {
+        shop = launchBatch(shop, batch);
+      } else {
+        launches.push({ at: launchedAt, due: order.due, batch });
+      }
+    });
+  }
+  const arrivals: ScheduledArrival[] = state.owned
+    .filter((machine) => machine.availableFrom > 0)
+    .map((machine) => ({ at: machine.availableFrom, resource: resourceOf(machine) }));
+  const run = runShop({
+    shop,
+    dueByBatch,
+    seed: state.seed,
+    rng: createRng(state.seed),
+    controlRng: createRng(state.seed),
+    controlEnabled: false,
+    horizonShifts,
+    ...(launches.length === 0 ? {} : { launches }),
+    ...(arrivals.length === 0 ? {} : { arrivals }),
+  });
+  return { shop: run.shop, completions: run.completions };
+}
+
+export function shopAt(state: GameState, minute: number): PlantState {
+  if (minute === 0) {
+    let shop = createShopFrom(state.fleet);
+    for (const order of state.orders) {
+      if (order.launchedAt !== 0) {
+        continue;
+      }
+      order.lines.forEach((line, index) => {
+        shop = launchBatch(shop, {
+          id: gameBatchId(order.id, index),
+          orderId: order.id,
+          typeId: line.typeId,
+          qty: pieces(line.pieces),
+          materialReady: true,
+          designDocReady: true,
+        });
+      });
+    }
+    return shop;
+  }
+  if (!Number.isInteger(minute) || minute % SHIFT_MINUTES !== 0) {
+    throw new Error('Срез цеха игры снимается на границе смены.');
+  }
+  const shifts = minute / SHIFT_MINUTES;
+  if (shifts < 1 || shifts > state.horizonShifts) {
+    throw new Error('Срез цеха игры вне горизонта.');
+  }
+  return drive(state, shifts).shop;
+}
+
+function finishedAtOf(order: GameOrder, completions: readonly ShopCompletion[]): number | null {
+  const batches = new Set(order.lines.map((_, index) => gameBatchId(order.id, index)));
+  let arrived = 0;
+  let at = 0;
+  for (const row of completions) {
+    if (!row.warehouse || !batches.has(row.batchId)) {
+      continue;
+    }
+    arrived += row.done;
+    if (row.at > at) {
+      at = row.at;
+    }
+  }
+  const expected = order.lines.reduce((sum, line) => sum + line.pieces, 0);
+  return arrived >= expected ? at : null;
+}
+
+function replaceOrder(state: GameState, order: GameOrder): GameState {
+  return {
+    ...state,
+    orders: state.orders.map((item) => (item.id === order.id ? order : item)),
+  };
+}
+
+export function settle(state: GameState): GameState {
+  const horizonEnd = state.horizonShifts * SHIFT_MINUTES;
+  const driven = drive(state, state.horizonShifts);
+  let next = state;
+  const orders = [...state.orders].sort((left, right) => (left.id < right.id ? -1 : left.id > right.id ? 1 : 0));
+  for (const order of orders) {
+    if (order.phase !== 'taken' && order.phase !== 'launched') {
+      continue;
+    }
+    const finishedAt = finishedAtOf(order, driven.completions);
+    if (finishedAt !== null && finishedAt <= order.due) {
+      next = postPay(next, order.payment, finishedAt, order.id);
+      next = replaceOrder(next, { ...order, phase: 'paid', paid: order.payment, finishedAt, penalty: 0 });
+      continue;
+    }
+    if (finishedAt !== null) {
+      const penalty = penaltyOf(order.payment);
+      next = postPay(next, order.payment, finishedAt, order.id);
+      next = postSpend(next, penalty, 'penalty', finishedAt, order.id);
+      next = replaceOrder(next, { ...order, phase: 'penalized', paid: order.payment, penalty, finishedAt });
+      continue;
+    }
+    if (order.due <= horizonEnd) {
+      const penalty = penaltyOf(order.payment);
+      const at = order.due;
+      next = postSpend(next, penalty, 'penalty', at, order.id);
+      next = replaceOrder(next, { ...order, phase: 'missed', penalty, paid: 0, finishedAt: null });
+    }
+  }
+  return next;
+}
+
+/** Движение цеха без денег. След строится только из этого. */
+export function shopMovement(state: GameState): {
+  readonly completions: readonly ShopCompletion[];
+  readonly resourceIds: readonly string[];
+} {
+  const driven = drive(state, state.horizonShifts);
+  return {
+    completions: driven.completions,
+    resourceIds: driven.shop.resources.map((resource) => resource.id),
+  };
+}
+
+function phaseLabel(phase: OrderPhase): string {
+  switch (phase) {
+    case 'taken':
+      return 'готова к запуску';
+    case 'launched':
+      return 'в производстве';
+    case 'paid':
+      return 'выполнена';
+    case 'penalized':
+    case 'missed':
+      return 'сорвана';
+    default: {
+      const unknown: never = phase;
+      return unknown;
+    }
+  }
+}
+
+function areaRows(state: GameState): OfficeArea[] {
+  const launched = state.orders.filter((order) => order.launchedAt !== null);
+  const rows: OfficeArea[] = [];
+  for (const area of AREAS) {
+    if (area.role.role !== 'processing') {
+      continue;
+    }
+    let plan = 0;
+    for (const order of launched) {
+      for (const line of order.lines) {
+        const step = routeStepOf(partTypeById(line.typeId), area.areaId);
+        if (step === null || step.machineClass === null) {
+          continue;
+        }
+        plan += step.machineClass === 'charge' ? step.baseMinutes : step.baseMinutes * line.pieces;
+      }
+    }
+    const capacity = area.role.machineClass === 'charge' ? SHIFT_MINUTES * 2 : SHIFT_MINUTES;
+    rows.push({
+      areaId: area.areaId,
+      areaName: area.areaName,
+      load: plan / capacity,
+      coverage: launched.length === 0 ? 0 : 1,
+    });
+  }
+  return rows;
+}
+
+function outcomeOf(state: GameState): OfficeOutcome {
+  const sum = (reason: SpendReason): number => state.account.lines
+    .filter((line) => line.reason === reason)
+    .reduce((total, line) => total + -line.amount, 0);
+  const onTime = state.orders.filter((order) => order.phase === 'paid').length;
+  const missed = state.orders.filter((order) => order.phase === 'penalized' || order.phase === 'missed').length;
+  return {
+    balance: state.account.balance,
+    profit: state.account.balance - state.account.opening,
+    onTime,
+    missed,
+    material: sum('material'),
+    machineCost: sum('purchase'),
+    penalties: sum('penalty'),
+  };
+}
+
+export function officeOf(state: GameState, shift: number, finished: boolean): OfficeBody {
+  const openIds = new Set([...state.orders.map((order) => order.id), ...state.rejected]);
+  const offers = state.offers.filter((offer) => !openIds.has(offer.id)).map((offer) => {
+    const calculated = manufacturingShifts(offer.lines);
+    const base = basePayment(offer.lines, state.catalog);
+    const terms = (['short', 'mid', 'long'] as const).map((kind) => {
+      const shifts = termLength(calculated, kind);
+      return {
+        kind,
+        label: TERM_LABEL[kind],
+        shifts,
+        payment: paymentOf(base, kind),
+        risky: isRisky(shifts, calculated),
+      };
+    });
+    return { id: offer.id, lines: offer.lines, terms };
+  });
+  const purchases: OfficePurchase[] = SALE.map((sale) => {
+    const area = areaById(sale.areaId);
+    const type = machineTypeById(sale.typeId);
+    return {
+      areaId: sale.areaId,
+      areaName: area.areaName,
+      typeId: sale.typeId,
+      typeName: type.name,
+      machineClass: classOfType(sale.typeId),
+      price: machinePriceOf(classOfType(sale.typeId)),
+    };
+  });
+  return {
+    layer: 'office',
+    shift,
+    money: {
+      balance: state.account.balance,
+      income: state.account.income,
+      expense: state.account.expense,
+    },
+    offers,
+    purchases,
+    orders: state.orders.map((order) => ({
+      id: order.id,
+      phase: order.phase,
+      phaseLabel: phaseLabel(order.phase),
+      term: order.term,
+      termLabel: TERM_LABEL[order.term],
+      risky: order.risky,
+      payment: order.payment,
+      due: order.due,
+      result: order.paid - order.materialSpent - order.penalty,
+    })),
+    areas: areaRows(state),
+    outcome: finished ? outcomeOf(state) : null,
+    journal: state.journal.map((row) => ({
+      at: row.at,
+      action: row.action,
+      consequence: row.consequence,
+    })),
+  };
+}
+
+export function officeAt(
+  commands: readonly GameCommand[],
+  input: { readonly seed: number; readonly horizonShifts: number; readonly shift: number },
+): OfficeBody {
+  const until = input.shift * SHIFT_MINUTES;
+  const visible = commands.filter((command) => command.at <= until);
+  let state = replay(visible, { seed: input.seed, horizonShifts: input.horizonShifts });
+  const finished = input.shift >= input.horizonShifts - 1;
+  if (finished) {
+    state = settle(state);
+  }
+  return officeOf(state, input.shift, finished);
+}
+
+export function orderResult(order: GameOrder): number {
+  return order.paid - order.materialSpent - order.penalty;
+}
+
+export { priceOf };

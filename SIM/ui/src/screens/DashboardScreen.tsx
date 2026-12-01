@@ -149,6 +149,7 @@ export function DashboardScreen(props: ShellProps): JSX.Element {
         </div>
         <div className="controls">
           <a className="alt-link" href={screenSearch(params, 'work')}>рабочие места</a>
+          <a className="alt-link" href={screenSearch(params, 'office')}>кабинет</a>
           <button type="button" onClick={() => void props.onStep()} disabled={play.serverShift >= play.shiftCount - 1}>
             следующая смена
           </button>

@@ -2,7 +2,7 @@
  * Состояние прогона общее для цеха, свода и разбора.
  * Переключение экрана не меняет сессию и смену и не создаёт новый прогон.
  */
-export type ScreenId = 'shop' | 'dashboard' | 'review' | 'game' | 'work';
+export type ScreenId = 'shop' | 'dashboard' | 'review' | 'game' | 'work' | 'office';
 
 export interface PlayState {
   readonly sessionId: string;

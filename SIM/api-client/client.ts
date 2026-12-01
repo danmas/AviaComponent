@@ -14,6 +14,7 @@ import type {
   RolesResponse,
   SessionResponse,
   ShopResponse,
+  OfficeResponse,
   TraceResponse,
 } from './types.ts';
 
@@ -61,6 +62,15 @@ export interface DecisionBody {
   readonly appliedAt?: number;
 }
 
+export interface OfficeActBody {
+  readonly type: 'take' | 'reject' | 'buy' | 'launch';
+  readonly offerId?: string;
+  readonly term?: string;
+  readonly areaId?: string;
+  readonly typeId?: string;
+  readonly orderId?: string;
+}
+
 /** Событие потока. Клиент обязан понимать пять типов и игнорировать остальные. */
 export interface StreamEvent {
   readonly apiVersion?: string | undefined;
@@ -90,6 +100,8 @@ export interface Client {
   shop(id: string, shift?: number): Promise<ShopResponse>;
   roles(id: string, shift?: number): Promise<RolesResponse>;
   decide(id: string, body: DecisionBody): Promise<DecisionResponse>;
+  office(id: string): Promise<OfficeResponse>;
+  officeAct(id: string, body: OfficeActBody): Promise<OfficeResponse>;
   advance(id: string): Promise<AdvanceResponse>;
   trace(id: string): Promise<TraceResponse>;
   streamUrl(id: string, lastSeq?: number): string;
@@ -150,6 +162,12 @@ export function createClient(options: ClientOptions): Client {
     },
     decide(id, body) {
       return call<DecisionResponse>(url(`/sessions/${id}/decisions`), { method: 'POST', body: JSON.stringify(body) });
+    },
+    office(id) {
+      return call<OfficeResponse>(url(`/sessions/${id}/office`));
+    },
+    officeAct(id, body) {
+      return call<OfficeResponse>(url(`/sessions/${id}/office`), { method: 'POST', body: JSON.stringify(body) });
     },
     advance(id) {
       return call<AdvanceResponse>(url(`/sessions/${id}/advance`), { method: 'POST' });
