@@ -23,7 +23,7 @@ import {
   type PartStatus,
   type Trace,
 } from '../lib/game.ts';
-import type { PlayState } from '../lib/session.ts';
+import type { PlayState, ScreenId } from '../lib/session.ts';
 import { ScreenTabs } from './ScreenTabs.tsx';
 
 const STATUS_WORD: Record<PartStatus, string> = {
@@ -65,7 +65,7 @@ function clock(minute: number): string {
 
 export function GameScreen(props: {
   readonly play: PlayState;
-  readonly onScreen: (screen: 'shop' | 'dashboard' | 'review' | 'game') => void;
+  readonly onScreen: (screen: ScreenId) => void;
   readonly onStep: () => Promise<void>;
 }): JSX.Element {
   const [trace, setTrace] = useState<Trace | null>(null);

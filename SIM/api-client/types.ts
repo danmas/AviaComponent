@@ -95,6 +95,11 @@ export type SessionResponse = {
         readonly amount: number;
       };
     }[];
+    readonly preparation: readonly {
+      readonly orderId: string;
+      readonly stage: string;
+      readonly label: string;
+    }[];
   };
   readonly decisionJournal: readonly {
     readonly at: number;
@@ -187,6 +192,11 @@ export type AdvanceResponse = {
         readonly amount: number;
       };
     }[];
+    readonly preparation: readonly {
+      readonly orderId: string;
+      readonly stage: string;
+      readonly label: string;
+    }[];
   };
   readonly events: readonly {
     readonly at: number;
@@ -269,6 +279,11 @@ export type AdvanceResponse = {
             readonly kind: string;
             readonly amount: number;
           };
+        }[];
+        readonly preparation: readonly {
+          readonly orderId: string;
+          readonly stage: string;
+          readonly label: string;
         }[];
       };
     };
@@ -374,6 +389,8 @@ export type RolesResponse = {
     readonly at: number | null;
     readonly status?: string;
     readonly contractDue?: number;
+    readonly stage?: string;
+    readonly stageLabel?: string;
     readonly orderId?: string;
     readonly operationId: string | null;
     readonly norm?: {

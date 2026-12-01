@@ -11,6 +11,12 @@ import { occupationMinutes } from '../plant/occupation.ts';
 import { AREAS, partTypeById, routeStepOf, type Area } from '../plant/stand.ts';
 import { addDowntime, createShop, type PlantState } from '../plant/state.ts';
 import { orderDecisionRecord, type DecisionRecord } from '../system/journal.ts';
+import {
+  applyPreparation,
+  openPreparation,
+  type PreparationInput,
+  type PreparationState,
+} from '../system/preparation.ts';
 import { appendVersion, approveShift, type PlanVersion, type ShiftSnapshot } from '../system/plan.ts';
 import {
   acceptedShift,
@@ -222,6 +228,16 @@ export function groupCompletions<T extends {
   );
 }
 
+/**
+ * Участки маршрута типа по порядку шагов. Склад идёт последним.
+ *
+ * Живёт в `run/`, потому что каталог типов — часть предприятия, а модуль
+ * Системы импортировать его не вправе (граница миров в contract/boundary.ts).
+ */
+function routeAreasOfType(typeId: string): readonly string[] {
+  return partTypeById(typeId).route.map((step) => step.areaId);
+}
+
 function orderStatus(order: StandOrder): OrderRecord['status'] {
   return order.material && order.designDoc && order.norms ? 'in-production' : 'dse';
 }
@@ -236,6 +252,10 @@ export function runStand(input: {
   readonly priority?: readonly PriorityOrder[];
   /** Принять или отложить заказ. Пусто — решает только признак каталога. */
   readonly orderChoices?: readonly OrderChoice[];
+  /** Каталог вместо стенда. Нужен проверке ворот, эталон его не передаёт. */
+  readonly catalog?: readonly StandOrder[];
+  /** Закрытие этапов ролями. На заявку `preparation: 'done'` отклоняется. */
+  readonly preparationActions?: readonly PreparationInput[];
 }): RunResult {
   assertStandInSpec();
   const horizon = input.horizonShifts ?? CONTRACT_STAND.horizonShifts;
@@ -243,14 +263,18 @@ export function runStand(input: {
     throw new Error(`Горизонт прогона — целое число от 1 до ${CONTRACT_STAND.horizonShiftsMax} смен.`);
   }
   const rule = LEVEL_RULES[input.level];
-  const catalog = ordersFor(input.level, input.overlay);
+  const catalog = input.catalog ?? ordersFor(input.level, input.overlay);
   const choices = input.orderChoices ?? [];
+  const openStates = new Map<string, PreparationState>();
   const steps = processingSteps();
   const horizonEnd = horizon * SHIFT_MINUTES;
   let contractEventCount = 0;
   const contractEvents: unknown[] = [];
 
   function launchMinuteOf(order: StandOrder): number | null {
+    if (order.preparation === 'open') {
+      return openStates.get(order.id)?.launchedAt ?? null;
+    }
     if (order.acceptedByDefault) {
       return order.arrivesAt;
     }
@@ -292,8 +316,99 @@ export function runStand(input: {
 
   const orders: OrderRecord[] = [];
   const norms: NormRecord[] = [];
+
+  for (const action of input.preparationActions ?? []) {
+    const target = catalog.find((item) => item.id === action.orderId);
+    if (target === undefined) {
+      throw new Error(`Решение подготовки по неизвестной заявке «${action.orderId}».`);
+    }
+    if (target.preparation === 'done') {
+      throw new Error(`Заявка «${target.id}» уже подготовлена. Ворота для остальных от этого не отменяются.`);
+    }
+    if (target.arrivesAt >= horizonEnd) {
+      throw new Error(`Заявка «${target.id}» не входит в горизонт прогона.`);
+    }
+  }
+
+  function recordOpenOrder(order: StandOrder): void {
+    const recordedAt = order.arrivesAt;
+    accept({
+      version: 1,
+      type: 'order-registered',
+      author: 'commercial',
+      flow: 'into-system',
+      orderId: order.id,
+      recordedAt,
+    });
+    if (order.designDoc) {
+      accept({
+        version: 1,
+        type: 'design-doc-recorded',
+        author: 'archivist',
+        flow: 'into-system',
+        orderId: order.id,
+        recordedAt,
+      });
+    }
+    if (order.material) {
+      accept({
+        version: 1,
+        type: 'material-arrived',
+        author: 'storekeeper',
+        flow: 'into-system',
+        orderId: order.id,
+        trueTime: recordedAt,
+        recordTime: recordedAt,
+      });
+    }
+    let state = openPreparation(order.id);
+    const actions = (input.preparationActions ?? [])
+      .filter((action) => action.orderId === order.id)
+      .sort((left, right) => left.at - right.at);
+    for (const action of actions) {
+      if (action.at < order.arrivesAt) {
+        throw new Error(`Заявка «${order.id}» ещё не поступила к минуте ${action.at}.`);
+      }
+      // Маршрут типа из каталога типов подставляется здесь: Система не читает
+      // предприятие, поэтому резолвер передаётся снаружи.
+      const withRoute = action.routeOfType === undefined && action.source === 'catalog'
+        ? { ...action, routeOfType: routeAreasOfType }
+        : action;
+      const step = applyPreparation(state, withRoute);
+      state = step.state;
+      for (const raw of step.events) {
+        accept(raw);
+      }
+    }
+    openStates.set(order.id, state);
+    const launched = state.launchedAt;
+    const inHorizon = launched !== null && launched < horizonEnd;
+    const status = state.status === 'archive'
+      ? 'archive'
+      : inHorizon && order.material && order.designDoc && state.norms.length > 0
+        ? 'in-production'
+        : state.status;
+    orders.push({
+      id: order.id,
+      status,
+      stage: state.stage,
+      contractDue: order.contractDue === null ? null : instant(order.contractDue),
+    });
+    if (state.norms.length === 0) {
+      return;
+    }
+    norms.push({ orderId: order.id, operationId: null, norm: quantity('norm-hour', ORDER_NORM_HOURS) });
+    for (const row of state.norms) {
+      norms.push({ orderId: order.id, operationId: row.operationId, norm: quantity('norm-hour', row.normHours) });
+    }
+  }
+
   for (const order of catalog) {
     if (order.arrivesAt >= horizonEnd) {
+      continue;
+    }
+    if (order.preparation === 'open') {
+      recordOpenOrder(order);
       continue;
     }
     const recordedAt = order.arrivesAt;
@@ -317,6 +432,7 @@ export function runStand(input: {
     orders.push({
       id: order.id,
       status: launched !== null && launched < horizonEnd ? orderStatus(order) : 'unparsed',
+      stage: launched !== null && launched < horizonEnd ? 'in-production' : 'ready',
       contractDue: order.contractDue === null ? null : instant(order.contractDue),
     });
     if (order.designDoc) {
@@ -379,6 +495,29 @@ export function runStand(input: {
     if (order.arrivesAt >= horizonEnd) {
       continue;
     }
+    if (order.preparation === 'open') {
+      const state = openStates.get(order.id);
+      const atLaunch = state?.launchedAt ?? null;
+      if (state !== undefined && atLaunch !== null && atLaunch < horizonEnd) {
+        for (const line of state.lines) {
+          dueByBatch.set(line.batchId, order.contractDue);
+          const batch = {
+            id: line.batchId,
+            orderId: order.id,
+            typeId: line.typeId,
+            qty: pieces(line.pieces),
+            materialReady: order.material,
+            designDocReady: order.designDoc,
+          };
+          if (atLaunch === 0) {
+            shop = launchBatch(shop, batch);
+          } else {
+            launches.push({ at: atLaunch, due: order.contractDue, batch });
+          }
+        }
+      }
+      continue;
+    }
     for (const batchId of order.batchIds) {
       dueByBatch.set(batchId, order.contractDue);
     }
@@ -432,6 +571,12 @@ export function runStand(input: {
   for (const order of catalog) {
     for (const batchId of order.batchIds) {
       batchOrder.set(batchId, order.id);
+    }
+    const prepared = openStates.get(order.id);
+    if (prepared !== undefined) {
+      for (const line of prepared.lines) {
+        batchOrder.set(line.batchId, order.id);
+      }
     }
   }
   function orderIdOf(batchId: string): string {

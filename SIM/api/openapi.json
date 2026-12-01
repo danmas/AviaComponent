@@ -677,12 +677,35 @@
                     "queue"
                   ]
                 }
+              },
+              "preparation": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "orderId": {
+                      "type": "string"
+                    },
+                    "stage": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "orderId",
+                    "stage"
+                  ]
+                }
               }
             },
             "required": [
               "areas",
               "layer",
               "metrics",
+              "preparation",
               "reliability",
               "shift"
             ]
@@ -1071,12 +1094,35 @@
                     "queue"
                   ]
                 }
+              },
+              "preparation": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "orderId": {
+                      "type": "string"
+                    },
+                    "stage": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "orderId",
+                    "stage"
+                  ]
+                }
               }
             },
             "required": [
               "areas",
               "layer",
               "metrics",
+              "preparation",
               "reliability",
               "shift"
             ]
@@ -1423,12 +1469,35 @@
                               "queue"
                             ]
                           }
+                        },
+                        "preparation": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "orderId": {
+                                "type": "string"
+                              },
+                              "stage": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "orderId",
+                              "stage"
+                            ]
+                          }
                         }
                       },
                       "required": [
                         "areas",
                         "layer",
                         "metrics",
+                        "preparation",
                         "reliability",
                         "shift"
                       ]
@@ -1862,6 +1931,12 @@
                 },
                 "contractDue": {
                   "type": "integer"
+                },
+                "stage": {
+                  "type": "string"
+                },
+                "stageLabel": {
+                  "type": "string"
                 },
                 "orderId": {
                   "type": "string"

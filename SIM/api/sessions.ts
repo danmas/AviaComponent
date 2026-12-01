@@ -14,6 +14,7 @@ import { runStand } from '../run/run.ts';
 import { buildTrace, type Trace, type TraceDecision, type TraceFrameSource } from '../run/trace.ts';
 import { orderDecisionRecord, recordDecision, type DecisionRecord } from '../system/journal.ts';
 import { fourMetrics, summarySlice, type FourMetrics, type MetricId } from '../system/metrics.ts';
+import { STAGE_LABEL } from '../system/preparation.ts';
 import type { SystemRecords } from '../system/types.ts';
 import { replayWithinWindow, trimToWindow, type ReplaySlice } from './stream.ts';
 import type { ApiVersion } from './version.ts';
@@ -57,6 +58,12 @@ export interface SummaryBody {
   readonly metrics: FourMetrics;
   readonly reliability: readonly ReliabilityRow[];
   readonly areas: readonly SummaryArea[];
+  /** Этап подготовки. Очередей и станков здесь нет. */
+  readonly preparation: readonly {
+    readonly orderId: string;
+    readonly stage: string;
+    readonly label: string;
+  }[];
 }
 
 export interface ShopBody extends ShopSlice<PlantState> {
@@ -71,6 +78,8 @@ export type RoleRow =
       readonly at: null;
       readonly status: string;
       readonly contractDue: number | null;
+      readonly stage: string;
+      readonly stageLabel: string;
     }
   | {
       readonly role: 'normer';
@@ -250,6 +259,8 @@ function roleRows(records: SystemRecords): RoleRow[] {
       at: null,
       status: order.status,
       contractDue: order.contractDue,
+      stage: order.stage,
+      stageLabel: STAGE_LABEL[order.stage],
     });
   }
   for (const norm of records.norms) {
@@ -355,6 +366,11 @@ function buildSlice(input: {
         capacity: plainQuantity(row.capacity),
         plan: plainQuantity(row.plan),
         queue: plainQuantity(row.queue),
+      })),
+      preparation: result.records.orders.map((order) => ({
+        orderId: order.id,
+        stage: order.stage,
+        label: STAGE_LABEL[order.stage],
       })),
     },
     shop: { ...shopSlice(result.shop), shift: input.shift },

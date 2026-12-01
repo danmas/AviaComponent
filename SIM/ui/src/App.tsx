@@ -11,6 +11,7 @@ import { DashboardScreen } from './screens/DashboardScreen.tsx';
 import { GameScreen } from './screens/GameScreen.tsx';
 import { ReviewScreen } from './screens/ReviewScreen.tsx';
 import { ShopScreen } from './screens/ShopScreen.tsx';
+import { WorkScreen } from './screens/WorkScreen.tsx';
 
 export function App(): JSX.Element {
   const params = useMemo(() => screenParams(), []);
@@ -93,6 +94,9 @@ export function App(): JSX.Element {
   }
   if (play.screen === 'game') {
     return <GameScreen play={play} onScreen={select} onStep={step} />;
+  }
+  if (play.screen === 'work') {
+    return <WorkScreen {...shared} />;
   }
   return <ShopScreen {...shared} />;
 }

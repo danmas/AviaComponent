@@ -61,7 +61,7 @@ export interface AreaView {
 }
 
 /** Реестр выше значений. Экран рисует блоки в этом порядке. */
-export const DASHBOARD_BLOCKS = ['reliability', 'metrics', 'areas', 'decisions', 'journal'] as const;
+export const DASHBOARD_BLOCKS = ['reliability', 'metrics', 'preparation', 'areas', 'decisions', 'journal'] as const;
 
 function isMetricId(value: string): value is MetricId {
   return (METRIC_ORDER as readonly string[]).includes(value);

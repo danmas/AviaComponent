@@ -408,6 +408,29 @@ td.reason {
   border-collapse: collapse;
 }
 
+.desks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.desk {
+  border: 1px solid var(--rule);
+  padding: 12px 14px 16px;
+}
+
+.desk td,
+.areas-table td,
+.areas-table th,
+.desk th {
+  text-align: left;
+  padding: 4px 8px 4px 0;
+  border-bottom: 1px solid var(--rule);
+  font-weight: normal;
+  vertical-align: top;
+}
+
 .movement {
   border-top: 2px solid var(--ink);
   padding-top: 14px;

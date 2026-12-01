@@ -27,6 +27,13 @@ export interface StandOrder {
    * Задаётся каталогом. Из `arrivesAt === 0` не следует.
    */
   readonly acceptedByDefault: boolean;
+  /**
+   * `done` — заявка пришла уже подготовленной. Этапы закрыты в минуту
+   * появления, а журнал остаётся прежним: новые типы событий не пишутся,
+   * иначе эталон цеха сдвинулся бы от числа отметок, а не от движения.
+   * `open` — структуру, ТП, нормы и запуск закрывают роли.
+   */
+  readonly preparation: 'done' | 'open';
 }
 
 const BASE_ORDERS: readonly StandOrder[] = [
@@ -40,6 +47,7 @@ const BASE_ORDERS: readonly StandOrder[] = [
     batchTypes: { 'batch-1': { typeId: 'тип-1', pieces: 4 }, 'batch-2': { typeId: 'тип-2', pieces: 4 } },
     arrivesAt: 0,
     acceptedByDefault: true,
+    preparation: 'done',
   },
   {
     id: 'order-2',
@@ -51,6 +59,7 @@ const BASE_ORDERS: readonly StandOrder[] = [
     batchTypes: { 'batch-3': { typeId: 'тип-3', pieces: 3 } },
     arrivesAt: 0,
     acceptedByDefault: true,
+    preparation: 'done',
   },
   {
     id: 'order-3',
@@ -62,6 +71,7 @@ const BASE_ORDERS: readonly StandOrder[] = [
     batchTypes: { 'batch-4': { typeId: 'тип-1', pieces: 5 } },
     arrivesAt: 0,
     acceptedByDefault: true,
+    preparation: 'done',
   },
   {
     id: 'order-4',
@@ -73,6 +83,7 @@ const BASE_ORDERS: readonly StandOrder[] = [
     batchTypes: { 'batch-5': { typeId: 'тип-2', pieces: 2 }, 'batch-6': { typeId: 'тип-3', pieces: 4 } },
     arrivesAt: 0,
     acceptedByDefault: true,
+    preparation: 'done',
   },
 ];
 
@@ -90,6 +101,7 @@ const INCOMING_ORDER: StandOrder = {
     batchTypes: { 'batch-7': { typeId: 'тип-1', pieces: 2 } },
   arrivesAt: INCOMING_ARRIVAL,
   acceptedByDefault: false,
+  preparation: 'done',
 };
 
 /** Уровень и помеха возвращают новый каталог. Базовая таблица не меняется. */

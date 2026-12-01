@@ -4,9 +4,22 @@ import type { AnyQuantity, Quantity } from '../contract/units.ts';
 
 export type OrderStatus = 'draft' | 'dse' | 'in-production' | 'archive' | 'unparsed';
 
+/**
+ * Этап подготовки. Не подменяет `OrderStatus`: статус — учётная судьба,
+ * этап — ворота до цеха.
+ */
+export type PreparationStage =
+  | 'received'
+  | 'in-structure'
+  | 'in-route'
+  | 'in-norms'
+  | 'ready'
+  | 'in-production';
+
 export interface OrderRecord {
   readonly id: string;
   readonly status: OrderStatus;
+  readonly stage: PreparationStage;
   /** Договорная дата. Пусто, если коммерсант её не внёс. */
   readonly contractDue: SimInstant | null;
 }

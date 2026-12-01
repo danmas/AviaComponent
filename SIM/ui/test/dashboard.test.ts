@@ -190,7 +190,7 @@ test('реестр идёт первым блоком и совпадает с �
     const summary = loaded.session.summary;
     const views = metricViews(summary, loaded.previous?.summary ?? null, loaded.roles);
     const registry = registryRows(summary, loaded.previous?.summary ?? null, loaded.roles);
-    assert.deepEqual([...DASHBOARD_BLOCKS], ['reliability', 'metrics', 'areas', 'decisions', 'journal']);
+    assert.deepEqual([...DASHBOARD_BLOCKS], ['reliability', 'metrics', 'preparation', 'areas', 'decisions', 'journal']);
     const screen = read('screens/DashboardScreen.tsx');
     assert.ok(screen.indexOf('data-block="reliability"') < screen.indexOf('data-block="metrics"'));
     assert.deepEqual(

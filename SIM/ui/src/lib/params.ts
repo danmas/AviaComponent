@@ -9,12 +9,12 @@ export interface ScreenParams {
   readonly overlay: 'none' | 'urgent' | 'breakdown' | 'scrap' | 'incoming';
   readonly level: 'clean' | 'late' | 'paper' | 'empty';
   readonly seed: number;
-  readonly view: 'shop' | 'dashboard' | 'review' | 'game';
+  readonly view: 'shop' | 'dashboard' | 'review' | 'game' | 'work';
 }
 
 const OVERLAYS = ['none', 'urgent', 'breakdown', 'scrap', 'incoming'] as const;
 const LEVELS = ['clean', 'late', 'paper', 'empty'] as const;
-const VIEWS = ['shop', 'dashboard', 'review', 'game'] as const;
+const VIEWS = ['shop', 'dashboard', 'review', 'game', 'work'] as const;
 
 function whole(value: string | null, fallback: number, min = 0): number {
   if (value === null || !/^[0-9]+$/.test(value)) {
@@ -40,4 +40,18 @@ export function screenParams(search: string = globalThis.location?.search ?? '')
     seed: whole(query.get('seed'), 42, 1),
     view: VIEWS.includes(view as (typeof VIEWS)[number]) ? (view as ScreenParams['view']) : 'shop',
   };
+}
+
+/** Та же ссылка с другим экраном. Снимок остаётся воспроизводимым. */
+export function screenSearch(params: ScreenParams, view: ScreenParams['view']): string {
+  const query = new URLSearchParams();
+  query.set('view', view);
+  query.set('shift', String(params.shift));
+  query.set('level', params.level);
+  query.set('overlay', params.overlay);
+  query.set('seed', String(params.seed));
+  if (params.mode === 'movement') {
+    query.set('mode', 'movement');
+  }
+  return `?${query.toString()}`;
 }

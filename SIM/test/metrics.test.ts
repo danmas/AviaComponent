@@ -25,9 +25,9 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 function records(): SystemRecords {
   return {
     orders: [
-      { id: 'o1', status: 'in-production', contractDue: instant(1000) },
-      { id: 'o2', status: 'in-production', contractDue: null },
-      { id: 'o3', status: 'archive', contractDue: instant(100) },
+      { id: 'o1', status: 'in-production', stage: 'in-production', contractDue: instant(1000) },
+      { id: 'o2', status: 'in-production', stage: 'in-production', contractDue: null },
+      { id: 'o3', status: 'archive', stage: 'in-norms', contractDue: instant(100) },
     ],
     norms: [
       { orderId: 'o1', operationId: null, norm: quantity('norm-hour', 10) },
@@ -172,7 +172,7 @@ test('неразобранный заказ не входит в числите�
   const data = records();
   const grown: SystemRecords = {
     ...data,
-    orders: [...data.orders, { id: 'o-new', status: 'unparsed', contractDue: instant(50) }],
+    orders: [...data.orders, { id: 'o-new', status: 'unparsed', stage: 'ready', contractDue: instant(50) }],
     norms: [...data.norms, { orderId: 'o-new', operationId: null, norm: quantity('norm-hour', 6) }],
   };
   const book = portfolio(grown, 3);

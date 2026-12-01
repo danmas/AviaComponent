@@ -19,8 +19,12 @@ export const BANNED_EVENT_KEYS = ['missed', 'skipped', 'пропущено'] as 
 
 export const EVENT_SPEC = {
   'order-registered': { author: 'commercial', flow: 'into-system', times: 'record' },
+  'order-accepted': { author: 'pdo', flow: 'into-system', times: 'record' },
+  'structure-recorded': { author: 'technologist', flow: 'into-system', times: 'record' },
   'route-approved': { author: 'technologist', flow: 'into-system', times: 'record' },
   'norm-assigned': { author: 'normer', flow: 'into-system', times: 'record' },
+  'norms-withdrawn': { author: 'technologist', flow: 'into-system', times: 'record' },
+  'order-launched': { author: 'pdo', flow: 'into-system', times: 'record' },
   'design-doc-recorded': { author: 'archivist', flow: 'into-system', times: 'record' },
   assignment: { author: 'master', flow: 'into-system', times: 'both' },
   'master-close': { author: 'master', flow: 'into-system', times: 'both' },
@@ -43,6 +47,33 @@ interface EventCommon {
 
 export interface OrderRegisteredV1 extends EventCommon {
   readonly type: 'order-registered';
+  readonly orderId: string;
+  readonly recordedAt: number;
+}
+
+export interface OrderAcceptedV1 extends EventCommon {
+  readonly type: 'order-accepted';
+  readonly orderId: string;
+  readonly recordedAt: number;
+}
+
+export interface StructureRecordedV1 extends EventCommon {
+  readonly type: 'structure-recorded';
+  readonly orderId: string;
+  readonly recordedAt: number;
+  readonly batchId: string;
+  readonly typeId: string;
+  readonly pieces: number;
+}
+
+export interface NormsWithdrawnV1 extends EventCommon {
+  readonly type: 'norms-withdrawn';
+  readonly orderId: string;
+  readonly recordedAt: number;
+}
+
+export interface OrderLaunchedV1 extends EventCommon {
+  readonly type: 'order-launched';
   readonly orderId: string;
   readonly recordedAt: number;
 }
@@ -136,8 +167,12 @@ export interface ShiftTaskIssuedV1 extends EventCommon {
 
 export type ContractEventV1 =
   | OrderRegisteredV1
+  | OrderAcceptedV1
+  | StructureRecordedV1
   | RouteApprovedV1
   | NormAssignedV1
+  | NormsWithdrawnV1
+  | OrderLaunchedV1
   | DesignDocRecordedV1
   | AssignmentV1
   | MasterCloseV1
@@ -208,6 +243,15 @@ export function parseEventV1(raw: unknown): ContractEventV1 {
 
   switch (eventType) {
     case 'order-registered':
+    case 'order-accepted':
+    case 'norms-withdrawn':
+    case 'order-launched':
+      return recordedOrder(eventType, raw);
+    case 'structure-recorded': {
+      const pieces = requiredPieces(raw, 'pieces');
+      if (pieces < 1) {
+        throw new Error('Событие: поле «pieces» — целое число штук, больше нуля.');
+      }
       return Object.freeze({
         version: 1 as const,
         type: eventType,
@@ -215,7 +259,11 @@ export function parseEventV1(raw: unknown): ContractEventV1 {
         flow: EVENT_SPEC[eventType].flow,
         orderId: requiredString(raw, 'orderId'),
         recordedAt: requiredMinute(raw, 'recordedAt'),
+        batchId: requiredString(raw, 'batchId'),
+        typeId: requiredString(raw, 'typeId'),
+        pieces,
       });
+    }
     case 'route-approved':
       return Object.freeze({
         version: 1 as const,
@@ -299,6 +347,56 @@ export function parseEventV1(raw: unknown): ContractEventV1 {
         flow: EVENT_SPEC[eventType].flow,
         snapshotId: requiredString(raw, 'snapshotId'),
         issuedAt: requiredMinute(raw, 'issuedAt'),
+      });
+    default: {
+      const neverType: never = eventType;
+      throw new Error(`Неразобранный тип ${String(neverType)}.`);
+    }
+  }
+}
+
+function recordedOrder(
+  eventType: 'order-registered' | 'order-accepted' | 'norms-withdrawn' | 'order-launched',
+  raw: Record<string, unknown>,
+): OrderRegisteredV1 | OrderAcceptedV1 | NormsWithdrawnV1 | OrderLaunchedV1 {
+  const orderId = requiredString(raw, 'orderId');
+  const recordedAt = requiredMinute(raw, 'recordedAt');
+  switch (eventType) {
+    case 'order-registered':
+      return Object.freeze({
+        version: 1 as const,
+        type: eventType,
+        author: EVENT_SPEC[eventType].author,
+        flow: EVENT_SPEC[eventType].flow,
+        orderId,
+        recordedAt,
+      });
+    case 'order-accepted':
+      return Object.freeze({
+        version: 1 as const,
+        type: eventType,
+        author: EVENT_SPEC[eventType].author,
+        flow: EVENT_SPEC[eventType].flow,
+        orderId,
+        recordedAt,
+      });
+    case 'norms-withdrawn':
+      return Object.freeze({
+        version: 1 as const,
+        type: eventType,
+        author: EVENT_SPEC[eventType].author,
+        flow: EVENT_SPEC[eventType].flow,
+        orderId,
+        recordedAt,
+      });
+    case 'order-launched':
+      return Object.freeze({
+        version: 1 as const,
+        type: eventType,
+        author: EVENT_SPEC[eventType].author,
+        flow: EVENT_SPEC[eventType].flow,
+        orderId,
+        recordedAt,
       });
     default: {
       const neverType: never = eventType;

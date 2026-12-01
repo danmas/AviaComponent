@@ -4,7 +4,6 @@
  */
 import { useEffect, useState } from 'react';
 
-import type { ScreenParams } from '../lib/params.ts';
 import { client } from '../lib/api.ts';
 import { coverageText, coverageWeight } from '../lib/coverage.ts';
 import { loadDashboard, type DashboardLoad } from '../lib/dashboard.ts';
@@ -19,6 +18,8 @@ import {
 } from '../lib/decisions.ts';
 import { areaViews, metricViews, registryRows } from '../lib/metrics.ts';
 import { pendingOrders } from '../lib/orders.ts';
+import { screenSearch, type ScreenParams } from '../lib/params.ts';
+import { preparationRows } from '../lib/preparation.ts';
 import type { PlayState, ScreenId } from '../lib/session.ts';
 import { DecisionPanel } from './DecisionPanel.tsx';
 import { ScreenTabs } from './ScreenTabs.tsx';
@@ -127,6 +128,7 @@ export function DashboardScreen(props: ShellProps): JSX.Element {
   const metrics = load === null ? [] : metricViews(load.current.summary, load.previous?.summary ?? null, load.roles);
   const registry = load === null ? [] : registryRows(load.current.summary, load.previous?.summary ?? null, load.roles);
   const areas = load === null ? [] : areaViews(load.current.summary);
+  const preparation = load === null ? [] : preparationRows(load.current.summary);
   const journalRows = journalViews(journal);
   const price: PriceView | null = draft === null || load === null
     ? null
@@ -146,6 +148,7 @@ export function DashboardScreen(props: ShellProps): JSX.Element {
           <p className="sub">уровень {params.level} · помеха {params.overlay} · seed {params.seed}</p>
         </div>
         <div className="controls">
+          <a className="alt-link" href={screenSearch(params, 'work')}>рабочие места</a>
           <button type="button" onClick={() => void props.onStep()} disabled={play.serverShift >= play.shiftCount - 1}>
             следующая смена
           </button>
@@ -186,6 +189,26 @@ export function DashboardScreen(props: ShellProps): JSX.Element {
                 {metric.change !== null ? <p className="drop">{metric.change}</p> : null}
               </article>
             ))}
+          </section>
+
+          <section data-block="preparation">
+            <h2>Подготовка заявок</h2>
+            <table className="areas-table">
+              <thead>
+                <tr>
+                  <th>заявка</th>
+                  <th>этап</th>
+                </tr>
+              </thead>
+              <tbody>
+                {preparation.map((row) => (
+                  <tr key={row.orderId}>
+                    <td>{row.orderId}</td>
+                    <td>{row.label}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </section>
 
           <section data-block="areas">
