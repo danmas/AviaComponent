@@ -27,7 +27,7 @@ test('кабинет называет взять, срок и купить и н
   assert.equal(loader.includes('/shop'), false);
   assert.equal(screenParams('?view=office&shift=0&seed=42').view, 'office');
   assert.equal(
-    screenSearch({ shift: 0, mode: 'now', overlay: 'none', level: 'clean', seed: 42, view: 'shop' }, 'office'),
+    screenSearch({ shift: 0, mode: 'now', overlay: 'none', level: 'clean', seed: 42, view: 'shop', minute: null }, 'office'),
     '?view=office&shift=0&level=clean&overlay=none&seed=42',
   );
 });

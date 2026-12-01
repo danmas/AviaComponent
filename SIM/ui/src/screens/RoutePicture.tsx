@@ -1,17 +1,59 @@
 /**
- * Маршрут слева направо: станок — узел, деталь — метка на связи,
- * очередь — стопка, садка — группа внутри узла. Метки не едут.
+ * Маршрут слева направо: станок — узел, очередь — стопка, садка — группа.
+ * Метка переезжает по связи за 300 мс только когда меняется участок.
  */
+import { useEffect, useState } from 'react';
+
 import { stackThickness, type RoutePicture } from '../lib/route-picture.ts';
+import { TRAVEL_MS, type Travel } from '../lib/scrub.ts';
 
 const COLUMN = 150;
 const TOP = 36;
 const NODE = 28;
 
-export function RoutePictureView(props: { readonly picture: RoutePicture }): JSX.Element {
+function columnX(index: number): number {
+  return 24 + index * COLUMN;
+}
+
+function TravelMark(props: {
+  readonly travel: Travel;
+  readonly areas: RoutePicture['areas'];
+}): JSX.Element | null {
+  const from = props.areas.findIndex((area) => area.id === props.travel.fromAreaId);
+  const to = props.areas.findIndex((area) => area.id === props.travel.toAreaId);
+  const [atEnd, setAtEnd] = useState(false);
+  useEffect(() => {
+    setAtEnd(false);
+    const frame = globalThis.requestAnimationFrame(() => setAtEnd(true));
+    return () => globalThis.cancelAnimationFrame(frame);
+  }, [props.travel.partId, props.travel.fromAreaId, props.travel.toAreaId]);
+  if (from < 0 || to < 0) {
+    return null;
+  }
+  const x = atEnd ? columnX(to) + NODE : columnX(from) + NODE;
+  return (
+    <circle
+      className="route-mark is-travel"
+      data-travel-ms={TRAVEL_MS}
+      data-part={props.travel.partId}
+      cx={x}
+      cy={TOP + NODE / 2}
+      r={4}
+    >
+      <title>{props.travel.partId}</title>
+    </circle>
+  );
+}
+
+export function RoutePictureView(props: {
+  readonly picture: RoutePicture;
+  readonly travel?: readonly Travel[];
+}): JSX.Element {
   const { areas, marks } = props.picture;
+  const travel = props.travel ?? [];
   const width = Math.max(areas.length, 1) * COLUMN + 24;
-  const height = 168;
+  const tallest = areas.reduce((max, area) => Math.max(max, area.machines.length), 1);
+  const height = 72 + tallest * 46;
 
   return (
     <section className="route-picture" data-picture="route">
@@ -64,7 +106,7 @@ export function RoutePictureView(props: { readonly picture: RoutePicture }): JSX
                   <text className="route-label" x={x + 4} y={TOP + 18}>{area.name}</text>
                 </g>
               ) : area.machines.map((machine, machineIndex) => (
-                <g key={machine.id} data-machine={machine.id} transform={`translate(0 ${machineIndex * 46})`}>
+                <g key={machine.id} data-machine={machine.id} data-free={machine.chargePartIds.length === 0 ? 'true' : 'false'} transform={`translate(0 ${machineIndex * 46})`}>
                   <rect className="route-node" x={x} y={TOP} width={NODE * 2.2} height={NODE} rx={4} />
                   <text className="route-label" x={x + 4} y={TOP + 18}>{machine.name}</text>
                   {machine.chargePartIds.length > 0 ? (
@@ -88,6 +130,9 @@ export function RoutePictureView(props: { readonly picture: RoutePicture }): JSX
             </g>
           );
         })}
+        {travel.map((item) => (
+          <TravelMark key={`${item.partId}:${item.fromAreaId}:${item.toAreaId}`} travel={item} areas={areas} />
+        ))}
       </svg>
     </section>
   );

@@ -8,11 +8,14 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import type { ShopResponse } from '../../../api-client/types.ts';
+import type { ShopResponse, TraceResponse } from '../../../api-client/types.ts';
 import { client } from '../lib/api.ts';
+import { ROUTE_STEPS } from '../lib/game.ts';
 import { pendingOrders, type PendingOrder } from '../lib/orders.ts';
 import { viewMode } from '../lib/mode.ts';
-import { pictureFromShop } from '../lib/route-picture.ts';
+import { pictureFromMinute } from '../lib/route-picture.ts';
+import { densityOf, frameAt } from '../lib/scrub.ts';
+import { useTravel } from '../lib/use-scrub.ts';
 import { areasOf, arrivalText, machinesOf, movementBetween, progressText, statusCounts, tracksOf } from '../lib/shop.ts';
 import { downtimeText, missingLine, STATUS_TEXT } from '../lib/missing.ts';
 import type { ScreenParams } from '../lib/params.ts';
@@ -22,6 +25,7 @@ import { waitingOf, waitingText } from '../lib/waiting.ts';
 import { RouteFlow } from './RouteFlow.tsx';
 import { RoutePictureView } from './RoutePicture.tsx';
 import { ScreenTabs } from './ScreenTabs.tsx';
+import { ScrubBar } from './ScrubBar.tsx';
 
 export type Shop = ShopResponse['reality'];
 
@@ -87,6 +91,8 @@ export function ShopScreen(props: {
   });
   const nav = useRef<'sync' | 'step' | 'past'>('sync');
   const lastShop = useRef<Shop | null>(null);
+  const [trace, setTrace] = useState<TraceResponse | null>(null);
+  const [minute, setMinute] = useState<number | null>(params.minute);
 
   useEffect(() => {
     let alive = true;
@@ -133,6 +139,38 @@ export function ShopScreen(props: {
       alive = false;
     };
   }, [play.sessionId, play.viewShift, state.mode]);
+
+  useEffect(() => {
+    let alive = true;
+    const openedShift = play.viewShift;
+    void (async () => {
+      try {
+        const loaded = await client.trace(play.sessionId);
+        if (!alive) {
+          return;
+        }
+        setTrace(loaded);
+        setMinute((current) => {
+          if (current !== null) {
+            return current;
+          }
+          const horizon = loaded.meta.horizonShifts * loaded.meta.shiftMinutes;
+          const atShiftEnd = (openedShift + 1) * loaded.meta.shiftMinutes;
+          return Math.min(atShiftEnd, horizon);
+        });
+      } catch (error: unknown) {
+        if (alive) {
+          setState((current) => ({
+            ...current,
+            error: error instanceof Error ? error.message : 'След недоступен',
+          }));
+        }
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [play.sessionId]);
 
   async function step(): Promise<void> {
     nav.current = 'step';
@@ -185,8 +223,17 @@ export function ShopScreen(props: {
     [state.shop, state.previous],
   );
   const flow = useMemo(() => (state.shop === null ? null : flowOf(state.shop)), [state.shop]);
+  const minuteFrame = useMemo(
+    () => (trace === null || minute === null ? null : frameAt(trace.events, minute)),
+    [trace, minute],
+  );
+  const travel = useTravel(minuteFrame);
+  const routeAreas = useMemo(
+    () => ROUTE_STEPS.map((step) => ({ id: step.areaId, name: step.areaName })),
+    [],
+  );
 
-  const ready = state.shop !== null && counts !== null && !state.loading;
+  const ready = state.shop !== null && counts !== null && !state.loading && trace !== null && minute !== null && minuteFrame !== null;
 
   return (
     <div className="sheet" data-screen="shop" data-mode={viewMode('shop')} data-ready={ready ? 'true' : 'false'}>
@@ -240,7 +287,19 @@ export function ShopScreen(props: {
         <span>закрыто: <b>{counts['done']}</b></span>
       </section>
 
-      {state.shop !== null ? <RoutePictureView picture={pictureFromShop(state.shop)} /> : null}
+      {trace !== null && minute !== null ? (
+        <ScrubBar
+          minute={minute}
+          horizonMinutes={trace.meta.horizonShifts * trace.meta.shiftMinutes}
+          shiftMinutes={trace.meta.shiftMinutes}
+          shiftCount={trace.meta.horizonShifts}
+          density={densityOf(trace.events, trace.meta.horizonShifts, trace.meta.shiftMinutes)}
+          onMinute={setMinute}
+        />
+      ) : null}
+      {minuteFrame !== null ? (
+        <RoutePictureView picture={pictureFromMinute(minuteFrame, routeAreas)} travel={travel} />
+      ) : null}
       {flow !== null ? <RouteFlow flow={flow} /> : null}
 
       <section className="route">

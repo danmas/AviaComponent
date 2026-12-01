@@ -6,7 +6,7 @@
  *
  * Цвет различает состояния, но не оценивает: ждёт, работает, закрыто.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { client } from '../lib/api.ts';
 import {
@@ -15,7 +15,6 @@ import {
   nextEventMinute,
   partsAt,
   ROUTE_STEPS,
-  shiftStarts,
   spanOf,
   summarizeBatchAt,
   type GameAt,
@@ -24,10 +23,13 @@ import {
   type Trace,
 } from '../lib/game.ts';
 import { viewMode } from '../lib/mode.ts';
-import { pictureFromTrace } from '../lib/route-picture.ts';
+import { pictureFromMinute } from '../lib/route-picture.ts';
+import { densityOf, frameAt as minuteFrame, SCRUB_STEP_MINUTES } from '../lib/scrub.ts';
+import { useTravel } from '../lib/use-scrub.ts';
 import { ribbonOf, shiftOutcome, viewedMinute, type SlicePart } from '../lib/shift-card.ts';
 import type { PlayState, ScreenId } from '../lib/session.ts';
 import { RoutePictureView } from './RoutePicture.tsx';
+import { ScrubBar } from './ScrubBar.tsx';
 import { ScreenTabs } from './ScreenTabs.tsx';
 
 const STATUS_WORD: Record<PartStatus, string> = {
@@ -75,8 +77,6 @@ export function GameScreen(props: {
   const [trace, setTrace] = useState<Trace | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [minute, setMinute] = useState(0);
-  const [playing, setPlaying] = useState(false);
-  const timer = useRef<number | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -125,29 +125,11 @@ export function GameScreen(props: {
     () => (trace === null ? [] : partsAt(trace, minute)),
     [trace, minute],
   );
-
-  useEffect(() => {
-    if (!playing || span === null) {
-      return;
-    }
-    const tick = span.shiftMinutes / 24;
-    timer.current = globalThis.setInterval(() => {
-      setMinute((current) => {
-        const next = current + tick;
-        if (next >= span.to) {
-          setPlaying(false);
-          return span.to;
-        }
-        return next;
-      });
-    }, 80) as unknown as number;
-    return () => {
-      if (timer.current !== null) {
-        globalThis.clearInterval(timer.current);
-        timer.current = null;
-      }
-    };
-  }, [playing, span]);
+  const scrubFrame = useMemo(
+    () => (trace === null ? null : minuteFrame(trace.events, minute)),
+    [trace, minute],
+  );
+  const travel = useTravel(scrubFrame);
 
   if (error !== null) {
     return (
@@ -167,7 +149,6 @@ export function GameScreen(props: {
     );
   }
 
-  const starts = shiftStarts(trace);
   const next = nextEventMinute(trace, minute);
   const ribbon = ribbonOf(trace.meta.horizonShifts, trace.events, span.shiftMinutes);
   const lastShift = trace.meta.horizonShifts - 1;
@@ -187,26 +168,12 @@ export function GameScreen(props: {
       areas,
     )
     : null;
-  const shown = afterFrame ?? trace.frames.find((frame) => frame.shift === state.shift);
-  const picture = pictureFromTrace({
-    areas,
-    parts: (shown?.parts ?? parts).map((part) => ({
-      partId: part.partId,
-      areaId: part.areaId,
-      status: part.status,
-    })),
-    machines: (shown?.machines ?? []).map((machine) => ({
-      id: machine.id,
-      name: machine.machineClass,
-      machineClass: machine.machineClass,
-      areaId: areaOfMachine(machine.id),
-      partIds: machine.partIds,
-    })),
-  });
+  const picture = scrubFrame === null ? null : pictureFromMinute(scrubFrame, areas);
 
   function seek(value: number): void {
-    setPlaying(false);
-    setMinute(Math.min(Math.max(value, span!.from), span!.to));
+    const clamped = Math.min(Math.max(value, span!.from), span!.to);
+    const snapped = Math.round(clamped / SCRUB_STEP_MINUTES) * SCRUB_STEP_MINUTES;
+    setMinute(Math.min(Math.max(snapped, span!.from), span!.to));
   }
 
   return (
@@ -226,14 +193,7 @@ export function GameScreen(props: {
         <button type="button" onClick={() => seek(minute - span.shiftMinutes)} title="смена назад">
           ◀ смена
         </button>
-        <button type="button" className="play" onClick={() => setPlaying((on) => !on)}>
-          {playing ? '❙❙ пауза' : '▶ играть'}
-        </button>
-        <button
-          type="button"
-          onClick={() => (playing ? setPlaying(false) : seek(next ?? minute))}
-          title="следующее событие"
-        >
+        <button type="button" onClick={() => seek(next ?? minute)} title="следующее событие">
           событие ⏭
         </button>
         <button type="button" className="act" onClick={() => seek(minute + span.shiftMinutes)} title="смена вперёд">
@@ -244,30 +204,14 @@ export function GameScreen(props: {
         </button>
       </section>
 
-      <section className="game-scrub">
-        <input
-          type="range"
-          min={span.from}
-          max={span.to}
-          step={10}
-          value={Math.round(minute)}
-          onChange={(event) => seek(Number(event.currentTarget.value))}
-          aria-label="время прогона"
-        />
-        <div className="shift-marks">
-          {starts.map((at) => (
-            <button
-              key={at}
-              type="button"
-              className={at === state.shift * span.shiftMinutes ? 'mark on' : 'mark'}
-              onClick={() => seek(at)}
-              title={`смена ${at / span.shiftMinutes}`}
-            >
-              {at / span.shiftMinutes}
-            </button>
-          ))}
-        </div>
-      </section>
+      <ScrubBar
+        minute={minute}
+        horizonMinutes={span.to}
+        shiftMinutes={span.shiftMinutes}
+        shiftCount={span.shifts}
+        density={densityOf(trace.events, span.shifts, span.shiftMinutes)}
+        onMinute={seek}
+      />
 
       {outcome !== null ? (
         <section className="shift-card" data-block="outcome">
@@ -276,7 +220,7 @@ export function GameScreen(props: {
         </section>
       ) : null}
 
-      <RoutePictureView picture={picture} />
+      {picture !== null ? <RoutePictureView picture={picture} travel={travel} /> : null}
 
       <section className="shift-ribbon" data-ribbon="shifts">
         {ribbon.map((cell) => (
@@ -403,13 +347,6 @@ function slicePart(part: {
     status: part.status,
     waitedMinutes: part.waitedMinutes,
   };
-}
-
-function areaOfMachine(id: string): string {
-  const found = [...ROUTE_STEPS]
-    .sort((left, right) => right.areaId.length - left.areaId.length)
-    .find((step) => id === step.areaId || id.startsWith(`${step.areaId}-`));
-  return found?.areaId ?? id;
 }
 
 function decisionAction(event: { readonly decisionType?: string; readonly batchId?: string }): string {

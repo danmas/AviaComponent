@@ -1059,3 +1059,46 @@ body:has([data-mode="live"]) {
 .shift-card p {
   margin: 2px 0;
 }
+
+/* Шкала минуты. Правила бланка не задевает: её рисуют только живые экраны. */
+.scrub-bar {
+  margin: 12px 0 8px;
+}
+
+.scrub-density {
+  display: flex;
+  height: 8px;
+  gap: 2px;
+  margin: 6px 0;
+}
+
+.scrub-busy {
+  flex: 1;
+  background: #38bdf8;
+}
+
+.scrub-empty {
+  flex: 1;
+  background: #1e293b;
+}
+
+.scrub-bar input[type='range'] {
+  width: 100%;
+}
+
+.scrub-ticks {
+  display: flex;
+  justify-content: space-between;
+  height: 8px;
+}
+
+.scrub-ticks span {
+  width: 1px;
+  height: 8px;
+  background: #64748b;
+}
+
+.route-mark.is-travel {
+  transition: cx 300ms linear, cy 300ms linear;
+  fill: #38bdf8;
+}

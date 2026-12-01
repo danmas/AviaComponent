@@ -2,6 +2,7 @@
  * Схема маршрута из уже пришедшего среза. Модель цеха не пересчитывается.
  */
 import type { ShopResponse } from '../../../api-client/types.ts';
+import type { MinuteFrame } from './scrub.ts';
 
 type Shop = ShopResponse['reality'];
 
@@ -146,4 +147,31 @@ export function pictureFromTrace(input: {
     marks.push({ partId: part.partId, fromAreaId: link.from, toAreaId: link.to });
   }
   return { areas, marks };
+}
+
+function areaOfResource(id: string, areas: readonly { readonly id: string }[]): string | null {
+  const found = [...areas]
+    .sort((left, right) => right.id.length - left.id.length)
+    .find((area) => id === area.id || id.startsWith(`${area.id}-`));
+  return found?.id ?? null;
+}
+
+/** Схема из кадра на минуту: очередь стопкой, деталь на станке, свободный станок пуст. */
+export function pictureFromMinute(
+  frame: MinuteFrame,
+  areas: readonly { readonly id: string; readonly name: string }[],
+): RoutePicture {
+  const pictureAreas: PictureArea[] = areas.map((area) => {
+    const queue = frame.parts.filter((part) => part.place === 'queue' && part.areaId === area.id).length;
+    const machines = frame.machines
+      .filter((machine) => areaOfResource(machine.id, areas) === area.id)
+      .map((machine) => ({
+        id: machine.id,
+        name: machine.free ? 'свободен' : machine.id,
+        machineClass: machine.partIds.length > 1 ? 'charge' : 'discrete',
+        chargePartIds: machine.partIds,
+      }));
+    return { id: area.id, name: area.name, queue, machines };
+  });
+  return { areas: pictureAreas, marks: [] };
 }

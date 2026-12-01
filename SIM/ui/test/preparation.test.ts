@@ -42,7 +42,7 @@ test('три рабочих места называют долг роли по �
   assert.equal(deskDuty('technologist', 'received'), 'сначала приём ПДО');
   assert.equal(screenParams('?view=work&shift=4&overlay=incoming').view, 'work');
   assert.equal(
-    screenSearch({ shift: 4, mode: 'now', overlay: 'incoming', level: 'clean', seed: 42, view: 'shop' }, 'work'),
+    screenSearch({ shift: 4, mode: 'now', overlay: 'incoming', level: 'clean', seed: 42, view: 'shop', minute: null }, 'work'),
     '?view=work&shift=4&level=clean&overlay=incoming&seed=42',
   );
 });

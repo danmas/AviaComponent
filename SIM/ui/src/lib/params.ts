@@ -10,6 +10,8 @@ export interface ScreenParams {
   readonly level: 'clean' | 'late' | 'paper' | 'empty';
   readonly seed: number;
   readonly view: 'shop' | 'dashboard' | 'review' | 'game' | 'work' | 'office';
+  /** Минута шкалы. `null` — экран сам ставит конец открытой смены. */
+  readonly minute: number | null;
 }
 
 const OVERLAYS = ['none', 'urgent', 'breakdown', 'scrap', 'incoming'] as const;
@@ -39,7 +41,16 @@ export function screenParams(search: string = globalThis.location?.search ?? '')
     level: LEVELS.includes(level as (typeof LEVELS)[number]) ? (level as ScreenParams['level']) : 'clean',
     seed: whole(query.get('seed'), 42, 1),
     view: VIEWS.includes(view as (typeof VIEWS)[number]) ? (view as ScreenParams['view']) : 'shop',
+    minute: optionalWhole(query.get('minute')),
   };
+}
+
+function optionalWhole(value: string | null): number | null {
+  if (value === null || !/^[0-9]+$/.test(value)) {
+    return null;
+  }
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed >= 0 ? parsed : null;
 }
 
 /** Та же ссылка с другим экраном. Снимок остаётся воспроизводимым. */
@@ -52,6 +63,9 @@ export function screenSearch(params: ScreenParams, view: ScreenParams['view']): 
   query.set('seed', String(params.seed));
   if (params.mode === 'movement') {
     query.set('mode', 'movement');
+  }
+  if (params.minute !== null) {
+    query.set('minute', String(params.minute));
   }
   return `?${query.toString()}`;
 }
