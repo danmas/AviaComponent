@@ -127,8 +127,8 @@ test('переключение экрана не меняет сессию и с
   assert.equal(next.shiftCount, 12);
   assert.equal(next.screen, 'dashboard');
   const tabs = tabsOf('dashboard');
-  assert.deepEqual(tabs.map((tab) => tab.label), ['цех', 'свод', 'разбор', 'движение']);
-  assert.equal(tabs.length, 4);
+  assert.deepEqual(tabs.map((tab) => tab.label), ['кабинет', 'цех', 'движение', 'свод', 'разбор', 'места']);
+  assert.equal(tabs.length, 6);
   const shop = tabs.find((tab) => tab.id === 'shop');
   const dash = tabs.find((tab) => tab.id === 'dashboard');
   assert.ok(shop);

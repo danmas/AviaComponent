@@ -62,7 +62,9 @@ export function RoutePictureView(props: {
         {areas.map((area, index) => {
           const x = 24 + index * COLUMN;
           const next = areas[index + 1];
-          const here = marks.filter((mark) => mark.fromAreaId === area.id);
+          // Метка стоит на связи ПЕРЕД участком: деталь ждёт его, значит прошла предыдущий.
+          const before = marks.filter((mark) => mark.toAreaId === area.id);
+          const busy = area.machines.some((machine) => machine.chargePartIds.length > 0);
           return (
             <g key={area.id} data-area={area.id}>
               {next !== undefined ? (
@@ -75,31 +77,34 @@ export function RoutePictureView(props: {
                   data-link={`${area.id}:${next.id}`}
                 />
               ) : null}
-              {here.map((mark, markIndex) => (
-                <circle
-                  key={mark.partId}
-                  className="route-mark"
-                  data-from={mark.fromAreaId}
-                  data-to={mark.toAreaId}
-                  cx={x + NODE + 28 + (markIndex % 4) * 10}
-                  cy={TOP + NODE / 2 - 10 - Math.floor(markIndex / 4) * 10}
-                  r={4}
-                >
-                  <title>{mark.partId}</title>
-                </circle>
-              ))}
+
+              {/* Слева от узла: очередь, ещё не взяты. Белые. */}
               <g data-queue={area.queue} data-thickness={stackThickness(area.queue)}>
                 {Array.from({ length: Math.min(area.queue, 6) }, (_, layer) => (
                   <rect
-                    key={layer}
+                    key={`stack-${layer}`}
                     className="route-stack"
-                    x={x - 16}
+                    x={x - 22}
                     y={TOP + 18 - layer * 4}
                     width={10}
                     height={stackThickness(1) + 2}
                   />
                 ))}
+                {before.map((mark, markIndex) => (
+                  <circle
+                    key={mark.partId}
+                    className="route-mark route-mark-waiting"
+                    data-from={mark.fromAreaId}
+                    data-to={mark.toAreaId}
+                    cx={x - 34 - (markIndex % 3) * 9}
+                    cy={TOP + NODE / 2 - 8 - Math.floor(markIndex / 3) * 9}
+                    r={4}
+                  >
+                    <title>{mark.partId}</title>
+                  </circle>
+                ))}
               </g>
+
               {area.machines.length === 0 ? (
                 <g>
                   <rect className="route-node" x={x} y={TOP} width={NODE * 2} height={NODE} rx={4} />
@@ -126,6 +131,22 @@ export function RoutePictureView(props: {
                   ) : null}
                 </g>
               ))}
+
+              {/* Справа от узла: прошли участок. Приглушённые. */}
+              {busy ? (
+                <g data-out={area.id}>
+                  {[...Array.from({ length: Math.min(area.machines.length * 2, 4) }, (_, k) => (
+                    <circle
+                      key={`out-${k}`}
+                      className="route-mark route-mark-passed"
+                      cx={x + NODE * 2.2 + 14 + (k % 2) * 9}
+                      cy={TOP + NODE / 2 - 8 - Math.floor(k / 2) * 9}
+                      r={4}
+                    />
+                  ))]}
+                </g>
+              ) : null}
+
               <text className="route-area" x={x} y={16}>{area.name}</text>
             </g>
           );

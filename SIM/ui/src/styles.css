@@ -1020,16 +1020,27 @@ body:has([data-mode="live"]) {
   font-size: 11px;
 }
 
-.route-mark {
-  fill: var(--accent, #38bdf8);
+/*
+ * Поток слева направо: ждут — слева, в работе — в узле, прошли — справа.
+ * Белый: деталь ещё не взята. Синий: в работе или в садке.
+ * Приглушённый: участок пройден, деталь ушла дальше.
+ */
+.route-mark,
+.route-mark-waiting {
+  fill: var(--ink);
 }
 
 .route-stack {
   fill: var(--ink-faint);
 }
 
+.route-mark-passed {
+  fill: var(--ink-faint);
+  opacity: 0.55;
+}
+
 .route-charge {
-  fill: var(--ink);
+  fill: var(--accent, #38bdf8);
 }
 
 .shift-ribbon {

@@ -39,6 +39,23 @@ export function stackThickness(count: number): number {
   return count;
 }
 
+/**
+ * Метка стоит на связи ПЕРЕД участком: деталь ждёт этот участок, значит уже
+ * прошла предыдущий. У первого участка связи нет — там детали ещё не в цехе.
+ *
+ * Поток слева направо: ожидание читается слева от узла, а не справа.
+ */
+export function markBefore(
+  areaId: string,
+  areas: readonly { readonly id: string }[],
+): { readonly from: string; readonly to: string } | null {
+  const index = areas.findIndex((area) => area.id === areaId);
+  if (index <= 0) {
+    return null;
+  }
+  return { from: areas[index - 1]!.id, to: areaId };
+}
+
 /** Метка стоит на связи участка с следующим. У последнего участка связи нет. */
 export function markBetween(
   areaId: string,
@@ -183,7 +200,7 @@ export function pictureFromMinute(
     if (sitting) {
       continue;
     }
-    const link = markBetween(part.areaId, areas);
+    const link = markBefore(part.areaId, areas);
     if (link === null) {
       continue;
     }

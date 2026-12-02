@@ -4,6 +4,7 @@ import test from 'node:test';
 import { buildApp } from '../../api/server.ts';
 import { pathV1 } from '../../api/version.ts';
 import { areasOf, batchesOf, chargeText, machinesOf, movementBetween, progressText, statusCounts, tracksOf } from '../src/lib/shop.ts';
+import { cardsFromMinute, machineRows } from '../src/lib/area-cards.ts';
 import { missingLine, missingReasons, downtimeText, STATUS_TEXT } from '../src/lib/missing.ts';
 
 type Shop = ReturnType<typeof areasOf> extends never ? never : any;
@@ -251,4 +252,75 @@ test('экран цеха не берёт показатели Системы', 
   for (const foreign of ['metrics', 'summary', 'reliability', 'coverage']) {
     assert.equal(foreign in shop, false, `в срезе цеха не должно быть ${foreign}`);
   }
+});
+
+test('карточки участков из кадра минуты: те же цифры, что на схеме', () => {
+  const areas = [
+    { id: 'area-cnc-turn', name: 'Токарная ЧПУ' },
+    { id: 'area-heat', name: 'Термообработка' },
+  ];
+  const park = [
+    { id: 'area-cnc-turn-1', typeName: 'Токарный ЧПУ А', machineClass: 'discrete', areaId: 'area-cnc-turn' },
+    { id: 'area-cnc-turn-2', typeName: 'Токарный ЧПУ Б', machineClass: 'discrete', areaId: 'area-cnc-turn' },
+    { id: 'area-heat-1', typeName: 'Печь', machineClass: 'charge', areaId: 'area-heat' },
+  ];
+  const frame = {
+    minute: 500,
+    batches: [],
+    parts: [
+      { partId: 'д1', batchId: 'b1', operationId: 'op-1', areaId: 'area-cnc-turn', resourceId: 'area-cnc-turn-1', place: 'machine' },
+      { partId: 'д2', batchId: 'b1', operationId: 'op-2', areaId: 'area-cnc-turn', resourceId: 'area-cnc-turn-2', place: 'machine' },
+      { partId: 'д3', batchId: 'b1', operationId: 'op-3', areaId: 'area-heat', resourceId: null, place: 'queue' },
+    ],
+    machines: [
+      { id: 'area-cnc-turn-1', partIds: ['д1'], free: false },
+      { id: 'area-cnc-turn-2', partIds: ['д2'], free: false },
+      { id: 'area-heat-1', partIds: [], free: true },
+    ],
+  } as unknown as Parameters<typeof cardsFromMinute>[0];
+
+  const cards = cardsFromMinute(frame, areas, park);
+
+  // очередь участка — из кадра, а не из снимка смены
+  assert.equal(cards.areas[0]?.waiting.length, 0);
+  assert.equal(cards.areas[1]?.waiting.length, 1);
+  // работа на участке — по деталям кадра
+  assert.equal(cards.areas[0]?.running.length, 2);
+  assert.equal(cards.areas[0]?.resources.length, 2, 'два токарных станка из кадра');
+  // имя типа подтянуто из паспорта
+  assert.equal(cards.areas[0]?.resources[0]?.typeName, 'Токарный ЧПУ А');
+  assert.equal(cards.areas[1]?.resources[0]?.typeName, 'Печь');
+  // пустая печь не занята
+  assert.equal(cards.areas[1]?.idle, false, 'на печи ждут — участок не простаивает');
+
+  // строки станков совпадают с кадром
+  const rows = machineRows(frame, cards.areas[0]!);
+  assert.equal(rows.length, 2);
+  assert.deepEqual(rows[0]?.partIds, ['д1']);
+  assert.deepEqual(rows[1]?.partIds, ['д2']);
+});
+
+test('кадр минуты меняет карточки: на разных минутах разная очередь', () => {
+  const areas = [
+    { id: 'area-cnc-turn', name: 'Токарная' },
+    { id: 'area-heat', name: 'Термообработка' },
+  ];
+  const park = [{ id: 'area-heat-1', typeName: 'Печь', machineClass: 'charge', areaId: 'area-heat' }];
+  const make = (queued: number) => ({
+    minute: 0,
+    batches: [],
+    parts: Array.from({ length: queued }, (_, i) => ({
+      partId: `д${i}`, batchId: 'b', operationId: `op${i}`,
+      areaId: 'area-heat', resourceId: null, place: 'queue',
+    })),
+    machines: [],
+  }) as unknown as Parameters<typeof cardsFromMinute>[0];
+
+  const at200 = cardsFromMinute(make(2), areas, park);
+  const at500 = cardsFromMinute(make(5), areas, park);
+
+  // Если карточки брать из снимка смены, эти два числа совпали бы.
+  assert.equal(at200.areas[1]?.waiting.length, 2);
+  assert.equal(at500.areas[1]?.waiting.length, 5);
+  assert.notEqual(at200.areas[1]?.waiting.length, at500.areas[1]?.waiting.length);
 });

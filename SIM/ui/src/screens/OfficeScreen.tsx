@@ -8,6 +8,7 @@ import type { OfficeResponse } from '../../../api-client/types.ts';
 import { client } from '../lib/api.ts';
 import { loadOffice } from '../lib/office.ts';
 import { viewMode } from '../lib/mode.ts';
+import { ScreenTabs } from './ScreenTabs.tsx';
 import { shortfall, spendRows, stampsOf, stampFor } from '../lib/office-view.ts';
 import type { ScreenParams } from '../lib/params.ts';
 import { screenSearch } from '../lib/params.ts';
@@ -72,6 +73,7 @@ export function OfficeScreen(props: ShellProps): JSX.Element {
     <div className="sheet" data-screen="office" data-mode={viewMode('office')} data-ready={ready ? 'true' : 'false'}>
       <header className="sheet-head">
         <div>
+          <ScreenTabs screen="office" onScreen={props.onScreen} />
           <h1>Кабинет</h1>
           <p className="sub">смена {play.viewShift} из {play.shiftCount - 1}</p>
           <p className="sub">уровень {params.level} · помеха {params.overlay} · seed {params.seed}</p>

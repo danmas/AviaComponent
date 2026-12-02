@@ -16,6 +16,7 @@ import { viewMode } from '../lib/mode.ts';
 import { pictureFromMinute } from '../lib/route-picture.ts';
 import { densityOf, frameAt } from '../lib/scrub.ts';
 import { useTravel } from '../lib/use-scrub.ts';
+import { cardsFromMinute, machineRows } from '../lib/area-cards.ts';
 import { areasOf, arrivalText, machinesOf, movementBetween, progressText, statusCounts, tracksOf } from '../lib/shop.ts';
 import { downtimeText, missingLine, STATUS_TEXT } from '../lib/missing.ts';
 import type { ScreenParams } from '../lib/params.ts';
@@ -215,7 +216,7 @@ export function ShopScreen(props: {
     }));
   }
 
-  const areas = useMemo(() => (state.shop === null ? [] : areasOf(state.shop)), [state.shop]);
+  const shopAreas = useMemo(() => (state.shop === null ? [] : areasOf(state.shop)), [state.shop]);
   const tracks = useMemo(() => (state.shop === null ? [] : tracksOf(state.shop)), [state.shop]);
   const counts = useMemo(() => (state.shop === null ? null : statusCounts(state.shop)), [state.shop]);
   const changes = useMemo(
@@ -232,6 +233,22 @@ export function ShopScreen(props: {
     () => ROUTE_STEPS.map((step) => ({ id: step.areaId, name: step.areaName })),
     [],
   );
+  // Под ползунком карточки идут из кадра минуты, а не из снимка смены:
+  // иначе ползунок двигает схему, но не карточки.
+  const minuteCards = useMemo(() => {
+    if (minuteFrame === null || state.shop === null) {
+      return null;
+    }
+    // Имена станков берём из снимка смены: паспорт парка на клиент не приходит.
+    const park = state.shop.resources.map((resource) => ({
+      id: resource.id,
+      typeName: resource.typeName,
+      machineClass: resource.machineClass,
+      areaId: resource.areaId,
+    }));
+    return cardsFromMinute(minuteFrame, routeAreas, park);
+  }, [minuteFrame, routeAreas, state.shop]);
+  const areas = minuteCards?.areas ?? shopAreas;
 
   const ready = state.shop !== null && counts !== null && !state.loading && trace !== null && minute !== null && minuteFrame !== null;
 

@@ -12,11 +12,17 @@ export interface PlayState {
   readonly screen: ScreenId;
 }
 
+/**
+ * Закладки навигации. Кабинет и рабочие места здесь не случайно: без них
+ * из цеха нельзя было вернуться к решениям, а в кабинет — к цеху.
+ */
 export const SCREEN_TABS = [
+  { id: 'office', label: 'кабинет' },
   { id: 'shop', label: 'цех' },
+  { id: 'game', label: 'движение' },
   { id: 'dashboard', label: 'свод' },
   { id: 'review', label: 'разбор' },
-  { id: 'game', label: 'движение' },
+  { id: 'work', label: 'места' },
 ] as const;
 
 export function tabsOf(screen: ScreenId): readonly { id: ScreenId; label: string; active: boolean }[] {

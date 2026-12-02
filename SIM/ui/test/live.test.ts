@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { openScreen, type PlayState } from '../src/lib/session.ts';
 import { viewMode } from '../src/lib/mode.ts';
 import { shortfall, spendRows, stampsOf } from '../src/lib/office-view.ts';
-import { chargeGroup, markBetween, pictureFromMinute, pictureFromShop, stackThickness } from '../src/lib/route-picture.ts';
+import { chargeGroup, markBefore, markBetween, pictureFromMinute, pictureFromShop, stackThickness } from '../src/lib/route-picture.ts';
 import { ribbonOf, shiftOutcome, viewedMinute } from '../src/lib/shift-card.ts';
 import type { ShopResponse } from '../../api-client/types.ts';
 
@@ -230,10 +230,11 @@ test('кадр минуты ставит метку на связь, а не м�
   // сидящая на станке метки не получает: она видна внутри узла
   assert.equal(picture.marks.some((mark) => mark.partId === 'д1'), false);
   // ждущая получает метку на связи со следующим участком
-  assert.deepEqual(picture.marks, [{ partId: 'д2', fromAreaId: 'area-heat', toAreaId: 'area-fg' }]);
+  // Поток слева направо: ждущая деталь стоит на связи ПЕРЕД участком.
+  assert.deepEqual(picture.marks, [{ partId: 'д2', fromAreaId: 'area-cnc-turn', toAreaId: 'area-heat' }]);
 });
 
-test('кадр минуты: последний участок метки не даёт', () => {
+test('кадр минуты: первый участок метки не даёт', () => {
   const areas = [
     { id: 'area-heat', name: 'Термообработка' },
     { id: 'area-fg', name: 'Окончательный контроль' },
@@ -242,14 +243,22 @@ test('кадр минуты: последний участок метки не �
     minute: 200,
     batches: [],
     parts: [
-      { partId: 'д1', batchId: 'b', operationId: 'op', areaId: 'area-fg', resourceId: null, place: 'queue' },
+      { partId: 'д1', batchId: 'b', operationId: 'op', areaId: 'area-heat', resourceId: null, place: 'queue' },
     ],
     machines: [],
   } as unknown as Parameters<typeof pictureFromMinute>[0];
 
   const picture = pictureFromMinute(frame, areas);
 
+  // Первый участок: деталь ещё не в цехе, связи слева нет.
   assert.equal(picture.marks.length, 0);
-  assert.equal(picture.areas[1]?.queue, 1);
+  assert.equal(picture.areas[0]?.queue, 1);
 });
 
+test('метка перед участком: связь слева, у первого участка нет', () => {
+  const areas = [{ id: 'area-cnc-turn' }, { id: 'area-heat' }, { id: 'area-fg' }];
+  assert.deepEqual(markBefore('area-heat', areas), { from: 'area-cnc-turn', to: 'area-heat' });
+  assert.equal(markBefore('area-cnc-turn', areas), null);
+  // у первого участка связи слева нет: деталь ещё не в цехе
+  assert.deepEqual(markBetween('area-cnc-turn', areas), { from: 'area-cnc-turn', to: 'area-heat' });
+});
