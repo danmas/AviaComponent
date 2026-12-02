@@ -62,8 +62,7 @@ export function RoutePictureView(props: {
         {areas.map((area, index) => {
           const x = 24 + index * COLUMN;
           const next = areas[index + 1];
-          // Метка стоит на связи ПЕРЕД участком: деталь ждёт его, значит прошла предыдущий.
-          const before = marks.filter((mark) => mark.toAreaId === area.id);
+          // Метки ожидания приходят из picture.areaMarks: с цветом и подписью.
           return (
             <g key={area.id} data-area={area.id}>
               {next !== undefined ? (
@@ -89,17 +88,20 @@ export function RoutePictureView(props: {
                     height={stackThickness(1) + 2}
                   />
                 ))}
-                {before.map((mark, markIndex) => (
+                {area.waitingMarks.map((mark, markIndex) => (
                   <circle
                     key={mark.partId}
                     className="route-mark route-mark-waiting"
                     data-from={mark.fromAreaId}
                     data-to={mark.toAreaId}
+                    data-part={mark.partId}
+                    data-part-color={mark.color}
                     cx={x - 34 - (markIndex % 3) * 9}
                     cy={TOP + NODE / 2 - 8 - Math.floor(markIndex / 3) * 9}
                     r={4}
+                    fill={mark.color}
                   >
-                    <title>{mark.partId}</title>
+                    <title>{mark.label}</title>
                   </circle>
                 ))}
               </g>
@@ -120,9 +122,17 @@ export function RoutePictureView(props: {
                         const cy = TOP + NODE + 10 + Math.floor(partIndex / 4) * 8;
                         // Прогресс детали: кольцо вокруг точки закрашивается по мере операции.
                         const progress = machine.partProgress?.[partIndex] ?? 0;
+                        const color = machine.partColors?.[partIndex] ?? '#38bdf8';
+                        const label = machine.partLabels?.[partIndex] ?? partId;
                         const circumference = 2 * Math.PI * 5;
                         return (
-                          <g key={partId} data-part-progress={progress.toFixed(2)}>
+                          <g
+                            key={partId}
+                            data-part-progress={progress.toFixed(2)}
+                            data-part={partId}
+                            data-part-color={color}
+                          >
+                            <title>{`${label} · ${Math.round(progress * 100)}% операции`}</title>
                             <circle
                               className="route-progress-track"
                               cx={cx}
@@ -135,18 +145,18 @@ export function RoutePictureView(props: {
                                 cx={cx}
                                 cy={cy}
                                 r={5}
+                                stroke={color}
                                 strokeDasharray={`${circumference * progress} ${circumference}`}
                                 transform={`rotate(-90 ${cx} ${cy})`}
                               />
                             ) : null}
                             <circle
-                              className="route-charge"
+                              className="route-part"
                               cx={cx}
                               cy={cy}
                               r={3}
-                            >
-                              <title>{`${partId} · ${Math.round(progress * 100)}%`}</title>
-                            </circle>
+                              fill={color}
+                            />
                           </g>
                         );
                       })}

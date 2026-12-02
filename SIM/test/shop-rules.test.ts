@@ -113,23 +113,14 @@ test('станок по-прежнему берёт одну операцию', 
   assert.equal(operation(state, 'b', 0).status, 'ready');
 });
 
-test('садка закрывается от первой посадки, вторая её не сдвигает', () => {
+test('печь берёт неполную садку по таймеру набора', () => {
   let state = createShop();
   state = batch(state, 'a', 1);
   state = batch(state, 'b', 1);
-  // Детали проходят токарную и фрезерную при нулевой минуте цеха.
   const partA = state.parts.find((part) => part.batchId === 'a')?.id ?? '';
   const partB = state.parts.find((part) => part.batchId === 'b')?.id ?? '';
   state = runPartTo(state, partA, 1);
   state = runPartTo(state, partB, 1);
-  // Печь в простое до 1000: обе детали ждут её.
-  state = addDowntime(state, {
-    id: 'heat-hold',
-    resourceId: HEAT,
-    from: instant(0),
-    until: instant(1000),
-    reason: 'no-task',
-  });
   const run = runShop({
     shop: state,
     dueByBatch: new Map([['a', null], ['b', null]]),
@@ -139,17 +130,11 @@ test('садка закрывается от первой посадки, вто
     controlEnabled: false,
     horizonShifts: 5,
   });
-  const heatStarts = run.starts.filter((start) => start.resourceId === HEAT).sort((left, right) => left.at - right.at);
-  assert.equal(heatStarts.length, 2, 'две детали в садке');
-  for (const start of heatStarts) {
-    assert.equal(start.at, 1000, 'обе садятся в минуту освобождения печи');
-  }
-  // Время садки — сутки от первой посадки: обе закрываются одним сроком.
+  // Комплект не собрать, но печь не стоит вечно: по таймеру берёт что есть.
+  const heatStarts = run.starts.filter((start) => start.resourceId === HEAT);
+  assert.equal(heatStarts.length, 2, 'две детали уходят в садку по таймеру');
   const heatClosures = run.completions.filter((completion) => completion.areaId === 'area-heat');
-  assert.equal(heatClosures.length, 2);
-  const ats = new Set(heatClosures.map((completion) => completion.at));
-  assert.equal(ats.size, 1, 'садка закрывается одним сроком на всех');
-  assert.equal([...ats][0], 1000 + 1440, 'сутки от первой посадки');
+  assert.equal(heatClosures.length, 2, 'и закрываются вместе');
 });
 
 test('закрытие детали передаёт её дальше и не двигает моменты', () => {

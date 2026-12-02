@@ -15,11 +15,12 @@ const EXAMPLE = path.join(repo, 'docs', 'TRACE-EXAMPLE.json');
 const RUN_FIXTURE = path.join(root, 'test', 'fixtures', 'run-clean-none-20261126.json');
 
 /** Объём JSON следа без apiVersion. Замер clean/incoming, seed 42, 12 смен, без решений. */
-// Пересобрано один раз вместе со станками. Число событий то же: 793.
-// Вырос объём: у запуска и закрытия появился resourceId, у кадра — станки,
-// минуты и показатели смен сдвинулись. Причина — sim-machines/ETALONS.md.
+// Пересобрано один раз вместе с правилом «садка как единица».
+// Событий 825: 793 прежних плюс 32 от решения о приёме order-5. Объём уменьшился: детали реже меняют
+// участок, потому что печь берёт только полную садку и держит всех разом.
+// Причина — sim-charge-full/ETALONS.md.
 // Считается без apiVersion: поле добавляет уровень API, а не сборка следа.
-const TRACE_BYTES = 161910;
+const TRACE_BYTES = 161994;
 
 interface TraceEvent {
   readonly at: number;

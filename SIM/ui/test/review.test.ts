@@ -424,7 +424,7 @@ test('в разборе нет баллов, рейтинга, проценто�
   assert.equal(review.includes('4320'), false);
 });
 
-test('order-5: срок 4320, факт 6420, расхождение 2100 читаются из среза', async () => {
+test('order-5: срок 4320, факт 6750, расхождение 2430 читаются из среза', async () => {
   const { id, app } = await posted({}, 4);
   try {
     const accepted = await app.inject({
@@ -433,12 +433,14 @@ test('order-5: срок 4320, факт 6420, расхождение 2100 чит�
       payload: { type: 'accept-order', orderId: 'order-5' },
     });
     assert.equal(accepted.statusCode, 200, accepted.body);
-    for (let step = 0; step < 4; step += 1) {
+    // До смены 9: раньше batch-7 до склада не доходит — таймер набора садки
+    // держит печь, и детали приходят позже прежнего.
+    for (let step = 0; step < 5; step += 1) {
       const advanced = await app.inject({ method: 'POST', url: pathV1(`/sessions/${id}/advance`) });
       assert.equal(advanced.statusCode, 200, advanced.body);
     }
-    const roles = await app.inject({ method: 'GET', url: pathV1(`/sessions/${id}/roles?shift=8`) });
-    const shop = await app.inject({ method: 'GET', url: pathV1(`/sessions/${id}/shop?shift=8`) });
+    const roles = await app.inject({ method: 'GET', url: pathV1(`/sessions/${id}/roles?shift=9`) });
+    const shop = await app.inject({ method: 'GET', url: pathV1(`/sessions/${id}/shop?shift=9`) });
     assert.equal(roles.statusCode, 200, roles.body);
     assert.equal(shop.statusCode, 200, shop.body);
     const shopBody = shop.json() as ShopResponse;
@@ -454,18 +456,18 @@ test('order-5: срок 4320, факт 6420, расхождение 2100 чит�
       assert.equal(typeof at, 'number');
     }
     const closedAt = Math.max(...(readyAt as number[]));
-    // Замер: первая деталь на складе 4620, вторая 4707. Было 4631 и 4718:
-    // второй токарный сдвинул обе на 11 минут. Заказ закрыт по последней.
-    // Причина — openspec/changes/sim-machines/ETALONS.md.
-    assert.deepEqual(readyAt.slice().sort((a, b) => (a as number) - (b as number)), [4620, 4707]);
+    // Замер: первая деталь на складе 6663, вторая 6750. Было 4620 и 4707:
+    // таймер набора садки задержал печь, и весь маршрут сдвинулся.
+    // Причина — openspec/changes/sim-charge-full/ETALONS.md.
+    assert.deepEqual(readyAt.slice().sort((a, b) => (a as number) - (b as number)), [6663, 6750]);
     const line = dueLines(recordsOf(roles.json() as RolesResponse), viewed).find((row) => row.orderId === 'order-5');
     assert.ok(line);
     assert.equal(line.due, 4320);
     assert.equal(line.closedAt, closedAt);
-    assert.equal(line.closedAt, 4707);
+    assert.equal(line.closedAt, 6750);
     assert.equal(line.gap, line.closedAt - line.due);
-    assert.equal(line.gap, 387);
-    assert.match(line.gapLabel, /387/);
+    assert.equal(line.gap, 2430);
+    assert.match(line.gapLabel, /2430/);
     assert.match(line.gapLabel, /опоздал/);
     assert.equal(line.verdict, 'разошлось');
     assertPlain(line.gapLabel);

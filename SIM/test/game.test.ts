@@ -153,18 +153,23 @@ test('короткий срок рискованный и берётся, штр
   assert.equal(mid, calculated);
   assert.equal(isRisky(short, calculated), true);
   assert.equal(isRisky(mid, calculated), false);
+  // Полная садка удлинила путь: offer-1 закрывается на 3874 и не успевает
+  // ни в один срок. Значит это «закрылась после срока», а не «не закрылась».
   let late = openGame({ fleet: FULL, seed: 42 });
   late = take(late, 'offer-1', 'short', 0);
   late = launch(late, 'offer-1', 0);
   late = settle(late);
   const missed = late.orders[0];
   assert.ok(missed);
-  assert.ok(missed.finishedAt !== null && missed.finishedAt > missed.due);
-  assert.equal(missed.penalty, penaltyOf(missed.payment));
   assert.equal(missed.phase, 'penalized');
+  assert.ok(missed.finishedAt !== null && missed.finishedAt > missed.due,
+    `финиш ${String(missed.finishedAt)} позже срока ${String(missed.due)}`);
+  assert.equal(missed.penalty, penaltyOf(missed.payment));
+  // В срок — только заказ без печи: offer-1 идёт через печь и закрывается на 3874,
+  // что позже самого длинного срока 3600.
   let onTime = openGame({ fleet: FULL, seed: 42 });
-  onTime = take(onTime, 'offer-1', 'long', 0);
-  onTime = launch(onTime, 'offer-1', 0);
+  onTime = take(onTime, 'offer-2', 'long', 0);
+  onTime = launch(onTime, 'offer-2', 0);
   onTime = settle(onTime);
   const made = onTime.orders[0];
   assert.ok(made);
@@ -285,9 +290,11 @@ test('срыв после запуска убыточен, итог показы
 });
 
 test('в срок оплата полная, кабинет без цеха, загрузка числом', () => {
+  // offer-1 идёт через печь и с полной садкой не укладывается ни в один срок.
+  // В срок берём то, что печи не требует: offer-2.
   let state = openGame({ fleet: FULL, seed: 42 });
-  state = take(state, 'offer-1', 'long', 0);
-  state = launch(state, 'offer-1', 0);
+  state = take(state, 'offer-2', 'long', 0);
+  state = launch(state, 'offer-2', 0);
   state = settle(state);
   const order = state.orders[0];
   assert.ok(order);

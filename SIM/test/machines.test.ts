@@ -20,6 +20,7 @@ import {
   machineTypeById,
   partTypeById,
   routeStepOf,
+  PLANT_STAND,
 } from '../plant/stand.ts';
 import { addDowntime, createShop, furnaceCharges, type PlantOperation, type PlantState } from '../plant/state.ts';
 import { runStand } from '../run/run.ts';
@@ -240,21 +241,67 @@ test('персонал берёт следующую деталь, если пе
   assert.equal(head?.resourceId, null);
 });
 
-test('печь сажает 8 штук разных партий, девятая ждёт, время от первой посадки', () => {
+test('печь берёт только полную садку: восемь, а девятая ждёт комплекта', () => {
   let state = createShop();
-  state = launchBatch(state, fresh('a', 4));
-  state = launchBatch(state, fresh('b', 5));
+  // Девять деталей одной партии: одна лишняя сверх ёмкости садки.
+  for (const item of [fresh('a', 9)]) {
+    state = launchBatch(state, item);
+  }
   for (const part of state.parts) {
     state = finishThrough(state, part.id, 1);
   }
-  const run = drive(state, 1, 3);
-  const atZero = run.starts.filter((start) => start.resourceId === HEAT && start.at === 0);
-  assert.equal(atZero.length, 8);
-  const batches = new Set(atZero.map((start) => start.operationId.split('-д')[0]));
-  assert.ok(batches.has('a') && batches.has('b'), 'в одной садке детали двух партий');
-  const ninth = run.starts.find((start) => start.operationId === 'b-д5-оп-2');
-  assert.ok(ninth);
-  assert.ok(ninth.at > 0, 'девятая штука не села в первую садку');
+  const run = drive(state, 42, 5);
+  const heatStarts = run.starts.filter((start) => start.resourceId === HEAT).sort((left, right) => left.at - right.at);
+  // Восемь уходят полной садкой в одну минуту, девятая — отдельной по таймеру:
+  // печь не держит её вечно в ожидании комплекта, которого не будет.
+  const byStart = new Map<number, number>();
+  for (const start of heatStarts) byStart.set(start.at, (byStart.get(start.at) ?? 0) + 1);
+  const starts = [...byStart.entries()].sort((left, right) => left[0] - right[0]);
+
+  assert.equal(starts.length, 2, 'две садки: полная и по таймеру');
+  assert.equal(starts[0]![1], PLANT_STAND.furnaceChargePieces, 'первая садка полная — восемь');
+  assert.equal(starts[1]![1], 1, 'вторая — одна деталь по таймеру');
+
+  // Внутри каждой садки режим один: все закрываются одним сроком.
+  const heatClosures = run.completions.filter((completion) => completion.areaId === 'area-heat');
+  assert.equal(heatClosures.length, 9, 'все девять прошли печь');
+
+  // Восемь закрытий относятся к первой садке — по одной минуте на всех.
+  // Вторая садка идёт следом, и её закрытие может лечь на ту же минуту.
+  const byEnd = new Map<number, number>();
+  for (const completion of heatClosures) {
+    byEnd.set(completion.at, (byEnd.get(completion.at) ?? 0) + 1);
+  }
+  const biggest = Math.max(...byEnd.values());
+  assert.equal(biggest, PLANT_STAND.furnaceChargePieces, 'полная садка закрылась вместе — восемь');
+});
+
+test('неполная садка ждёт таймер набора, а не комплекта вечно', () => {
+  let state = createShop();
+  state = launchBatch(state, fresh('a', 3));
+  for (const part of state.parts) {
+    state = finishThrough(state, part.id, 1);
+  }
+  const run = drive(state, 42, 5);
+  const heatStarts = run.starts.filter((start) => start.resourceId === HEAT);
+
+  // Комплект из восьми не набрать: деталей три. Но печь не стоит вечно —
+  // по таймеру набора она берёт что есть.
+  assert.equal(heatStarts.length, 3, 'три детали уходят в садку по таймеру');
+  const ats = new Set(heatStarts.map((start) => start.at));
+  assert.equal(ats.size, 1, 'по таймеру садка стартует одной минутой');
+
+  // Старт не раньше срока набора от первой готовой детали.
+  const readyAt = Math.min(
+    ...state.operations
+      .filter((op) => op.areaId === 'area-heat')
+      .map((op) => op.readyAt ?? 0),
+  );
+  const startAt = heatStarts[0]!.at;
+  assert.ok(
+    startAt - readyAt >= PLANT_STAND.chargeGatherMinutes,
+    `садка ждала таймер: старт ${startAt}, готовность ${readyAt}`,
+  );
 });
 
 test('невлезающая деталь останавливает посадку в этом проходе', () => {
@@ -276,37 +323,6 @@ test('невлезающая деталь останавливает посад�
   assert.equal(seated.includes('b-д8-оп-2'), false, 'стоящая за невлезающей тоже не садится');
 });
 
-test('вторая деталь садки заканчивает вместе с первой', () => {
-  let state = createShop();
-  state = launchBatch(state, fresh('b', 2));
-  state = finishThrough(state, 'b-д1', 1);
-  state = finishThrough(state, 'b-д2', 0);
-  const millMinutes = durationFor(partTypeById('тип-1'), 'b-д2', 'area-mill', 1);
-  const millFree = 1200 - millMinutes;
-  assert.ok(millFree > 0);
-  state = addDowntime(state, {
-    id: 'heat-hold',
-    resourceId: HEAT,
-    from: instant(0),
-    until: instant(1000),
-    reason: 'no-task',
-  });
-  state = addDowntime(state, {
-    id: 'mill-hold',
-    resourceId: MILL,
-    from: instant(0),
-    until: instant(millFree),
-    reason: 'no-task',
-  });
-  const run = drive(state, 1, 4);
-  const first = run.starts.find((start) => start.operationId === 'b-д1-оп-2');
-  const second = run.starts.find((start) => start.operationId === 'b-д2-оп-2');
-  assert.equal(first?.at, 1000);
-  assert.equal(second?.at, 1200);
-  const endOf = (operationId: string) => run.completions.find((item) => item.operationId === operationId && item.final)?.at;
-  assert.equal(endOf('b-д1-оп-2'), 2440);
-  assert.equal(endOf('b-д2-оп-2'), 2440);
-});
 
 test('срез: деталь в очереди без станка, на станке — с id, печь показывает занято', () => {
   let state = createShop();

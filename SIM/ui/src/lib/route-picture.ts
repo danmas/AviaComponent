@@ -2,6 +2,7 @@
  * Схема маршрута из уже пришедшего среза. Модель цеха не пересчитывается.
  */
 import type { ShopResponse } from '../../../api-client/types.ts';
+import { batchColor } from './scrub.ts';
 import type { MinuteFrame } from './scrub.ts';
 
 type Shop = ShopResponse['reality'];
@@ -16,6 +17,10 @@ export interface PictureMachine {
    * прогресса нет. Порядок совпадает с chargePartIds.
    */
   readonly partProgress?: readonly number[];
+  /** Цвет партии для каждой детали. Различает партии, не оценивает. */
+  readonly partColors?: readonly string[];
+  /** Подпись детали для тултипа: тип, партия, шаг маршрута. */
+  readonly partLabels?: readonly string[];
 }
 
 export interface PictureArea {
@@ -25,6 +30,17 @@ export interface PictureArea {
   /** Сколько деталей участок уже обработал к этой минуте. Факт из событий. */
   readonly done: number;
   readonly machines: readonly PictureMachine[];
+  /**
+   * Ждущие детали с цветом и подписью. Пусто у снимков смены: там цвет
+   * партии не считается, и схема рисует метки без него.
+   */
+  readonly waitingMarks: readonly {
+    readonly partId: string;
+    readonly fromAreaId: string;
+    readonly toAreaId: string;
+    readonly color: string;
+    readonly label: string;
+  }[];
 }
 
 export interface PictureMark {
@@ -101,7 +117,7 @@ export function pictureFromShop(shop: Shop): RoutePicture {
           chargePartIds: chargeGroup(chargePartIds),
         };
       });
-    return { id: area.id, name: area.name, queue: waiting.length, done: 0, machines };
+    return { id: area.id, name: area.name, queue: waiting.length, done: 0, machines, waitingMarks: [] };
   });
 
   const marks: PictureMark[] = [];
@@ -155,6 +171,7 @@ export function pictureFromTrace(input: {
         machineClass: machine.machineClass,
         chargePartIds: machine.machineClass === 'charge' ? chargeGroup(machine.partIds) : [],
       })),
+    waitingMarks: [],
   }));
   const marks: PictureMark[] = [];
   for (const part of input.parts) {
@@ -197,8 +214,34 @@ export function pictureFromMinute(
         chargePartIds: machine.partIds,
         partProgress: machine.partIds.map((partId) =>
           frame.parts.find((part) => part.partId === partId)?.progress ?? 0),
+        partColors: machine.partIds.map((partId) => {
+          const part = frame.parts.find((item) => item.partId === partId);
+          return part === undefined ? '#38bdf8' : batchColor(part.batchId, frame.batches.map((b) => b.batchId));
+        }),
+        partLabels: machine.partIds.map((partId) => {
+          const part = frame.parts.find((item) => item.partId === partId);
+          if (part === undefined) {
+            return partId;
+          }
+          const type = part.typeId === '' ? 'тип не указан' : part.typeId;
+          return `${partId} · ${type} · партия ${part.batchId}`;
+        }),
       }));
-    return { id: area.id, name: area.name, queue, done: frame.done[area.id] ?? 0, machines };
+    const allBatches = frame.batches.map((batch) => batch.batchId);
+    const waitingMarks = frame.parts
+      .filter((part) => part.place === 'queue' && part.areaId === area.id)
+      .map((part) => {
+        const link = markBefore(area.id, areas);
+        return {
+          partId: part.partId,
+          fromAreaId: link?.from ?? area.id,
+          toAreaId: area.id,
+          color: batchColor(part.batchId, allBatches),
+          label: `${part.partId} · ${part.typeId === '' ? 'тип не указан' : part.typeId} · партия ${part.batchId}`,
+        };
+      })
+      .filter((mark) => mark.fromAreaId !== mark.toAreaId);
+    return { id: area.id, name: area.name, queue, done: frame.done[area.id] ?? 0, machines, waitingMarks };
   });
 
   // Деталь на связи — та, что уже готова к следующей операции, но ещё не встала

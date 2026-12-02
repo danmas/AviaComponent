@@ -227,7 +227,9 @@ test('игра не запрашивает срез цеха: только сл�
 
 test('детали видны по одной: у каждой свой участок и состояние', async () => {
   const trace = await reference;
-  const parts = partsAt(trace, 2160);
+  // Минута 500: партия ещё разъезжается по участкам. На 2160 брать нельзя —
+  // там все четыре детали в одной садке печи, и участок у них общий.
+  const parts = partsAt(trace, 500);
   assert.equal(parts.length, 22, 'все детали каталога');
   // Внутри одной партии детали стоят на разных участках: партия не монолит.
   const first = parts.filter((part) => part.batchId === 'batch-1');
@@ -310,4 +312,14 @@ test('брак вычитается из годных и не идёт даль�
   // Заказ с браком не выполнен, если годные не все на складе.
   const orderDone = summarizeOrderAt(withScrap, 'order-4', 8640);
   assert.equal(orderDone.onStock, orderDone.good, 'на складе ровно годные');
+});
+
+test('полная садка держит всю партию вместе: на минуте 2160 одна печь', async () => {
+  const trace = await reference;
+  const parts = partsAt(trace, 2160).filter((part) => part.batchId === 'batch-1');
+  assert.equal(parts.length, 4, 'вся партия в цехе');
+  // Садка — единица: все четыре детали стоят на одном участке, а не разъехались.
+  const areas = new Set(parts.map((part) => part.areaId));
+  assert.equal(areas.size, 1, 'садка держит партию вместе');
+  assert.equal([...areas][0], 'area-heat', 'и держит именно печь');
 });

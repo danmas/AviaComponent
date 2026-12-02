@@ -1,6 +1,7 @@
 import { pieces } from '../contract/quantity.ts';
 import type { Rng } from '../contract/rng.ts';
 import { instant, SHIFT_MINUTES, type SimInstant } from '../contract/time.ts';
+import { PLANT_STAND } from './stand.ts';
 import { chargeSeats, completeOperation, launchBatch, receiveToWarehouse, recordDefect, startOperation, type NewBatch } from './batch.ts';
 import { durationFor } from './duration.ts';
 import { partTypeById, areaDecidesFitness, controlScrapFor, type PartType } from './stand.ts';
@@ -492,31 +493,48 @@ export function runShop(input: ShopRunInput): ShopRun {
         }
         continue;
       }
-      let occupied = shop.operations
-        .filter((item) => item.resourceId === resource.id && item.status === 'running')
-        .reduce((sum, item) => sum + chargeSeats(shop, item.id), 0);
-      let chargeEnd: number | null = null;
-      for (const job of jobs) {
-        if (job.resourceId !== resource.id) {
+      // Садка — неделимая единица: закрываем заслонку только когда набралось
+      // полное число мест. Деталь, пришедшая в середине цикла, ждёт следующего
+      // набора целиком — иначе у одной садки получалось бы разное время.
+      // Занятость проверяю по работам ЭТОЙ печи: jobs хранит все работы цеха.
+      const busyHere = jobs.some((job) => job.resourceId === resource.id);
+      if (busyHere) {
+        continue;
+      }
+      const readySeats = candidates.reduce((sum, item) => sum + chargeSeats(shop, item.id), 0);
+      if (readySeats < resource.chargePieces) {
+        // Полного комплекта нет. Ждём, но не дольше таймера набора: иначе
+        // деталь, пришедшая после основной волны, не дождётся комплекта
+        // никогда — остальные печные партии уже прошли печь.
+        if (candidates.length === 0) {
           continue;
         }
-        if (chargeEnd === null || job.finalAt > chargeEnd) {
-          chargeEnd = job.finalAt;
+        // readyAt есть у готовой операции; null означает «ещё не готова».
+        const readyTimes = candidates
+          .map((item) => item.readyAt)
+          .filter((value): value is SimInstant => value !== null);
+        if (readyTimes.length === 0) {
+          continue;
+        }
+        const firstReady = Math.min(...readyTimes);
+        if (now - firstReady < PLANT_STAND.chargeGatherMinutes) {
+          continue;
         }
       }
+      let occupied = 0;
+      let chargeEnd: number | null = null;
       for (const candidate of candidates) {
         const seats = chargeSeats(shop, candidate.id);
         if (occupied + seats > resource.chargePieces) {
           break;
         }
-        // Садка идёт сутки от первой посадки на всех сидящих сразу. Поэтому
-        // время берётся у первой детали, а следующие ждут её срока: норма
-        // на деталь к печи не применяется.
+        // Режим термообработки один на всю садку: время берётся у первой
+        // детали, остальные закрываются с ней одновременно.
         const duration = durationOf(candidate);
         if (duration <= 0) {
           throw new Error(`У операции «${candidate.id}» нет длительности.`);
         }
-        const finish = chargeEnd ?? now + duration;
+        const finish: number = chargeEnd ?? now + duration;
         place(candidate, resource.id, now, finish, null, true, finish);
         if (chargeEnd === null) {
           chargeEnd = finish;

@@ -39,7 +39,9 @@ import { followServer, openScreen, tabsOf } from '../src/lib/session.ts';
 
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src');
 const MEASURED_CONSEQUENCE = 'партии заказа запускаются в цех с этого момента, заказ входит в покрытие';
-const MEASURED_BASIS = '{"openCount":5,"remainderNormHours":0,"ordersWithoutNorm":0}';
+// Замер после таймера набора садки: печь держит детали дольше, остаток 1 н/ч.
+// Было 0. Причина — openspec/changes/sim-charge-full/ETALONS.md.
+const MEASURED_BASIS = '{"openCount":5,"remainderNormHours":1,"ordersWithoutNorm":0}';
 
 function read(relative: string): string {
   return fs.readFileSync(path.join(SRC, relative), 'utf8');
@@ -205,14 +207,15 @@ test('реестр идёт первым блоком и совпадает с �
     assert.deepEqual(views.map((row) => row.coverageLabel), [
       'покрытие 0.8',
       'покрытие 1.00',
-      'покрытие 0.611',
+      'покрытие 0.333',
       'покрытие 1.00',
     ]);
     assert.equal(viewOf(views, 'portfolio').weight, 'plain');
     assert.equal(viewOf(views, 'overload').weight, 'full');
-    // Замер: 22 из 36 = 0.611, порог 0.6 входит в «plain».
-    // Было 21 из 36 = 0.583 и вес «faded». Причина — sim-machines/ETALONS.md.
-    assert.equal(viewOf(views, 'acceptedShift').weight, 'plain');
+    // Замер: 12 из 36 = 0.333, ниже порога 0.6 — вес «faded».
+    // Было 22 из 36 = 0.611 и «plain»: таймер набора садки задержал печь,
+    // и к смене 4 принятых смен меньше. Причина — sim-charge-full/ETALONS.md.
+    assert.equal(viewOf(views, 'acceptedShift').weight, 'faded');
     assert.equal(viewOf(views, 'scheduleRisk').weight, 'full');
     assert.equal(viewOf(views, 'overload').quiet, true);
     assert.equal(viewOf(views, 'scheduleRisk').quiet, true);
@@ -228,18 +231,18 @@ test('смена 4 incoming: значения равны замеру, мощн�
   const loaded = await incomingShift(4);
   try {
     const metrics = loaded.session.summary.metrics;
-    // Замер после перехода на детали: норма на деталь вместо нормы на партию
-    // обнулила остаток. Два токарных подняли закрытия смены 4 с 21 до 22.
-    // Причина — openspec/changes/sim-machines/ETALONS.md.
+    // Замер после введения таймера набора садки: печь держит детали дольше,
+    // поэтому к смене 4 закрытий меньше и остаток нормо-часов равен 1.
+    // Было 0 при 22 закрытиях. Причина — sim-charge-full/ETALONS.md.
     assert.equal(metrics.portfolio.coverage, 0.8);
     assert.equal(metrics.portfolio.value.openCount, 5);
-    assert.equal(metrics.portfolio.value.remainderNormHours, 0);
+    assert.equal(metrics.portfolio.value.remainderNormHours, 1);
     assert.equal(metrics.portfolio.value.ordersWithoutNorm, 0);
     assert.equal(metrics.overload.coverage, 1);
     assert.equal(metrics.overload.value.areas.length, 6);
-    assert.equal(Math.round(metrics.acceptedShift.coverage * 1000) / 1000, 0.611);
-    assert.equal(metrics.acceptedShift.value.normHours, 22);
-    assert.equal(metrics.acceptedShift.value.masterCloses, 22);
+    assert.equal(Math.round(metrics.acceptedShift.coverage * 1000) / 1000, 0.333);
+    assert.equal(metrics.acceptedShift.value.normHours, 12);
+    assert.equal(metrics.acceptedShift.value.masterCloses, 12);
     assert.equal(metrics.acceptedShift.value.workerCloses, 0);
     assert.equal(metrics.scheduleRisk.coverage, 1);
     assert.equal(metrics.scheduleRisk.value.overdue, 4);
@@ -247,12 +250,12 @@ test('смена 4 incoming: значения равны замеру, мощн�
     assert.equal(metrics.scheduleRisk.value.unevaluated, 0);
 
     const views = metricViews(loaded.session.summary, loaded.previous?.summary ?? null, loaded.roles);
-    assert.equal(viewOf(views, 'portfolio').valueText, 'открыто 5, остаток 0 н/ч, без нормы 0');
+    assert.equal(viewOf(views, 'portfolio').valueText, 'открыто 5, остаток 1 н/ч, без нормы 0');
     assert.equal(
       viewOf(views, 'overload').valueText,
       `участков ${metrics.overload.value.areas.length}, в перегрузке ${metrics.overload.value.overloadedCount}`,
     );
-    assert.equal(viewOf(views, 'acceptedShift').valueText, '22 н/ч, мастер 22, рабочий 0');
+    assert.equal(viewOf(views, 'acceptedShift').valueText, '12 н/ч, мастер 12, рабочий 0');
     assert.equal(viewOf(views, 'acceptedShift').valueText.includes('из 36'), false);
     assert.equal(viewOf(views, 'scheduleRisk').valueText, 'просрочено 4, в срок 1, без оценки 0');
     assert.deepEqual(viewOf(views, 'portfolio').reads, metrics.portfolio.reads);
@@ -367,7 +370,7 @@ test('три типа решений, цена копируется, пусто�
   assert.equal(echoed.basisValue, MEASURED_BASIS);
   assert.equal(echoed.coverage, 0.8);
   assert.equal(echoed.consequence, MEASURED_CONSEQUENCE);
-  assert.equal(echoed.valueText, 'открыто 5, остаток 0 н/ч, без нормы 0');
+  assert.equal(echoed.valueText, 'открыто 5, остаток 1 н/ч, без нормы 0');
 
   const missing = decisionPrice({ basisMetric: 'portfolio', basisValue: MEASURED_BASIS, coverage: 0.8 });
   assert.equal(missing.consequence, 'последствие: см. журнал');

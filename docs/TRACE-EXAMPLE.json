@@ -1,5 +1,4 @@
 {
-  "apiVersion": "v1",
   "meta": {
     "seed": 42,
     "level": "clean",
@@ -17,9 +16,67 @@
     },
     {
       "at": 0,
+      "type": "order-registered",
+      "orderId": "order-2",
+      "contractDue": 7920
+    },
+    {
+      "at": 0,
+      "type": "order-registered",
+      "orderId": "order-3",
+      "contractDue": 5760
+    },
+    {
+      "at": 0,
+      "type": "order-registered",
+      "orderId": "order-4",
+      "contractDue": 7200
+    },
+    {
+      "at": 0,
       "type": "batch-appeared",
       "batchId": "batch-1",
       "orderId": "order-1",
+      "appearedAt": 0,
+      "qty": 4
+    },
+    {
+      "at": 0,
+      "type": "batch-appeared",
+      "batchId": "batch-2",
+      "orderId": "order-1",
+      "appearedAt": 0,
+      "qty": 4
+    },
+    {
+      "at": 0,
+      "type": "batch-appeared",
+      "batchId": "batch-3",
+      "orderId": "order-2",
+      "appearedAt": 0,
+      "qty": 3
+    },
+    {
+      "at": 0,
+      "type": "batch-appeared",
+      "batchId": "batch-4",
+      "orderId": "order-3",
+      "appearedAt": 0,
+      "qty": 5
+    },
+    {
+      "at": 0,
+      "type": "batch-appeared",
+      "batchId": "batch-5",
+      "orderId": "order-4",
+      "appearedAt": 0,
+      "qty": 2
+    },
+    {
+      "at": 0,
+      "type": "batch-appeared",
+      "batchId": "batch-6",
+      "orderId": "order-4",
       "appearedAt": 0,
       "qty": 4
     },
@@ -41,6 +98,184 @@
     },
     {
       "at": 0,
+      "type": "operation-ready",
+      "operationId": "batch-1-д3-оп-0",
+      "batchId": "batch-1",
+      "areaId": "area-cnc-turn",
+      "readyAt": 0
+    },
+    {
+      "at": 0,
+      "type": "operation-ready",
+      "operationId": "batch-1-д4-оп-0",
+      "batchId": "batch-1",
+      "areaId": "area-cnc-turn",
+      "readyAt": 0
+    },
+    {
+      "at": 0,
+      "type": "operation-ready",
+      "operationId": "batch-2-д1-оп-0",
+      "batchId": "batch-2",
+      "areaId": "area-cnc-turn",
+      "readyAt": 0
+    },
+    {
+      "at": 0,
+      "type": "operation-ready",
+      "operationId": "batch-2-д2-оп-0",
+      "batchId": "batch-2",
+      "areaId": "area-cnc-turn",
+      "readyAt": 0
+    },
+    {
+      "at": 0,
+      "type": "operation-ready",
+      "operationId": "batch-2-д3-оп-0",
+      "batchId": "batch-2",
+      "areaId": "area-cnc-turn",
+      "readyAt": 0
+    },
+    {
+      "at": 0,
+      "type": "operation-ready",
+      "operationId": "batch-2-д4-оп-0",
+      "batchId": "batch-2",
+      "areaId": "area-cnc-turn",
+      "readyAt": 0
+    },
+    {
+      "at": 0,
+      "type": "operation-ready",
+      "operationId": "batch-3-д1-оп-0",
+      "batchId": "batch-3",
+      "areaId": "area-cnc-turn",
+      "readyAt": 0
+    },
+    {
+      "at": 0,
+      "type": "operation-ready",
+      "operationId": "batch-3-д2-оп-0",
+      "batchId": "batch-3",
+      "areaId": "area-cnc-turn",
+      "readyAt": 0
+    },
+    {
+      "at": 0,
+      "type": "operation-ready",
+      "operationId": "batch-3-д3-оп-0",
+      "batchId": "batch-3",
+      "areaId": "area-cnc-turn",
+      "readyAt": 0
+    },
+    {
+      "at": 0,
+      "type": "operation-ready",
+      "operationId": "batch-4-д1-оп-0",
+      "batchId": "batch-4",
+      "areaId": "area-cnc-turn",
+      "readyAt": 0
+    },
+    {
+      "at": 0,
+      "type": "operation-started",
+      "operationId": "batch-4-д1-оп-0",
+      "batchId": "batch-4",
+      "areaId": "area-cnc-turn",
+      "resourceId": "area-cnc-turn-1",
+      "startedAt": 0
+    },
+    {
+      "at": 0,
+      "type": "operation-ready",
+      "operationId": "batch-4-д2-оп-0",
+      "batchId": "batch-4",
+      "areaId": "area-cnc-turn",
+      "readyAt": 0
+    },
+    {
+      "at": 0,
+      "type": "operation-started",
+      "operationId": "batch-4-д2-оп-0",
+      "batchId": "batch-4",
+      "areaId": "area-cnc-turn",
+      "resourceId": "area-cnc-turn-2",
+      "startedAt": 0
+    },
+    {
+      "at": 0,
+      "type": "operation-ready",
+      "operationId": "batch-4-д3-оп-0",
+      "batchId": "batch-4",
+      "areaId": "area-cnc-turn",
+      "readyAt": 0
+    },
+    {
+      "at": 0,
+      "type": "operation-ready",
+      "operationId": "batch-4-д4-оп-0",
+      "batchId": "batch-4",
+      "areaId": "area-cnc-turn",
+      "readyAt": 0
+    },
+    {
+      "at": 0,
+      "type": "operation-ready",
+      "operationId": "batch-4-д5-оп-0",
+      "batchId": "batch-4",
+      "areaId": "area-cnc-turn",
+      "readyAt": 0
+    },
+    {
+      "at": 0,
+      "type": "operation-ready",
+      "operationId": "batch-5-д1-оп-0",
+      "batchId": "batch-5",
+      "areaId": "area-cnc-turn",
+      "readyAt": 0
+    },
+    {
+      "at": 0,
+      "type": "operation-ready",
+      "operationId": "batch-5-д2-оп-0",
+      "batchId": "batch-5",
+      "areaId": "area-cnc-turn",
+      "readyAt": 0
+    },
+    {
+      "at": 0,
+      "type": "operation-ready",
+      "operationId": "batch-6-д1-оп-0",
+      "batchId": "batch-6",
+      "areaId": "area-cnc-turn",
+      "readyAt": 0
+    },
+    {
+      "at": 0,
+      "type": "operation-ready",
+      "operationId": "batch-6-д2-оп-0",
+      "batchId": "batch-6",
+      "areaId": "area-cnc-turn",
+      "readyAt": 0
+    },
+    {
+      "at": 0,
+      "type": "operation-ready",
+      "operationId": "batch-6-д3-оп-0",
+      "batchId": "batch-6",
+      "areaId": "area-cnc-turn",
+      "readyAt": 0
+    },
+    {
+      "at": 0,
+      "type": "operation-ready",
+      "operationId": "batch-6-д4-оп-0",
+      "batchId": "batch-6",
+      "areaId": "area-cnc-turn",
+      "readyAt": 0
+    },
+    {
+      "at": 0,
       "type": "part-appeared",
       "partId": "batch-1-д1",
       "batchId": "batch-1",
@@ -71,6 +306,614 @@
       "type": "part-ready",
       "partId": "batch-1-д2",
       "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-appeared",
+      "partId": "batch-1-д3",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-ready",
+      "partId": "batch-1-д3",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-appeared",
+      "partId": "batch-1-д4",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-ready",
+      "partId": "batch-1-д4",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-appeared",
+      "partId": "batch-2-д1",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-ready",
+      "partId": "batch-2-д1",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-appeared",
+      "partId": "batch-2-д2",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-ready",
+      "partId": "batch-2-д2",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-appeared",
+      "partId": "batch-2-д3",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-ready",
+      "partId": "batch-2-д3",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-appeared",
+      "partId": "batch-2-д4",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-ready",
+      "partId": "batch-2-д4",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-appeared",
+      "partId": "batch-3-д1",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-ready",
+      "partId": "batch-3-д1",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-appeared",
+      "partId": "batch-3-д2",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-ready",
+      "partId": "batch-3-д2",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-appeared",
+      "partId": "batch-3-д3",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-ready",
+      "partId": "batch-3-д3",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-appeared",
+      "partId": "batch-4-д1",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-ready",
+      "partId": "batch-4-д1",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-started",
+      "partId": "batch-4-д1",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-appeared",
+      "partId": "batch-4-д2",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-ready",
+      "partId": "batch-4-д2",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-started",
+      "partId": "batch-4-д2",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-appeared",
+      "partId": "batch-4-д3",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-ready",
+      "partId": "batch-4-д3",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-appeared",
+      "partId": "batch-4-д4",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-ready",
+      "partId": "batch-4-д4",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-appeared",
+      "partId": "batch-4-д5",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-ready",
+      "partId": "batch-4-д5",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-appeared",
+      "partId": "batch-5-д1",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-ready",
+      "partId": "batch-5-д1",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-appeared",
+      "partId": "batch-5-д2",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-ready",
+      "partId": "batch-5-д2",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-appeared",
+      "partId": "batch-6-д1",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-ready",
+      "partId": "batch-6-д1",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-appeared",
+      "partId": "batch-6-д2",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-ready",
+      "partId": "batch-6-д2",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-appeared",
+      "partId": "batch-6-д3",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-ready",
+      "partId": "batch-6-д3",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-appeared",
+      "partId": "batch-6-д4",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 0,
+      "type": "part-ready",
+      "partId": "batch-6-д4",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 57,
+      "type": "operation-completed",
+      "operationId": "batch-4-д2-оп-0",
+      "batchId": "batch-4",
+      "resourceId": "area-cnc-turn-2",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 57,
+      "type": "operation-ready",
+      "operationId": "batch-4-д2-оп-1",
+      "batchId": "batch-4",
+      "areaId": "area-mill",
+      "readyAt": 57
+    },
+    {
+      "at": 57,
+      "type": "operation-started",
+      "operationId": "batch-4-д2-оп-1",
+      "batchId": "batch-4",
+      "areaId": "area-mill",
+      "resourceId": "area-mill-1",
+      "startedAt": 57
+    },
+    {
+      "at": 57,
+      "type": "operation-started",
+      "operationId": "batch-4-д3-оп-0",
+      "batchId": "batch-4",
+      "areaId": "area-cnc-turn",
+      "resourceId": "area-cnc-turn-2",
+      "startedAt": 57
+    },
+    {
+      "at": 57,
+      "type": "part-ready",
+      "partId": "batch-4-д2",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 57,
+      "type": "part-started",
+      "partId": "batch-4-д2",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 57,
+      "type": "part-closed",
+      "partId": "batch-4-д2",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 57,
+      "type": "part-started",
+      "partId": "batch-4-д3",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 65,
+      "type": "operation-completed",
+      "operationId": "batch-4-д1-оп-0",
+      "batchId": "batch-4",
+      "resourceId": "area-cnc-turn-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 65,
+      "type": "operation-ready",
+      "operationId": "batch-4-д1-оп-1",
+      "batchId": "batch-4",
+      "areaId": "area-mill",
+      "readyAt": 65
+    },
+    {
+      "at": 65,
+      "type": "operation-started",
+      "operationId": "batch-4-д4-оп-0",
+      "batchId": "batch-4",
+      "areaId": "area-cnc-turn",
+      "resourceId": "area-cnc-turn-1",
+      "startedAt": 65
+    },
+    {
+      "at": 65,
+      "type": "part-ready",
+      "partId": "batch-4-д1",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 65,
+      "type": "part-closed",
+      "partId": "batch-4-д1",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 65,
+      "type": "part-started",
+      "partId": "batch-4-д4",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 112,
+      "type": "operation-started",
+      "operationId": "batch-4-д1-оп-1",
+      "batchId": "batch-4",
+      "areaId": "area-mill",
+      "resourceId": "area-mill-1",
+      "startedAt": 112
+    },
+    {
+      "at": 112,
+      "type": "operation-completed",
+      "operationId": "batch-4-д2-оп-1",
+      "batchId": "batch-4",
+      "resourceId": "area-mill-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 112,
+      "type": "operation-ready",
+      "operationId": "batch-4-д2-оп-2",
+      "batchId": "batch-4",
+      "areaId": "area-heat",
+      "readyAt": 112
+    },
+    {
+      "at": 112,
+      "type": "part-started",
+      "partId": "batch-4-д1",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 112,
+      "type": "part-ready",
+      "partId": "batch-4-д2",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-heat",
+      "sequence": 2
+    },
+    {
+      "at": 112,
+      "type": "part-closed",
+      "partId": "batch-4-д2",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 119,
+      "type": "operation-completed",
+      "operationId": "batch-4-д3-оп-0",
+      "batchId": "batch-4",
+      "resourceId": "area-cnc-turn-2",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 119,
+      "type": "operation-ready",
+      "operationId": "batch-4-д3-оп-1",
+      "batchId": "batch-4",
+      "areaId": "area-mill",
+      "readyAt": 119
+    },
+    {
+      "at": 119,
+      "type": "operation-started",
+      "operationId": "batch-4-д5-оп-0",
+      "batchId": "batch-4",
+      "areaId": "area-cnc-turn",
+      "resourceId": "area-cnc-turn-2",
+      "startedAt": 119
+    },
+    {
+      "at": 119,
+      "type": "part-ready",
+      "partId": "batch-4-д3",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 119,
+      "type": "part-closed",
+      "partId": "batch-4-д3",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 119,
+      "type": "part-started",
+      "partId": "batch-4-д5",
+      "batchId": "batch-4",
       "typeId": "тип-1",
       "areaId": "area-cnc-turn",
       "sequence": 0
@@ -86,12 +929,100 @@
     },
     {
       "at": 128,
+      "type": "operation-completed",
+      "operationId": "batch-4-д4-оп-0",
+      "batchId": "batch-4",
+      "resourceId": "area-cnc-turn-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 128,
+      "type": "operation-ready",
+      "operationId": "batch-4-д4-оп-1",
+      "batchId": "batch-4",
+      "areaId": "area-mill",
+      "readyAt": 128
+    },
+    {
+      "at": 128,
       "type": "part-started",
       "partId": "batch-1-д1",
       "batchId": "batch-1",
       "typeId": "тип-1",
       "areaId": "area-cnc-turn",
       "sequence": 0
+    },
+    {
+      "at": 128,
+      "type": "part-ready",
+      "partId": "batch-4-д4",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 128,
+      "type": "part-closed",
+      "partId": "batch-4-д4",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 175,
+      "type": "operation-completed",
+      "operationId": "batch-4-д1-оп-1",
+      "batchId": "batch-4",
+      "resourceId": "area-mill-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 175,
+      "type": "operation-ready",
+      "operationId": "batch-4-д1-оп-2",
+      "batchId": "batch-4",
+      "areaId": "area-heat",
+      "readyAt": 175
+    },
+    {
+      "at": 175,
+      "type": "operation-started",
+      "operationId": "batch-4-д3-оп-1",
+      "batchId": "batch-4",
+      "areaId": "area-mill",
+      "resourceId": "area-mill-1",
+      "startedAt": 175
+    },
+    {
+      "at": 175,
+      "type": "part-ready",
+      "partId": "batch-4-д1",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-heat",
+      "sequence": 2
+    },
+    {
+      "at": 175,
+      "type": "part-closed",
+      "partId": "batch-4-д1",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 175,
+      "type": "part-started",
+      "partId": "batch-4-д3",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-mill",
+      "sequence": 1
     },
     {
       "at": 178,
@@ -104,9 +1035,44 @@
     },
     {
       "at": 178,
+      "type": "operation-completed",
+      "operationId": "batch-4-д5-оп-0",
+      "batchId": "batch-4",
+      "resourceId": "area-cnc-turn-2",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 178,
+      "type": "operation-ready",
+      "operationId": "batch-4-д5-оп-1",
+      "batchId": "batch-4",
+      "areaId": "area-mill",
+      "readyAt": 178
+    },
+    {
+      "at": 178,
       "type": "part-started",
       "partId": "batch-1-д2",
       "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 178,
+      "type": "part-ready",
+      "partId": "batch-4-д5",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 178,
+      "type": "part-closed",
+      "partId": "batch-4-д5",
+      "batchId": "batch-4",
       "typeId": "тип-1",
       "areaId": "area-cnc-turn",
       "sequence": 0
@@ -130,6 +1096,15 @@
     },
     {
       "at": 182,
+      "type": "operation-started",
+      "operationId": "batch-1-д3-оп-0",
+      "batchId": "batch-1",
+      "areaId": "area-cnc-turn",
+      "resourceId": "area-cnc-turn-1",
+      "startedAt": 182
+    },
+    {
+      "at": 182,
       "type": "part-ready",
       "partId": "batch-1-д1",
       "batchId": "batch-1",
@@ -147,6 +1122,15 @@
       "sequence": 0
     },
     {
+      "at": 182,
+      "type": "part-started",
+      "partId": "batch-1-д3",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
       "at": 236,
       "type": "operation-completed",
       "operationId": "batch-1-д2-оп-0",
@@ -154,6 +1138,23 @@
       "resourceId": "area-cnc-turn-2",
       "done": 1,
       "good": 1
+    },
+    {
+      "at": 236,
+      "type": "operation-ready",
+      "operationId": "batch-1-д2-оп-1",
+      "batchId": "batch-1",
+      "areaId": "area-mill",
+      "readyAt": 236
+    },
+    {
+      "at": 236,
+      "type": "operation-started",
+      "operationId": "batch-1-д4-оп-0",
+      "batchId": "batch-1",
+      "areaId": "area-cnc-turn",
+      "resourceId": "area-cnc-turn-2",
+      "startedAt": 236
     },
     {
       "at": 236,
@@ -174,6 +1175,333 @@
       "sequence": 0
     },
     {
+      "at": 236,
+      "type": "part-started",
+      "partId": "batch-1-д4",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 239,
+      "type": "operation-completed",
+      "operationId": "batch-4-д3-оп-1",
+      "batchId": "batch-4",
+      "resourceId": "area-mill-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 239,
+      "type": "operation-ready",
+      "operationId": "batch-4-д3-оп-2",
+      "batchId": "batch-4",
+      "areaId": "area-heat",
+      "readyAt": 239
+    },
+    {
+      "at": 239,
+      "type": "operation-started",
+      "operationId": "batch-4-д4-оп-1",
+      "batchId": "batch-4",
+      "areaId": "area-mill",
+      "resourceId": "area-mill-1",
+      "startedAt": 239
+    },
+    {
+      "at": 239,
+      "type": "part-ready",
+      "partId": "batch-4-д3",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-heat",
+      "sequence": 2
+    },
+    {
+      "at": 239,
+      "type": "part-closed",
+      "partId": "batch-4-д3",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 239,
+      "type": "part-started",
+      "partId": "batch-4-д4",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 247,
+      "type": "operation-completed",
+      "operationId": "batch-1-д3-оп-0",
+      "batchId": "batch-1",
+      "resourceId": "area-cnc-turn-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 247,
+      "type": "operation-ready",
+      "operationId": "batch-1-д3-оп-1",
+      "batchId": "batch-1",
+      "areaId": "area-mill",
+      "readyAt": 247
+    },
+    {
+      "at": 247,
+      "type": "operation-started",
+      "operationId": "batch-2-д1-оп-0",
+      "batchId": "batch-2",
+      "areaId": "area-cnc-turn",
+      "resourceId": "area-cnc-turn-1",
+      "startedAt": 247
+    },
+    {
+      "at": 247,
+      "type": "part-ready",
+      "partId": "batch-1-д3",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 247,
+      "type": "part-closed",
+      "partId": "batch-1-д3",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 247,
+      "type": "part-started",
+      "partId": "batch-2-д1",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 292,
+      "type": "operation-completed",
+      "operationId": "batch-1-д4-оп-0",
+      "batchId": "batch-1",
+      "resourceId": "area-cnc-turn-2",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 292,
+      "type": "operation-ready",
+      "operationId": "batch-1-д4-оп-1",
+      "batchId": "batch-1",
+      "areaId": "area-mill",
+      "readyAt": 292
+    },
+    {
+      "at": 292,
+      "type": "operation-started",
+      "operationId": "batch-2-д2-оп-0",
+      "batchId": "batch-2",
+      "areaId": "area-cnc-turn",
+      "resourceId": "area-cnc-turn-2",
+      "startedAt": 292
+    },
+    {
+      "at": 292,
+      "type": "part-ready",
+      "partId": "batch-1-д4",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 292,
+      "type": "part-closed",
+      "partId": "batch-1-д4",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 292,
+      "type": "part-started",
+      "partId": "batch-2-д2",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 300,
+      "type": "operation-completed",
+      "operationId": "batch-4-д4-оп-1",
+      "batchId": "batch-4",
+      "resourceId": "area-mill-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 300,
+      "type": "operation-ready",
+      "operationId": "batch-4-д4-оп-2",
+      "batchId": "batch-4",
+      "areaId": "area-heat",
+      "readyAt": 300
+    },
+    {
+      "at": 300,
+      "type": "operation-started",
+      "operationId": "batch-4-д5-оп-1",
+      "batchId": "batch-4",
+      "areaId": "area-mill",
+      "resourceId": "area-mill-1",
+      "startedAt": 300
+    },
+    {
+      "at": 300,
+      "type": "part-ready",
+      "partId": "batch-4-д4",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-heat",
+      "sequence": 2
+    },
+    {
+      "at": 300,
+      "type": "part-closed",
+      "partId": "batch-4-д4",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 300,
+      "type": "part-started",
+      "partId": "batch-4-д5",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 311,
+      "type": "operation-completed",
+      "operationId": "batch-2-д1-оп-0",
+      "batchId": "batch-2",
+      "resourceId": "area-cnc-turn-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 311,
+      "type": "operation-ready",
+      "operationId": "batch-2-д1-оп-1",
+      "batchId": "batch-2",
+      "areaId": "area-mill",
+      "readyAt": 311
+    },
+    {
+      "at": 311,
+      "type": "operation-started",
+      "operationId": "batch-2-д3-оп-0",
+      "batchId": "batch-2",
+      "areaId": "area-cnc-turn",
+      "resourceId": "area-cnc-turn-1",
+      "startedAt": 311
+    },
+    {
+      "at": 311,
+      "type": "part-ready",
+      "partId": "batch-2-д1",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 311,
+      "type": "part-closed",
+      "partId": "batch-2-д1",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 311,
+      "type": "part-started",
+      "partId": "batch-2-д3",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 353,
+      "type": "operation-completed",
+      "operationId": "batch-2-д2-оп-0",
+      "batchId": "batch-2",
+      "resourceId": "area-cnc-turn-2",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 353,
+      "type": "operation-ready",
+      "operationId": "batch-2-д2-оп-1",
+      "batchId": "batch-2",
+      "areaId": "area-mill",
+      "readyAt": 353
+    },
+    {
+      "at": 353,
+      "type": "operation-started",
+      "operationId": "batch-2-д4-оп-0",
+      "batchId": "batch-2",
+      "areaId": "area-cnc-turn",
+      "resourceId": "area-cnc-turn-2",
+      "startedAt": 353
+    },
+    {
+      "at": 353,
+      "type": "part-ready",
+      "partId": "batch-2-д2",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 353,
+      "type": "part-closed",
+      "partId": "batch-2-д2",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 353,
+      "type": "part-started",
+      "partId": "batch-2-д4",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
       "at": 359,
       "type": "operation-started",
       "operationId": "batch-1-д1-оп-1",
@@ -184,12 +1512,100 @@
     },
     {
       "at": 359,
+      "type": "operation-completed",
+      "operationId": "batch-4-д5-оп-1",
+      "batchId": "batch-4",
+      "resourceId": "area-mill-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 359,
+      "type": "operation-ready",
+      "operationId": "batch-4-д5-оп-2",
+      "batchId": "batch-4",
+      "areaId": "area-heat",
+      "readyAt": 359
+    },
+    {
+      "at": 359,
       "type": "part-started",
       "partId": "batch-1-д1",
       "batchId": "batch-1",
       "typeId": "тип-1",
       "areaId": "area-mill",
       "sequence": 1
+    },
+    {
+      "at": 359,
+      "type": "part-ready",
+      "partId": "batch-4-д5",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-heat",
+      "sequence": 2
+    },
+    {
+      "at": 359,
+      "type": "part-closed",
+      "partId": "batch-4-д5",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 374,
+      "type": "operation-completed",
+      "operationId": "batch-2-д3-оп-0",
+      "batchId": "batch-2",
+      "resourceId": "area-cnc-turn-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 374,
+      "type": "operation-ready",
+      "operationId": "batch-2-д3-оп-1",
+      "batchId": "batch-2",
+      "areaId": "area-mill",
+      "readyAt": 374
+    },
+    {
+      "at": 374,
+      "type": "operation-started",
+      "operationId": "batch-5-д1-оп-0",
+      "batchId": "batch-5",
+      "areaId": "area-cnc-turn",
+      "resourceId": "area-cnc-turn-1",
+      "startedAt": 374
+    },
+    {
+      "at": 374,
+      "type": "part-ready",
+      "partId": "batch-2-д3",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 374,
+      "type": "part-closed",
+      "partId": "batch-2-д3",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 374,
+      "type": "part-started",
+      "partId": "batch-5-д1",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
     },
     {
       "at": 417,
@@ -202,16 +1618,24 @@
     },
     {
       "at": 417,
-      "type": "part-ready",
-      "partId": "batch-1-д1",
+      "type": "operation-ready",
+      "operationId": "batch-1-д1-оп-2",
       "batchId": "batch-1",
-      "typeId": "тип-1",
       "areaId": "area-heat",
-      "sequence": 2
+      "readyAt": 417
     },
     {
       "at": 417,
-      "type": "part-started",
+      "type": "operation-started",
+      "operationId": "batch-1-д2-оп-1",
+      "batchId": "batch-1",
+      "areaId": "area-mill",
+      "resourceId": "area-mill-1",
+      "startedAt": 417
+    },
+    {
+      "at": 417,
+      "type": "part-ready",
       "partId": "batch-1-д1",
       "batchId": "batch-1",
       "typeId": "тип-1",
@@ -237,17 +1661,140 @@
       "sequence": 1
     },
     {
-      "at": 479,
+      "at": 418,
+      "type": "operation-completed",
+      "operationId": "batch-2-д4-оп-0",
+      "batchId": "batch-2",
+      "resourceId": "area-cnc-turn-2",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 418,
+      "type": "operation-ready",
+      "operationId": "batch-2-д4-оп-1",
+      "batchId": "batch-2",
+      "areaId": "area-mill",
+      "readyAt": 418
+    },
+    {
+      "at": 418,
+      "type": "operation-started",
+      "operationId": "batch-5-д2-оп-0",
+      "batchId": "batch-5",
+      "areaId": "area-cnc-turn",
+      "resourceId": "area-cnc-turn-2",
+      "startedAt": 418
+    },
+    {
+      "at": 418,
       "type": "part-ready",
-      "partId": "batch-1-д2",
-      "batchId": "batch-1",
-      "typeId": "тип-1",
-      "areaId": "area-heat",
-      "sequence": 2
+      "partId": "batch-2-д4",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 418,
+      "type": "part-closed",
+      "partId": "batch-2-д4",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 418,
+      "type": "part-started",
+      "partId": "batch-5-д2",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 433,
+      "type": "operation-completed",
+      "operationId": "batch-5-д1-оп-0",
+      "batchId": "batch-5",
+      "resourceId": "area-cnc-turn-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 433,
+      "type": "operation-ready",
+      "operationId": "batch-5-д1-оп-1",
+      "batchId": "batch-5",
+      "areaId": "area-mill",
+      "readyAt": 433
+    },
+    {
+      "at": 433,
+      "type": "operation-started",
+      "operationId": "batch-6-д1-оп-0",
+      "batchId": "batch-6",
+      "areaId": "area-cnc-turn",
+      "resourceId": "area-cnc-turn-1",
+      "startedAt": 433
+    },
+    {
+      "at": 433,
+      "type": "part-ready",
+      "partId": "batch-5-д1",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 433,
+      "type": "part-closed",
+      "partId": "batch-5-д1",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 433,
+      "type": "part-started",
+      "partId": "batch-6-д1",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
     },
     {
       "at": 479,
-      "type": "part-started",
+      "type": "operation-completed",
+      "operationId": "batch-1-д2-оп-1",
+      "batchId": "batch-1",
+      "resourceId": "area-mill-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 479,
+      "type": "operation-ready",
+      "operationId": "batch-1-д2-оп-2",
+      "batchId": "batch-1",
+      "areaId": "area-heat",
+      "readyAt": 479
+    },
+    {
+      "at": 479,
+      "type": "operation-started",
+      "operationId": "batch-1-д3-оп-1",
+      "batchId": "batch-1",
+      "areaId": "area-mill",
+      "resourceId": "area-mill-1",
+      "startedAt": 479
+    },
+    {
+      "at": 479,
+      "type": "part-ready",
       "partId": "batch-1-д2",
       "batchId": "batch-1",
       "typeId": "тип-1",
@@ -264,7 +1811,2233 @@
       "sequence": 1
     },
     {
-      "at": 1552,
+      "at": 479,
+      "type": "part-started",
+      "partId": "batch-1-д3",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 481,
+      "type": "operation-completed",
+      "operationId": "batch-5-д2-оп-0",
+      "batchId": "batch-5",
+      "resourceId": "area-cnc-turn-2",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 481,
+      "type": "operation-ready",
+      "operationId": "batch-5-д2-оп-1",
+      "batchId": "batch-5",
+      "areaId": "area-mill",
+      "readyAt": 481
+    },
+    {
+      "at": 481,
+      "type": "operation-started",
+      "operationId": "batch-6-д2-оп-0",
+      "batchId": "batch-6",
+      "areaId": "area-cnc-turn",
+      "resourceId": "area-cnc-turn-2",
+      "startedAt": 481
+    },
+    {
+      "at": 481,
+      "type": "part-ready",
+      "partId": "batch-5-д2",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 481,
+      "type": "part-closed",
+      "partId": "batch-5-д2",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 481,
+      "type": "part-started",
+      "partId": "batch-6-д2",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 518,
+      "type": "operation-started",
+      "operationId": "batch-1-д1-оп-2",
+      "batchId": "batch-1",
+      "areaId": "area-heat",
+      "resourceId": "area-heat-1",
+      "startedAt": 518
+    },
+    {
+      "at": 518,
+      "type": "operation-started",
+      "operationId": "batch-1-д2-оп-2",
+      "batchId": "batch-1",
+      "areaId": "area-heat",
+      "resourceId": "area-heat-1",
+      "startedAt": 518
+    },
+    {
+      "at": 518,
+      "type": "operation-started",
+      "operationId": "batch-4-д1-оп-2",
+      "batchId": "batch-4",
+      "areaId": "area-heat",
+      "resourceId": "area-heat-1",
+      "startedAt": 518
+    },
+    {
+      "at": 518,
+      "type": "operation-started",
+      "operationId": "batch-4-д2-оп-2",
+      "batchId": "batch-4",
+      "areaId": "area-heat",
+      "resourceId": "area-heat-1",
+      "startedAt": 518
+    },
+    {
+      "at": 518,
+      "type": "operation-started",
+      "operationId": "batch-4-д3-оп-2",
+      "batchId": "batch-4",
+      "areaId": "area-heat",
+      "resourceId": "area-heat-1",
+      "startedAt": 518
+    },
+    {
+      "at": 518,
+      "type": "operation-started",
+      "operationId": "batch-4-д4-оп-2",
+      "batchId": "batch-4",
+      "areaId": "area-heat",
+      "resourceId": "area-heat-1",
+      "startedAt": 518
+    },
+    {
+      "at": 518,
+      "type": "operation-started",
+      "operationId": "batch-4-д5-оп-2",
+      "batchId": "batch-4",
+      "areaId": "area-heat",
+      "resourceId": "area-heat-1",
+      "startedAt": 518
+    },
+    {
+      "at": 518,
+      "type": "operation-completed",
+      "operationId": "batch-6-д1-оп-0",
+      "batchId": "batch-6",
+      "resourceId": "area-cnc-turn-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 518,
+      "type": "operation-ready",
+      "operationId": "batch-6-д1-оп-1",
+      "batchId": "batch-6",
+      "areaId": "area-heat",
+      "readyAt": 518
+    },
+    {
+      "at": 518,
+      "type": "operation-started",
+      "operationId": "batch-6-д1-оп-1",
+      "batchId": "batch-6",
+      "areaId": "area-heat",
+      "resourceId": "area-heat-1",
+      "startedAt": 518
+    },
+    {
+      "at": 518,
+      "type": "operation-started",
+      "operationId": "batch-6-д3-оп-0",
+      "batchId": "batch-6",
+      "areaId": "area-cnc-turn",
+      "resourceId": "area-cnc-turn-1",
+      "startedAt": 518
+    },
+    {
+      "at": 518,
+      "type": "part-started",
+      "partId": "batch-1-д1",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-heat",
+      "sequence": 2
+    },
+    {
+      "at": 518,
+      "type": "part-started",
+      "partId": "batch-1-д2",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-heat",
+      "sequence": 2
+    },
+    {
+      "at": 518,
+      "type": "part-started",
+      "partId": "batch-4-д1",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-heat",
+      "sequence": 2
+    },
+    {
+      "at": 518,
+      "type": "part-started",
+      "partId": "batch-4-д2",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-heat",
+      "sequence": 2
+    },
+    {
+      "at": 518,
+      "type": "part-started",
+      "partId": "batch-4-д3",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-heat",
+      "sequence": 2
+    },
+    {
+      "at": 518,
+      "type": "part-started",
+      "partId": "batch-4-д4",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-heat",
+      "sequence": 2
+    },
+    {
+      "at": 518,
+      "type": "part-started",
+      "partId": "batch-4-д5",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-heat",
+      "sequence": 2
+    },
+    {
+      "at": 518,
+      "type": "part-ready",
+      "partId": "batch-6-д1",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-heat",
+      "sequence": 1
+    },
+    {
+      "at": 518,
+      "type": "part-started",
+      "partId": "batch-6-д1",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-heat",
+      "sequence": 1
+    },
+    {
+      "at": 518,
+      "type": "part-closed",
+      "partId": "batch-6-д1",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 518,
+      "type": "part-started",
+      "partId": "batch-6-д3",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 539,
+      "type": "operation-completed",
+      "operationId": "batch-1-д3-оп-1",
+      "batchId": "batch-1",
+      "resourceId": "area-mill-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 539,
+      "type": "operation-ready",
+      "operationId": "batch-1-д3-оп-2",
+      "batchId": "batch-1",
+      "areaId": "area-heat",
+      "readyAt": 539
+    },
+    {
+      "at": 539,
+      "type": "operation-started",
+      "operationId": "batch-1-д4-оп-1",
+      "batchId": "batch-1",
+      "areaId": "area-mill",
+      "resourceId": "area-mill-1",
+      "startedAt": 539
+    },
+    {
+      "at": 539,
+      "type": "part-ready",
+      "partId": "batch-1-д3",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-heat",
+      "sequence": 2
+    },
+    {
+      "at": 539,
+      "type": "part-closed",
+      "partId": "batch-1-д3",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 539,
+      "type": "part-started",
+      "partId": "batch-1-д4",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 564,
+      "type": "operation-completed",
+      "operationId": "batch-6-д2-оп-0",
+      "batchId": "batch-6",
+      "resourceId": "area-cnc-turn-2",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 564,
+      "type": "operation-ready",
+      "operationId": "batch-6-д2-оп-1",
+      "batchId": "batch-6",
+      "areaId": "area-heat",
+      "readyAt": 564
+    },
+    {
+      "at": 564,
+      "type": "operation-started",
+      "operationId": "batch-6-д4-оп-0",
+      "batchId": "batch-6",
+      "areaId": "area-cnc-turn",
+      "resourceId": "area-cnc-turn-2",
+      "startedAt": 564
+    },
+    {
+      "at": 564,
+      "type": "part-ready",
+      "partId": "batch-6-д2",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-heat",
+      "sequence": 1
+    },
+    {
+      "at": 564,
+      "type": "part-closed",
+      "partId": "batch-6-д2",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 564,
+      "type": "part-started",
+      "partId": "batch-6-д4",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 594,
+      "type": "operation-completed",
+      "operationId": "batch-1-д4-оп-1",
+      "batchId": "batch-1",
+      "resourceId": "area-mill-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 594,
+      "type": "operation-ready",
+      "operationId": "batch-1-д4-оп-2",
+      "batchId": "batch-1",
+      "areaId": "area-heat",
+      "readyAt": 594
+    },
+    {
+      "at": 594,
+      "type": "operation-started",
+      "operationId": "batch-2-д1-оп-1",
+      "batchId": "batch-2",
+      "areaId": "area-mill",
+      "resourceId": "area-mill-1",
+      "startedAt": 594
+    },
+    {
+      "at": 594,
+      "type": "part-ready",
+      "partId": "batch-1-д4",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-heat",
+      "sequence": 2
+    },
+    {
+      "at": 594,
+      "type": "part-closed",
+      "partId": "batch-1-д4",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 594,
+      "type": "part-started",
+      "partId": "batch-2-д1",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 615,
+      "type": "operation-started",
+      "operationId": "batch-3-д1-оп-0",
+      "batchId": "batch-3",
+      "areaId": "area-cnc-turn",
+      "resourceId": "area-cnc-turn-1",
+      "startedAt": 615
+    },
+    {
+      "at": 615,
+      "type": "operation-completed",
+      "operationId": "batch-6-д3-оп-0",
+      "batchId": "batch-6",
+      "resourceId": "area-cnc-turn-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 615,
+      "type": "operation-ready",
+      "operationId": "batch-6-д3-оп-1",
+      "batchId": "batch-6",
+      "areaId": "area-heat",
+      "readyAt": 615
+    },
+    {
+      "at": 615,
+      "type": "part-started",
+      "partId": "batch-3-д1",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 615,
+      "type": "part-ready",
+      "partId": "batch-6-д3",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-heat",
+      "sequence": 1
+    },
+    {
+      "at": 615,
+      "type": "part-closed",
+      "partId": "batch-6-д3",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 655,
+      "type": "operation-started",
+      "operationId": "batch-3-д2-оп-0",
+      "batchId": "batch-3",
+      "areaId": "area-cnc-turn",
+      "resourceId": "area-cnc-turn-2",
+      "startedAt": 655
+    },
+    {
+      "at": 655,
+      "type": "operation-completed",
+      "operationId": "batch-6-д4-оп-0",
+      "batchId": "batch-6",
+      "resourceId": "area-cnc-turn-2",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 655,
+      "type": "operation-ready",
+      "operationId": "batch-6-д4-оп-1",
+      "batchId": "batch-6",
+      "areaId": "area-heat",
+      "readyAt": 655
+    },
+    {
+      "at": 655,
+      "type": "part-started",
+      "partId": "batch-3-д2",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 655,
+      "type": "part-ready",
+      "partId": "batch-6-д4",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-heat",
+      "sequence": 1
+    },
+    {
+      "at": 655,
+      "type": "part-closed",
+      "partId": "batch-6-д4",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 657,
+      "type": "operation-completed",
+      "operationId": "batch-2-д1-оп-1",
+      "batchId": "batch-2",
+      "resourceId": "area-mill-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 657,
+      "type": "operation-ready",
+      "operationId": "batch-2-д1-оп-2",
+      "batchId": "batch-2",
+      "areaId": "area-bench",
+      "readyAt": 657
+    },
+    {
+      "at": 657,
+      "type": "operation-started",
+      "operationId": "batch-2-д2-оп-1",
+      "batchId": "batch-2",
+      "areaId": "area-mill",
+      "resourceId": "area-mill-1",
+      "startedAt": 657
+    },
+    {
+      "at": 657,
+      "type": "part-ready",
+      "partId": "batch-2-д1",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 657,
+      "type": "part-closed",
+      "partId": "batch-2-д1",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 657,
+      "type": "part-started",
+      "partId": "batch-2-д2",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 700,
+      "type": "operation-completed",
+      "operationId": "batch-3-д1-оп-0",
+      "batchId": "batch-3",
+      "resourceId": "area-cnc-turn-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 700,
+      "type": "operation-ready",
+      "operationId": "batch-3-д1-оп-1",
+      "batchId": "batch-3",
+      "areaId": "area-heat",
+      "readyAt": 700
+    },
+    {
+      "at": 700,
+      "type": "operation-started",
+      "operationId": "batch-3-д3-оп-0",
+      "batchId": "batch-3",
+      "areaId": "area-cnc-turn",
+      "resourceId": "area-cnc-turn-1",
+      "startedAt": 700
+    },
+    {
+      "at": 700,
+      "type": "part-ready",
+      "partId": "batch-3-д1",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-heat",
+      "sequence": 1
+    },
+    {
+      "at": 700,
+      "type": "part-closed",
+      "partId": "batch-3-д1",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 700,
+      "type": "part-started",
+      "partId": "batch-3-д3",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 719,
+      "type": "operation-completed",
+      "operationId": "batch-2-д2-оп-1",
+      "batchId": "batch-2",
+      "resourceId": "area-mill-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 719,
+      "type": "operation-ready",
+      "operationId": "batch-2-д2-оп-2",
+      "batchId": "batch-2",
+      "areaId": "area-bench",
+      "readyAt": 719
+    },
+    {
+      "at": 719,
+      "type": "operation-started",
+      "operationId": "batch-2-д3-оп-1",
+      "batchId": "batch-2",
+      "areaId": "area-mill",
+      "resourceId": "area-mill-1",
+      "startedAt": 719
+    },
+    {
+      "at": 719,
+      "type": "part-ready",
+      "partId": "batch-2-д2",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 719,
+      "type": "part-closed",
+      "partId": "batch-2-д2",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 719,
+      "type": "part-started",
+      "partId": "batch-2-д3",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 720,
+      "type": "operation-started",
+      "operationId": "batch-2-д1-оп-2",
+      "batchId": "batch-2",
+      "areaId": "area-bench",
+      "resourceId": "area-bench-1",
+      "startedAt": 720
+    },
+    {
+      "at": 720,
+      "type": "part-started",
+      "partId": "batch-2-д1",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 738,
+      "type": "operation-completed",
+      "operationId": "batch-3-д2-оп-0",
+      "batchId": "batch-3",
+      "resourceId": "area-cnc-turn-2",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 738,
+      "type": "operation-ready",
+      "operationId": "batch-3-д2-оп-1",
+      "batchId": "batch-3",
+      "areaId": "area-heat",
+      "readyAt": 738
+    },
+    {
+      "at": 738,
+      "type": "part-ready",
+      "partId": "batch-3-д2",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-heat",
+      "sequence": 1
+    },
+    {
+      "at": 738,
+      "type": "part-closed",
+      "partId": "batch-3-д2",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 779,
+      "type": "operation-completed",
+      "operationId": "batch-2-д3-оп-1",
+      "batchId": "batch-2",
+      "resourceId": "area-mill-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 779,
+      "type": "operation-ready",
+      "operationId": "batch-2-д3-оп-2",
+      "batchId": "batch-2",
+      "areaId": "area-bench",
+      "readyAt": 779
+    },
+    {
+      "at": 779,
+      "type": "operation-started",
+      "operationId": "batch-2-д4-оп-1",
+      "batchId": "batch-2",
+      "areaId": "area-mill",
+      "resourceId": "area-mill-1",
+      "startedAt": 779
+    },
+    {
+      "at": 779,
+      "type": "part-ready",
+      "partId": "batch-2-д3",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 779,
+      "type": "part-closed",
+      "partId": "batch-2-д3",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 779,
+      "type": "part-started",
+      "partId": "batch-2-д4",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 788,
+      "type": "operation-completed",
+      "operationId": "batch-3-д3-оп-0",
+      "batchId": "batch-3",
+      "resourceId": "area-cnc-turn-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 788,
+      "type": "operation-ready",
+      "operationId": "batch-3-д3-оп-1",
+      "batchId": "batch-3",
+      "areaId": "area-heat",
+      "readyAt": 788
+    },
+    {
+      "at": 788,
+      "type": "part-ready",
+      "partId": "batch-3-д3",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-heat",
+      "sequence": 1
+    },
+    {
+      "at": 788,
+      "type": "part-closed",
+      "partId": "batch-3-д3",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 801,
+      "type": "operation-completed",
+      "operationId": "batch-2-д1-оп-2",
+      "batchId": "batch-2",
+      "resourceId": "area-bench-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 801,
+      "type": "operation-ready",
+      "operationId": "batch-2-д1-оп-3",
+      "batchId": "batch-2",
+      "areaId": "area-test",
+      "readyAt": 801
+    },
+    {
+      "at": 801,
+      "type": "operation-started",
+      "operationId": "batch-2-д1-оп-3",
+      "batchId": "batch-2",
+      "areaId": "area-test",
+      "resourceId": "area-test-1",
+      "startedAt": 801
+    },
+    {
+      "at": 801,
+      "type": "operation-started",
+      "operationId": "batch-2-д2-оп-2",
+      "batchId": "batch-2",
+      "areaId": "area-bench",
+      "resourceId": "area-bench-1",
+      "startedAt": 801
+    },
+    {
+      "at": 801,
+      "type": "part-ready",
+      "partId": "batch-2-д1",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-test",
+      "sequence": 3
+    },
+    {
+      "at": 801,
+      "type": "part-started",
+      "partId": "batch-2-д1",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-test",
+      "sequence": 3
+    },
+    {
+      "at": 801,
+      "type": "part-closed",
+      "partId": "batch-2-д1",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 801,
+      "type": "part-started",
+      "partId": "batch-2-д2",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 833,
+      "type": "operation-completed",
+      "operationId": "batch-2-д4-оп-1",
+      "batchId": "batch-2",
+      "resourceId": "area-mill-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 833,
+      "type": "operation-ready",
+      "operationId": "batch-2-д4-оп-2",
+      "batchId": "batch-2",
+      "areaId": "area-bench",
+      "readyAt": 833
+    },
+    {
+      "at": 833,
+      "type": "operation-started",
+      "operationId": "batch-5-д1-оп-1",
+      "batchId": "batch-5",
+      "areaId": "area-mill",
+      "resourceId": "area-mill-1",
+      "startedAt": 833
+    },
+    {
+      "at": 833,
+      "type": "part-ready",
+      "partId": "batch-2-д4",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 833,
+      "type": "part-closed",
+      "partId": "batch-2-д4",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 833,
+      "type": "part-started",
+      "partId": "batch-5-д1",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 858,
+      "type": "operation-completed",
+      "operationId": "batch-2-д1-оп-3",
+      "batchId": "batch-2",
+      "resourceId": "area-test-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 858,
+      "type": "operation-ready",
+      "operationId": "batch-2-д1-оп-4",
+      "batchId": "batch-2",
+      "areaId": "area-final",
+      "readyAt": 858
+    },
+    {
+      "at": 858,
+      "type": "operation-started",
+      "operationId": "batch-2-д1-оп-4",
+      "batchId": "batch-2",
+      "areaId": "area-final",
+      "resourceId": "area-final-1",
+      "startedAt": 858
+    },
+    {
+      "at": 858,
+      "type": "part-ready",
+      "partId": "batch-2-д1",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-final",
+      "sequence": 4
+    },
+    {
+      "at": 858,
+      "type": "part-started",
+      "partId": "batch-2-д1",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-final",
+      "sequence": 4
+    },
+    {
+      "at": 858,
+      "type": "part-closed",
+      "partId": "batch-2-д1",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-test",
+      "sequence": 3
+    },
+    {
+      "at": 882,
+      "type": "operation-completed",
+      "operationId": "batch-2-д2-оп-2",
+      "batchId": "batch-2",
+      "resourceId": "area-bench-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 882,
+      "type": "operation-ready",
+      "operationId": "batch-2-д2-оп-3",
+      "batchId": "batch-2",
+      "areaId": "area-test",
+      "readyAt": 882
+    },
+    {
+      "at": 882,
+      "type": "operation-started",
+      "operationId": "batch-2-д2-оп-3",
+      "batchId": "batch-2",
+      "areaId": "area-test",
+      "resourceId": "area-test-1",
+      "startedAt": 882
+    },
+    {
+      "at": 882,
+      "type": "operation-started",
+      "operationId": "batch-2-д3-оп-2",
+      "batchId": "batch-2",
+      "areaId": "area-bench",
+      "resourceId": "area-bench-1",
+      "startedAt": 882
+    },
+    {
+      "at": 882,
+      "type": "part-ready",
+      "partId": "batch-2-д2",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-test",
+      "sequence": 3
+    },
+    {
+      "at": 882,
+      "type": "part-started",
+      "partId": "batch-2-д2",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-test",
+      "sequence": 3
+    },
+    {
+      "at": 882,
+      "type": "part-closed",
+      "partId": "batch-2-д2",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 882,
+      "type": "part-started",
+      "partId": "batch-2-д3",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 887,
+      "type": "operation-completed",
+      "operationId": "batch-2-д1-оп-4",
+      "batchId": "batch-2",
+      "resourceId": "area-final-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 887,
+      "type": "operation-ready",
+      "operationId": "batch-2-д1-оп-5",
+      "batchId": "batch-2",
+      "areaId": "area-fg",
+      "readyAt": 887
+    },
+    {
+      "at": 887,
+      "type": "operation-completed",
+      "operationId": "batch-2-д1-оп-5",
+      "batchId": "batch-2",
+      "resourceId": null,
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 887,
+      "type": "part-ready",
+      "partId": "batch-2-д1",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-fg",
+      "sequence": 5
+    },
+    {
+      "at": 887,
+      "type": "part-closed",
+      "partId": "batch-2-д1",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-final",
+      "sequence": 4
+    },
+    {
+      "at": 887,
+      "type": "part-stock",
+      "partId": "batch-2-д1",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-fg",
+      "sequence": 5
+    },
+    {
+      "at": 888,
+      "type": "operation-completed",
+      "operationId": "batch-5-д1-оп-1",
+      "batchId": "batch-5",
+      "resourceId": "area-mill-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 888,
+      "type": "operation-ready",
+      "operationId": "batch-5-д1-оп-2",
+      "batchId": "batch-5",
+      "areaId": "area-bench",
+      "readyAt": 888
+    },
+    {
+      "at": 888,
+      "type": "operation-started",
+      "operationId": "batch-5-д2-оп-1",
+      "batchId": "batch-5",
+      "areaId": "area-mill",
+      "resourceId": "area-mill-1",
+      "startedAt": 888
+    },
+    {
+      "at": 888,
+      "type": "part-ready",
+      "partId": "batch-5-д1",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 888,
+      "type": "part-closed",
+      "partId": "batch-5-д1",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 888,
+      "type": "part-started",
+      "partId": "batch-5-д2",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 938,
+      "type": "operation-completed",
+      "operationId": "batch-2-д2-оп-3",
+      "batchId": "batch-2",
+      "resourceId": "area-test-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 938,
+      "type": "operation-ready",
+      "operationId": "batch-2-д2-оп-4",
+      "batchId": "batch-2",
+      "areaId": "area-final",
+      "readyAt": 938
+    },
+    {
+      "at": 938,
+      "type": "operation-started",
+      "operationId": "batch-2-д2-оп-4",
+      "batchId": "batch-2",
+      "areaId": "area-final",
+      "resourceId": "area-final-1",
+      "startedAt": 938
+    },
+    {
+      "at": 938,
+      "type": "part-ready",
+      "partId": "batch-2-д2",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-final",
+      "sequence": 4
+    },
+    {
+      "at": 938,
+      "type": "part-started",
+      "partId": "batch-2-д2",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-final",
+      "sequence": 4
+    },
+    {
+      "at": 938,
+      "type": "part-closed",
+      "partId": "batch-2-д2",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-test",
+      "sequence": 3
+    },
+    {
+      "at": 950,
+      "type": "operation-completed",
+      "operationId": "batch-5-д2-оп-1",
+      "batchId": "batch-5",
+      "resourceId": "area-mill-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 950,
+      "type": "operation-ready",
+      "operationId": "batch-5-д2-оп-2",
+      "batchId": "batch-5",
+      "areaId": "area-bench",
+      "readyAt": 950
+    },
+    {
+      "at": 950,
+      "type": "part-ready",
+      "partId": "batch-5-д2",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 950,
+      "type": "part-closed",
+      "partId": "batch-5-д2",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 967,
+      "type": "operation-completed",
+      "operationId": "batch-2-д2-оп-4",
+      "batchId": "batch-2",
+      "resourceId": "area-final-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 967,
+      "type": "operation-ready",
+      "operationId": "batch-2-д2-оп-5",
+      "batchId": "batch-2",
+      "areaId": "area-fg",
+      "readyAt": 967
+    },
+    {
+      "at": 967,
+      "type": "operation-completed",
+      "operationId": "batch-2-д2-оп-5",
+      "batchId": "batch-2",
+      "resourceId": null,
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 967,
+      "type": "part-ready",
+      "partId": "batch-2-д2",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-fg",
+      "sequence": 5
+    },
+    {
+      "at": 967,
+      "type": "part-closed",
+      "partId": "batch-2-д2",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-final",
+      "sequence": 4
+    },
+    {
+      "at": 967,
+      "type": "part-stock",
+      "partId": "batch-2-д2",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-fg",
+      "sequence": 5
+    },
+    {
+      "at": 971,
+      "type": "operation-completed",
+      "operationId": "batch-2-д3-оп-2",
+      "batchId": "batch-2",
+      "resourceId": "area-bench-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 971,
+      "type": "operation-ready",
+      "operationId": "batch-2-д3-оп-3",
+      "batchId": "batch-2",
+      "areaId": "area-test",
+      "readyAt": 971
+    },
+    {
+      "at": 971,
+      "type": "operation-started",
+      "operationId": "batch-2-д3-оп-3",
+      "batchId": "batch-2",
+      "areaId": "area-test",
+      "resourceId": "area-test-1",
+      "startedAt": 971
+    },
+    {
+      "at": 971,
+      "type": "operation-started",
+      "operationId": "batch-2-д4-оп-2",
+      "batchId": "batch-2",
+      "areaId": "area-bench",
+      "resourceId": "area-bench-1",
+      "startedAt": 971
+    },
+    {
+      "at": 971,
+      "type": "part-ready",
+      "partId": "batch-2-д3",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-test",
+      "sequence": 3
+    },
+    {
+      "at": 971,
+      "type": "part-started",
+      "partId": "batch-2-д3",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-test",
+      "sequence": 3
+    },
+    {
+      "at": 971,
+      "type": "part-closed",
+      "partId": "batch-2-д3",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 971,
+      "type": "part-started",
+      "partId": "batch-2-д4",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 1029,
+      "type": "operation-completed",
+      "operationId": "batch-2-д3-оп-3",
+      "batchId": "batch-2",
+      "resourceId": "area-test-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 1029,
+      "type": "operation-ready",
+      "operationId": "batch-2-д3-оп-4",
+      "batchId": "batch-2",
+      "areaId": "area-final",
+      "readyAt": 1029
+    },
+    {
+      "at": 1029,
+      "type": "operation-started",
+      "operationId": "batch-2-д3-оп-4",
+      "batchId": "batch-2",
+      "areaId": "area-final",
+      "resourceId": "area-final-1",
+      "startedAt": 1029
+    },
+    {
+      "at": 1029,
+      "type": "part-ready",
+      "partId": "batch-2-д3",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-final",
+      "sequence": 4
+    },
+    {
+      "at": 1029,
+      "type": "part-started",
+      "partId": "batch-2-д3",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-final",
+      "sequence": 4
+    },
+    {
+      "at": 1029,
+      "type": "part-closed",
+      "partId": "batch-2-д3",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-test",
+      "sequence": 3
+    },
+    {
+      "at": 1057,
+      "type": "operation-completed",
+      "operationId": "batch-2-д3-оп-4",
+      "batchId": "batch-2",
+      "resourceId": "area-final-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 1057,
+      "type": "operation-ready",
+      "operationId": "batch-2-д3-оп-5",
+      "batchId": "batch-2",
+      "areaId": "area-fg",
+      "readyAt": 1057
+    },
+    {
+      "at": 1057,
+      "type": "operation-completed",
+      "operationId": "batch-2-д3-оп-5",
+      "batchId": "batch-2",
+      "resourceId": null,
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 1057,
+      "type": "part-ready",
+      "partId": "batch-2-д3",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-fg",
+      "sequence": 5
+    },
+    {
+      "at": 1057,
+      "type": "part-closed",
+      "partId": "batch-2-д3",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-final",
+      "sequence": 4
+    },
+    {
+      "at": 1057,
+      "type": "part-stock",
+      "partId": "batch-2-д3",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-fg",
+      "sequence": 5
+    },
+    {
+      "at": 1067,
+      "type": "operation-completed",
+      "operationId": "batch-2-д4-оп-2",
+      "batchId": "batch-2",
+      "resourceId": "area-bench-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 1067,
+      "type": "operation-ready",
+      "operationId": "batch-2-д4-оп-3",
+      "batchId": "batch-2",
+      "areaId": "area-test",
+      "readyAt": 1067
+    },
+    {
+      "at": 1067,
+      "type": "operation-started",
+      "operationId": "batch-2-д4-оп-3",
+      "batchId": "batch-2",
+      "areaId": "area-test",
+      "resourceId": "area-test-1",
+      "startedAt": 1067
+    },
+    {
+      "at": 1067,
+      "type": "operation-started",
+      "operationId": "batch-5-д1-оп-2",
+      "batchId": "batch-5",
+      "areaId": "area-bench",
+      "resourceId": "area-bench-1",
+      "startedAt": 1067
+    },
+    {
+      "at": 1067,
+      "type": "part-ready",
+      "partId": "batch-2-д4",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-test",
+      "sequence": 3
+    },
+    {
+      "at": 1067,
+      "type": "part-started",
+      "partId": "batch-2-д4",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-test",
+      "sequence": 3
+    },
+    {
+      "at": 1067,
+      "type": "part-closed",
+      "partId": "batch-2-д4",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 1067,
+      "type": "part-started",
+      "partId": "batch-5-д1",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 1124,
+      "type": "operation-completed",
+      "operationId": "batch-2-д4-оп-3",
+      "batchId": "batch-2",
+      "resourceId": "area-test-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 1124,
+      "type": "operation-ready",
+      "operationId": "batch-2-д4-оп-4",
+      "batchId": "batch-2",
+      "areaId": "area-final",
+      "readyAt": 1124
+    },
+    {
+      "at": 1124,
+      "type": "operation-started",
+      "operationId": "batch-2-д4-оп-4",
+      "batchId": "batch-2",
+      "areaId": "area-final",
+      "resourceId": "area-final-1",
+      "startedAt": 1124
+    },
+    {
+      "at": 1124,
+      "type": "part-ready",
+      "partId": "batch-2-д4",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-final",
+      "sequence": 4
+    },
+    {
+      "at": 1124,
+      "type": "part-started",
+      "partId": "batch-2-д4",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-final",
+      "sequence": 4
+    },
+    {
+      "at": 1124,
+      "type": "part-closed",
+      "partId": "batch-2-д4",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-test",
+      "sequence": 3
+    },
+    {
+      "at": 1152,
+      "type": "operation-completed",
+      "operationId": "batch-2-д4-оп-4",
+      "batchId": "batch-2",
+      "resourceId": "area-final-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 1152,
+      "type": "operation-ready",
+      "operationId": "batch-2-д4-оп-5",
+      "batchId": "batch-2",
+      "areaId": "area-fg",
+      "readyAt": 1152
+    },
+    {
+      "at": 1152,
+      "type": "operation-completed",
+      "operationId": "batch-2-д4-оп-5",
+      "batchId": "batch-2",
+      "resourceId": null,
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 1152,
+      "type": "part-ready",
+      "partId": "batch-2-д4",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-fg",
+      "sequence": 5
+    },
+    {
+      "at": 1152,
+      "type": "part-closed",
+      "partId": "batch-2-д4",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-final",
+      "sequence": 4
+    },
+    {
+      "at": 1152,
+      "type": "part-stock",
+      "partId": "batch-2-д4",
+      "batchId": "batch-2",
+      "typeId": "тип-2",
+      "areaId": "area-fg",
+      "sequence": 5
+    },
+    {
+      "at": 1163,
+      "type": "operation-completed",
+      "operationId": "batch-5-д1-оп-2",
+      "batchId": "batch-5",
+      "resourceId": "area-bench-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 1163,
+      "type": "operation-ready",
+      "operationId": "batch-5-д1-оп-3",
+      "batchId": "batch-5",
+      "areaId": "area-test",
+      "readyAt": 1163
+    },
+    {
+      "at": 1163,
+      "type": "operation-started",
+      "operationId": "batch-5-д1-оп-3",
+      "batchId": "batch-5",
+      "areaId": "area-test",
+      "resourceId": "area-test-1",
+      "startedAt": 1163
+    },
+    {
+      "at": 1163,
+      "type": "operation-started",
+      "operationId": "batch-5-д2-оп-2",
+      "batchId": "batch-5",
+      "areaId": "area-bench",
+      "resourceId": "area-bench-1",
+      "startedAt": 1163
+    },
+    {
+      "at": 1163,
+      "type": "part-ready",
+      "partId": "batch-5-д1",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-test",
+      "sequence": 3
+    },
+    {
+      "at": 1163,
+      "type": "part-started",
+      "partId": "batch-5-д1",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-test",
+      "sequence": 3
+    },
+    {
+      "at": 1163,
+      "type": "part-closed",
+      "partId": "batch-5-д1",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 1163,
+      "type": "part-started",
+      "partId": "batch-5-д2",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 1224,
+      "type": "operation-completed",
+      "operationId": "batch-5-д1-оп-3",
+      "batchId": "batch-5",
+      "resourceId": "area-test-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 1224,
+      "type": "operation-ready",
+      "operationId": "batch-5-д1-оп-4",
+      "batchId": "batch-5",
+      "areaId": "area-final",
+      "readyAt": 1224
+    },
+    {
+      "at": 1224,
+      "type": "operation-started",
+      "operationId": "batch-5-д1-оп-4",
+      "batchId": "batch-5",
+      "areaId": "area-final",
+      "resourceId": "area-final-1",
+      "startedAt": 1224
+    },
+    {
+      "at": 1224,
+      "type": "part-ready",
+      "partId": "batch-5-д1",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-final",
+      "sequence": 4
+    },
+    {
+      "at": 1224,
+      "type": "part-started",
+      "partId": "batch-5-д1",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-final",
+      "sequence": 4
+    },
+    {
+      "at": 1224,
+      "type": "part-closed",
+      "partId": "batch-5-д1",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-test",
+      "sequence": 3
+    },
+    {
+      "at": 1253,
+      "type": "operation-completed",
+      "operationId": "batch-5-д1-оп-4",
+      "batchId": "batch-5",
+      "resourceId": "area-final-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 1253,
+      "type": "operation-ready",
+      "operationId": "batch-5-д1-оп-5",
+      "batchId": "batch-5",
+      "areaId": "area-fg",
+      "readyAt": 1253
+    },
+    {
+      "at": 1253,
+      "type": "operation-completed",
+      "operationId": "batch-5-д1-оп-5",
+      "batchId": "batch-5",
+      "resourceId": null,
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 1253,
+      "type": "part-ready",
+      "partId": "batch-5-д1",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-fg",
+      "sequence": 5
+    },
+    {
+      "at": 1253,
+      "type": "part-closed",
+      "partId": "batch-5-д1",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-final",
+      "sequence": 4
+    },
+    {
+      "at": 1253,
+      "type": "part-stock",
+      "partId": "batch-5-д1",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-fg",
+      "sequence": 5
+    },
+    {
+      "at": 1255,
+      "type": "operation-completed",
+      "operationId": "batch-5-д2-оп-2",
+      "batchId": "batch-5",
+      "resourceId": "area-bench-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 1255,
+      "type": "operation-ready",
+      "operationId": "batch-5-д2-оп-3",
+      "batchId": "batch-5",
+      "areaId": "area-test",
+      "readyAt": 1255
+    },
+    {
+      "at": 1255,
+      "type": "operation-started",
+      "operationId": "batch-5-д2-оп-3",
+      "batchId": "batch-5",
+      "areaId": "area-test",
+      "resourceId": "area-test-1",
+      "startedAt": 1255
+    },
+    {
+      "at": 1255,
+      "type": "part-ready",
+      "partId": "batch-5-д2",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-test",
+      "sequence": 3
+    },
+    {
+      "at": 1255,
+      "type": "part-started",
+      "partId": "batch-5-д2",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-test",
+      "sequence": 3
+    },
+    {
+      "at": 1255,
+      "type": "part-closed",
+      "partId": "batch-5-д2",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 1310,
+      "type": "operation-completed",
+      "operationId": "batch-5-д2-оп-3",
+      "batchId": "batch-5",
+      "resourceId": "area-test-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 1310,
+      "type": "operation-ready",
+      "operationId": "batch-5-д2-оп-4",
+      "batchId": "batch-5",
+      "areaId": "area-final",
+      "readyAt": 1310
+    },
+    {
+      "at": 1310,
+      "type": "operation-started",
+      "operationId": "batch-5-д2-оп-4",
+      "batchId": "batch-5",
+      "areaId": "area-final",
+      "resourceId": "area-final-1",
+      "startedAt": 1310
+    },
+    {
+      "at": 1310,
+      "type": "part-ready",
+      "partId": "batch-5-д2",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-final",
+      "sequence": 4
+    },
+    {
+      "at": 1310,
+      "type": "part-started",
+      "partId": "batch-5-д2",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-final",
+      "sequence": 4
+    },
+    {
+      "at": 1310,
+      "type": "part-closed",
+      "partId": "batch-5-д2",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-test",
+      "sequence": 3
+    },
+    {
+      "at": 1342,
+      "type": "operation-completed",
+      "operationId": "batch-5-д2-оп-4",
+      "batchId": "batch-5",
+      "resourceId": "area-final-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 1342,
+      "type": "operation-ready",
+      "operationId": "batch-5-д2-оп-5",
+      "batchId": "batch-5",
+      "areaId": "area-fg",
+      "readyAt": 1342
+    },
+    {
+      "at": 1342,
+      "type": "operation-completed",
+      "operationId": "batch-5-д2-оп-5",
+      "batchId": "batch-5",
+      "resourceId": null,
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 1342,
+      "type": "part-ready",
+      "partId": "batch-5-д2",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-fg",
+      "sequence": 5
+    },
+    {
+      "at": 1342,
+      "type": "part-closed",
+      "partId": "batch-5-д2",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-final",
+      "sequence": 4
+    },
+    {
+      "at": 1342,
+      "type": "part-stock",
+      "partId": "batch-5-д2",
+      "batchId": "batch-5",
+      "typeId": "тип-2",
+      "areaId": "area-fg",
+      "sequence": 5
+    },
+    {
+      "at": 1958,
+      "type": "operation-completed",
+      "operationId": "batch-1-д1-оп-2",
+      "batchId": "batch-1",
+      "resourceId": "area-heat-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 1958,
+      "type": "operation-ready",
+      "operationId": "batch-1-д1-оп-3",
+      "batchId": "batch-1",
+      "areaId": "area-bench",
+      "readyAt": 1958
+    },
+    {
+      "at": 1958,
+      "type": "operation-completed",
+      "operationId": "batch-1-д2-оп-2",
+      "batchId": "batch-1",
+      "resourceId": "area-heat-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 1958,
+      "type": "operation-ready",
+      "operationId": "batch-1-д2-оп-3",
+      "batchId": "batch-1",
+      "areaId": "area-bench",
+      "readyAt": 1958
+    },
+    {
+      "at": 1958,
+      "type": "operation-started",
+      "operationId": "batch-1-д3-оп-2",
+      "batchId": "batch-1",
+      "areaId": "area-heat",
+      "resourceId": "area-heat-1",
+      "startedAt": 1958
+    },
+    {
+      "at": 1958,
+      "type": "operation-started",
+      "operationId": "batch-1-д4-оп-2",
+      "batchId": "batch-1",
+      "areaId": "area-heat",
+      "resourceId": "area-heat-1",
+      "startedAt": 1958
+    },
+    {
+      "at": 1958,
+      "type": "operation-started",
+      "operationId": "batch-3-д1-оп-1",
+      "batchId": "batch-3",
+      "areaId": "area-heat",
+      "resourceId": "area-heat-1",
+      "startedAt": 1958
+    },
+    {
+      "at": 1958,
+      "type": "operation-started",
+      "operationId": "batch-3-д2-оп-1",
+      "batchId": "batch-3",
+      "areaId": "area-heat",
+      "resourceId": "area-heat-1",
+      "startedAt": 1958
+    },
+    {
+      "at": 1958,
+      "type": "operation-started",
+      "operationId": "batch-3-д3-оп-1",
+      "batchId": "batch-3",
+      "areaId": "area-heat",
+      "resourceId": "area-heat-1",
+      "startedAt": 1958
+    },
+    {
+      "at": 1958,
+      "type": "operation-completed",
+      "operationId": "batch-4-д1-оп-2",
+      "batchId": "batch-4",
+      "resourceId": "area-heat-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 1958,
+      "type": "operation-ready",
+      "operationId": "batch-4-д1-оп-3",
+      "batchId": "batch-4",
+      "areaId": "area-bench",
+      "readyAt": 1958
+    },
+    {
+      "at": 1958,
+      "type": "operation-started",
+      "operationId": "batch-4-д1-оп-3",
+      "batchId": "batch-4",
+      "areaId": "area-bench",
+      "resourceId": "area-bench-1",
+      "startedAt": 1958
+    },
+    {
+      "at": 1958,
+      "type": "operation-completed",
+      "operationId": "batch-4-д2-оп-2",
+      "batchId": "batch-4",
+      "resourceId": "area-heat-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 1958,
+      "type": "operation-ready",
+      "operationId": "batch-4-д2-оп-3",
+      "batchId": "batch-4",
+      "areaId": "area-bench",
+      "readyAt": 1958
+    },
+    {
+      "at": 1958,
+      "type": "operation-completed",
+      "operationId": "batch-4-д3-оп-2",
+      "batchId": "batch-4",
+      "resourceId": "area-heat-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 1958,
+      "type": "operation-ready",
+      "operationId": "batch-4-д3-оп-3",
+      "batchId": "batch-4",
+      "areaId": "area-bench",
+      "readyAt": 1958
+    },
+    {
+      "at": 1958,
+      "type": "operation-completed",
+      "operationId": "batch-4-д4-оп-2",
+      "batchId": "batch-4",
+      "resourceId": "area-heat-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 1958,
+      "type": "operation-ready",
+      "operationId": "batch-4-д4-оп-3",
+      "batchId": "batch-4",
+      "areaId": "area-bench",
+      "readyAt": 1958
+    },
+    {
+      "at": 1958,
+      "type": "operation-completed",
+      "operationId": "batch-4-д5-оп-2",
+      "batchId": "batch-4",
+      "resourceId": "area-heat-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 1958,
+      "type": "operation-ready",
+      "operationId": "batch-4-д5-оп-3",
+      "batchId": "batch-4",
+      "areaId": "area-bench",
+      "readyAt": 1958
+    },
+    {
+      "at": 1958,
+      "type": "operation-completed",
+      "operationId": "batch-6-д1-оп-1",
+      "batchId": "batch-6",
+      "resourceId": "area-heat-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 1958,
+      "type": "operation-ready",
+      "operationId": "batch-6-д1-оп-2",
+      "batchId": "batch-6",
+      "areaId": "area-bench",
+      "readyAt": 1958
+    },
+    {
+      "at": 1958,
+      "type": "operation-started",
+      "operationId": "batch-6-д2-оп-1",
+      "batchId": "batch-6",
+      "areaId": "area-heat",
+      "resourceId": "area-heat-1",
+      "startedAt": 1958
+    },
+    {
+      "at": 1958,
+      "type": "operation-started",
+      "operationId": "batch-6-д3-оп-1",
+      "batchId": "batch-6",
+      "areaId": "area-heat",
+      "resourceId": "area-heat-1",
+      "startedAt": 1958
+    },
+    {
+      "at": 1958,
+      "type": "operation-started",
+      "operationId": "batch-6-д4-оп-1",
+      "batchId": "batch-6",
+      "areaId": "area-heat",
+      "resourceId": "area-heat-1",
+      "startedAt": 1958
+    },
+    {
+      "at": 1958,
       "type": "part-ready",
       "partId": "batch-1-д1",
       "batchId": "batch-1",
@@ -273,7 +4046,7 @@
       "sequence": 3
     },
     {
-      "at": 1552,
+      "at": 1958,
       "type": "part-closed",
       "partId": "batch-1-д1",
       "batchId": "batch-1",
@@ -282,7 +4055,7 @@
       "sequence": 2
     },
     {
-      "at": 1552,
+      "at": 1958,
       "type": "part-ready",
       "partId": "batch-1-д2",
       "batchId": "batch-1",
@@ -291,7 +4064,7 @@
       "sequence": 3
     },
     {
-      "at": 1552,
+      "at": 1958,
       "type": "part-closed",
       "partId": "batch-1-д2",
       "batchId": "batch-1",
@@ -300,7 +4073,886 @@
       "sequence": 2
     },
     {
-      "at": 2000,
+      "at": 1958,
+      "type": "part-started",
+      "partId": "batch-1-д3",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-heat",
+      "sequence": 2
+    },
+    {
+      "at": 1958,
+      "type": "part-started",
+      "partId": "batch-1-д4",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-heat",
+      "sequence": 2
+    },
+    {
+      "at": 1958,
+      "type": "part-started",
+      "partId": "batch-3-д1",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-heat",
+      "sequence": 1
+    },
+    {
+      "at": 1958,
+      "type": "part-started",
+      "partId": "batch-3-д2",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-heat",
+      "sequence": 1
+    },
+    {
+      "at": 1958,
+      "type": "part-started",
+      "partId": "batch-3-д3",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-heat",
+      "sequence": 1
+    },
+    {
+      "at": 1958,
+      "type": "part-ready",
+      "partId": "batch-4-д1",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-bench",
+      "sequence": 3
+    },
+    {
+      "at": 1958,
+      "type": "part-started",
+      "partId": "batch-4-д1",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-bench",
+      "sequence": 3
+    },
+    {
+      "at": 1958,
+      "type": "part-closed",
+      "partId": "batch-4-д1",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-heat",
+      "sequence": 2
+    },
+    {
+      "at": 1958,
+      "type": "part-ready",
+      "partId": "batch-4-д2",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-bench",
+      "sequence": 3
+    },
+    {
+      "at": 1958,
+      "type": "part-closed",
+      "partId": "batch-4-д2",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-heat",
+      "sequence": 2
+    },
+    {
+      "at": 1958,
+      "type": "part-ready",
+      "partId": "batch-4-д3",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-bench",
+      "sequence": 3
+    },
+    {
+      "at": 1958,
+      "type": "part-closed",
+      "partId": "batch-4-д3",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-heat",
+      "sequence": 2
+    },
+    {
+      "at": 1958,
+      "type": "part-ready",
+      "partId": "batch-4-д4",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-bench",
+      "sequence": 3
+    },
+    {
+      "at": 1958,
+      "type": "part-closed",
+      "partId": "batch-4-д4",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-heat",
+      "sequence": 2
+    },
+    {
+      "at": 1958,
+      "type": "part-ready",
+      "partId": "batch-4-д5",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-bench",
+      "sequence": 3
+    },
+    {
+      "at": 1958,
+      "type": "part-closed",
+      "partId": "batch-4-д5",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-heat",
+      "sequence": 2
+    },
+    {
+      "at": 1958,
+      "type": "part-ready",
+      "partId": "batch-6-д1",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 1958,
+      "type": "part-closed",
+      "partId": "batch-6-д1",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-heat",
+      "sequence": 1
+    },
+    {
+      "at": 1958,
+      "type": "part-started",
+      "partId": "batch-6-д2",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-heat",
+      "sequence": 1
+    },
+    {
+      "at": 1958,
+      "type": "part-started",
+      "partId": "batch-6-д3",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-heat",
+      "sequence": 1
+    },
+    {
+      "at": 1958,
+      "type": "part-started",
+      "partId": "batch-6-д4",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-heat",
+      "sequence": 1
+    },
+    {
+      "at": 2057,
+      "type": "operation-completed",
+      "operationId": "batch-4-д1-оп-3",
+      "batchId": "batch-4",
+      "resourceId": "area-bench-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 2057,
+      "type": "operation-ready",
+      "operationId": "batch-4-д1-оп-4",
+      "batchId": "batch-4",
+      "areaId": "area-test",
+      "readyAt": 2057
+    },
+    {
+      "at": 2057,
+      "type": "operation-started",
+      "operationId": "batch-4-д1-оп-4",
+      "batchId": "batch-4",
+      "areaId": "area-test",
+      "resourceId": "area-test-1",
+      "startedAt": 2057
+    },
+    {
+      "at": 2057,
+      "type": "operation-started",
+      "operationId": "batch-4-д2-оп-3",
+      "batchId": "batch-4",
+      "areaId": "area-bench",
+      "resourceId": "area-bench-1",
+      "startedAt": 2057
+    },
+    {
+      "at": 2057,
+      "type": "part-ready",
+      "partId": "batch-4-д1",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 4
+    },
+    {
+      "at": 2057,
+      "type": "part-started",
+      "partId": "batch-4-д1",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 4
+    },
+    {
+      "at": 2057,
+      "type": "part-closed",
+      "partId": "batch-4-д1",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-bench",
+      "sequence": 3
+    },
+    {
+      "at": 2057,
+      "type": "part-started",
+      "partId": "batch-4-д2",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-bench",
+      "sequence": 3
+    },
+    {
+      "at": 2114,
+      "type": "operation-completed",
+      "operationId": "batch-4-д1-оп-4",
+      "batchId": "batch-4",
+      "resourceId": "area-test-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 2114,
+      "type": "operation-ready",
+      "operationId": "batch-4-д1-оп-5",
+      "batchId": "batch-4",
+      "areaId": "area-final",
+      "readyAt": 2114
+    },
+    {
+      "at": 2114,
+      "type": "operation-started",
+      "operationId": "batch-4-д1-оп-5",
+      "batchId": "batch-4",
+      "areaId": "area-final",
+      "resourceId": "area-final-1",
+      "startedAt": 2114
+    },
+    {
+      "at": 2114,
+      "type": "part-ready",
+      "partId": "batch-4-д1",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-final",
+      "sequence": 5
+    },
+    {
+      "at": 2114,
+      "type": "part-started",
+      "partId": "batch-4-д1",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-final",
+      "sequence": 5
+    },
+    {
+      "at": 2114,
+      "type": "part-closed",
+      "partId": "batch-4-д1",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 4
+    },
+    {
+      "at": 2142,
+      "type": "operation-completed",
+      "operationId": "batch-4-д1-оп-5",
+      "batchId": "batch-4",
+      "resourceId": "area-final-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 2142,
+      "type": "operation-ready",
+      "operationId": "batch-4-д1-оп-6",
+      "batchId": "batch-4",
+      "areaId": "area-fg",
+      "readyAt": 2142
+    },
+    {
+      "at": 2142,
+      "type": "operation-completed",
+      "operationId": "batch-4-д1-оп-6",
+      "batchId": "batch-4",
+      "resourceId": null,
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 2142,
+      "type": "part-ready",
+      "partId": "batch-4-д1",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-fg",
+      "sequence": 6
+    },
+    {
+      "at": 2142,
+      "type": "part-closed",
+      "partId": "batch-4-д1",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-final",
+      "sequence": 5
+    },
+    {
+      "at": 2142,
+      "type": "part-stock",
+      "partId": "batch-4-д1",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-fg",
+      "sequence": 6
+    },
+    {
+      "at": 2148,
+      "type": "operation-completed",
+      "operationId": "batch-4-д2-оп-3",
+      "batchId": "batch-4",
+      "resourceId": "area-bench-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 2148,
+      "type": "operation-ready",
+      "operationId": "batch-4-д2-оп-4",
+      "batchId": "batch-4",
+      "areaId": "area-test",
+      "readyAt": 2148
+    },
+    {
+      "at": 2148,
+      "type": "part-ready",
+      "partId": "batch-4-д2",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 4
+    },
+    {
+      "at": 2148,
+      "type": "part-closed",
+      "partId": "batch-4-д2",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-bench",
+      "sequence": 3
+    },
+    {
+      "at": 2160,
+      "type": "operation-started",
+      "operationId": "batch-4-д2-оп-4",
+      "batchId": "batch-4",
+      "areaId": "area-test",
+      "resourceId": "area-test-1",
+      "startedAt": 2160
+    },
+    {
+      "at": 2160,
+      "type": "operation-started",
+      "operationId": "batch-4-д3-оп-3",
+      "batchId": "batch-4",
+      "areaId": "area-bench",
+      "resourceId": "area-bench-1",
+      "startedAt": 2160
+    },
+    {
+      "at": 2160,
+      "type": "part-started",
+      "partId": "batch-4-д2",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 4
+    },
+    {
+      "at": 2160,
+      "type": "part-started",
+      "partId": "batch-4-д3",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-bench",
+      "sequence": 3
+    },
+    {
+      "at": 2214,
+      "type": "operation-completed",
+      "operationId": "batch-4-д2-оп-4",
+      "batchId": "batch-4",
+      "resourceId": "area-test-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 2214,
+      "type": "operation-ready",
+      "operationId": "batch-4-д2-оп-5",
+      "batchId": "batch-4",
+      "areaId": "area-final",
+      "readyAt": 2214
+    },
+    {
+      "at": 2214,
+      "type": "operation-started",
+      "operationId": "batch-4-д2-оп-5",
+      "batchId": "batch-4",
+      "areaId": "area-final",
+      "resourceId": "area-final-1",
+      "startedAt": 2214
+    },
+    {
+      "at": 2214,
+      "type": "part-ready",
+      "partId": "batch-4-д2",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-final",
+      "sequence": 5
+    },
+    {
+      "at": 2214,
+      "type": "part-started",
+      "partId": "batch-4-д2",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-final",
+      "sequence": 5
+    },
+    {
+      "at": 2214,
+      "type": "part-closed",
+      "partId": "batch-4-д2",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 4
+    },
+    {
+      "at": 2242,
+      "type": "operation-completed",
+      "operationId": "batch-4-д2-оп-5",
+      "batchId": "batch-4",
+      "resourceId": "area-final-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 2242,
+      "type": "operation-ready",
+      "operationId": "batch-4-д2-оп-6",
+      "batchId": "batch-4",
+      "areaId": "area-fg",
+      "readyAt": 2242
+    },
+    {
+      "at": 2242,
+      "type": "operation-completed",
+      "operationId": "batch-4-д2-оп-6",
+      "batchId": "batch-4",
+      "resourceId": null,
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 2242,
+      "type": "part-ready",
+      "partId": "batch-4-д2",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-fg",
+      "sequence": 6
+    },
+    {
+      "at": 2242,
+      "type": "part-closed",
+      "partId": "batch-4-д2",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-final",
+      "sequence": 5
+    },
+    {
+      "at": 2242,
+      "type": "part-stock",
+      "partId": "batch-4-д2",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-fg",
+      "sequence": 6
+    },
+    {
+      "at": 2253,
+      "type": "operation-completed",
+      "operationId": "batch-4-д3-оп-3",
+      "batchId": "batch-4",
+      "resourceId": "area-bench-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 2253,
+      "type": "operation-ready",
+      "operationId": "batch-4-д3-оп-4",
+      "batchId": "batch-4",
+      "areaId": "area-test",
+      "readyAt": 2253
+    },
+    {
+      "at": 2253,
+      "type": "operation-started",
+      "operationId": "batch-4-д3-оп-4",
+      "batchId": "batch-4",
+      "areaId": "area-test",
+      "resourceId": "area-test-1",
+      "startedAt": 2253
+    },
+    {
+      "at": 2253,
+      "type": "operation-started",
+      "operationId": "batch-4-д4-оп-3",
+      "batchId": "batch-4",
+      "areaId": "area-bench",
+      "resourceId": "area-bench-1",
+      "startedAt": 2253
+    },
+    {
+      "at": 2253,
+      "type": "part-ready",
+      "partId": "batch-4-д3",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 4
+    },
+    {
+      "at": 2253,
+      "type": "part-started",
+      "partId": "batch-4-д3",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 4
+    },
+    {
+      "at": 2253,
+      "type": "part-closed",
+      "partId": "batch-4-д3",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-bench",
+      "sequence": 3
+    },
+    {
+      "at": 2253,
+      "type": "part-started",
+      "partId": "batch-4-д4",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-bench",
+      "sequence": 3
+    },
+    {
+      "at": 2307,
+      "type": "operation-completed",
+      "operationId": "batch-4-д3-оп-4",
+      "batchId": "batch-4",
+      "resourceId": "area-test-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 2307,
+      "type": "operation-ready",
+      "operationId": "batch-4-д3-оп-5",
+      "batchId": "batch-4",
+      "areaId": "area-final",
+      "readyAt": 2307
+    },
+    {
+      "at": 2307,
+      "type": "operation-started",
+      "operationId": "batch-4-д3-оп-5",
+      "batchId": "batch-4",
+      "areaId": "area-final",
+      "resourceId": "area-final-1",
+      "startedAt": 2307
+    },
+    {
+      "at": 2307,
+      "type": "part-ready",
+      "partId": "batch-4-д3",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-final",
+      "sequence": 5
+    },
+    {
+      "at": 2307,
+      "type": "part-started",
+      "partId": "batch-4-д3",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-final",
+      "sequence": 5
+    },
+    {
+      "at": 2307,
+      "type": "part-closed",
+      "partId": "batch-4-д3",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 4
+    },
+    {
+      "at": 2335,
+      "type": "operation-completed",
+      "operationId": "batch-4-д4-оп-3",
+      "batchId": "batch-4",
+      "resourceId": "area-bench-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 2335,
+      "type": "operation-ready",
+      "operationId": "batch-4-д4-оп-4",
+      "batchId": "batch-4",
+      "areaId": "area-test",
+      "readyAt": 2335
+    },
+    {
+      "at": 2335,
+      "type": "operation-started",
+      "operationId": "batch-4-д4-оп-4",
+      "batchId": "batch-4",
+      "areaId": "area-test",
+      "resourceId": "area-test-1",
+      "startedAt": 2335
+    },
+    {
+      "at": 2335,
+      "type": "operation-started",
+      "operationId": "batch-4-д5-оп-3",
+      "batchId": "batch-4",
+      "areaId": "area-bench",
+      "resourceId": "area-bench-1",
+      "startedAt": 2335
+    },
+    {
+      "at": 2335,
+      "type": "part-ready",
+      "partId": "batch-4-д4",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 4
+    },
+    {
+      "at": 2335,
+      "type": "part-started",
+      "partId": "batch-4-д4",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 4
+    },
+    {
+      "at": 2335,
+      "type": "part-closed",
+      "partId": "batch-4-д4",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-bench",
+      "sequence": 3
+    },
+    {
+      "at": 2335,
+      "type": "part-started",
+      "partId": "batch-4-д5",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-bench",
+      "sequence": 3
+    },
+    {
+      "at": 2339,
+      "type": "operation-completed",
+      "operationId": "batch-4-д3-оп-5",
+      "batchId": "batch-4",
+      "resourceId": "area-final-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 2339,
+      "type": "operation-ready",
+      "operationId": "batch-4-д3-оп-6",
+      "batchId": "batch-4",
+      "areaId": "area-fg",
+      "readyAt": 2339
+    },
+    {
+      "at": 2339,
+      "type": "operation-completed",
+      "operationId": "batch-4-д3-оп-6",
+      "batchId": "batch-4",
+      "resourceId": null,
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 2339,
+      "type": "part-ready",
+      "partId": "batch-4-д3",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-fg",
+      "sequence": 6
+    },
+    {
+      "at": 2339,
+      "type": "part-closed",
+      "partId": "batch-4-д3",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-final",
+      "sequence": 5
+    },
+    {
+      "at": 2339,
+      "type": "part-stock",
+      "partId": "batch-4-д3",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-fg",
+      "sequence": 6
+    },
+    {
+      "at": 2398,
+      "type": "operation-completed",
+      "operationId": "batch-4-д4-оп-4",
+      "batchId": "batch-4",
+      "resourceId": "area-test-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 2398,
+      "type": "operation-ready",
+      "operationId": "batch-4-д4-оп-5",
+      "batchId": "batch-4",
+      "areaId": "area-final",
+      "readyAt": 2398
+    },
+    {
+      "at": 2398,
+      "type": "operation-started",
+      "operationId": "batch-4-д4-оп-5",
+      "batchId": "batch-4",
+      "areaId": "area-final",
+      "resourceId": "area-final-1",
+      "startedAt": 2398
+    },
+    {
+      "at": 2398,
+      "type": "part-ready",
+      "partId": "batch-4-д4",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-final",
+      "sequence": 5
+    },
+    {
+      "at": 2398,
+      "type": "part-started",
+      "partId": "batch-4-д4",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-final",
+      "sequence": 5
+    },
+    {
+      "at": 2398,
+      "type": "part-closed",
+      "partId": "batch-4-д4",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 4
+    },
+    {
+      "at": 2418,
+      "type": "operation-started",
+      "operationId": "batch-1-д1-оп-3",
+      "batchId": "batch-1",
+      "areaId": "area-bench",
+      "resourceId": "area-bench-1",
+      "startedAt": 2418
+    },
+    {
+      "at": 2418,
+      "type": "operation-completed",
+      "operationId": "batch-4-д5-оп-3",
+      "batchId": "batch-4",
+      "resourceId": "area-bench-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 2418,
+      "type": "operation-ready",
+      "operationId": "batch-4-д5-оп-4",
+      "batchId": "batch-4",
+      "areaId": "area-test",
+      "readyAt": 2418
+    },
+    {
+      "at": 2418,
+      "type": "operation-started",
+      "operationId": "batch-4-д5-оп-4",
+      "batchId": "batch-4",
+      "areaId": "area-test",
+      "resourceId": "area-test-1",
+      "startedAt": 2418
+    },
+    {
+      "at": 2418,
       "type": "part-started",
       "partId": "batch-1-д1",
       "batchId": "batch-1",
@@ -309,7 +4961,201 @@
       "sequence": 3
     },
     {
-      "at": 2095,
+      "at": 2418,
+      "type": "part-ready",
+      "partId": "batch-4-д5",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 4
+    },
+    {
+      "at": 2418,
+      "type": "part-started",
+      "partId": "batch-4-д5",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 4
+    },
+    {
+      "at": 2418,
+      "type": "part-closed",
+      "partId": "batch-4-д5",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-bench",
+      "sequence": 3
+    },
+    {
+      "at": 2425,
+      "type": "operation-completed",
+      "operationId": "batch-4-д4-оп-5",
+      "batchId": "batch-4",
+      "resourceId": "area-final-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 2425,
+      "type": "operation-ready",
+      "operationId": "batch-4-д4-оп-6",
+      "batchId": "batch-4",
+      "areaId": "area-fg",
+      "readyAt": 2425
+    },
+    {
+      "at": 2425,
+      "type": "operation-completed",
+      "operationId": "batch-4-д4-оп-6",
+      "batchId": "batch-4",
+      "resourceId": null,
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 2425,
+      "type": "part-ready",
+      "partId": "batch-4-д4",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-fg",
+      "sequence": 6
+    },
+    {
+      "at": 2425,
+      "type": "part-closed",
+      "partId": "batch-4-д4",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-final",
+      "sequence": 5
+    },
+    {
+      "at": 2425,
+      "type": "part-stock",
+      "partId": "batch-4-д4",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-fg",
+      "sequence": 6
+    },
+    {
+      "at": 2482,
+      "type": "operation-completed",
+      "operationId": "batch-4-д5-оп-4",
+      "batchId": "batch-4",
+      "resourceId": "area-test-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 2482,
+      "type": "operation-ready",
+      "operationId": "batch-4-д5-оп-5",
+      "batchId": "batch-4",
+      "areaId": "area-final",
+      "readyAt": 2482
+    },
+    {
+      "at": 2482,
+      "type": "operation-started",
+      "operationId": "batch-4-д5-оп-5",
+      "batchId": "batch-4",
+      "areaId": "area-final",
+      "resourceId": "area-final-1",
+      "startedAt": 2482
+    },
+    {
+      "at": 2482,
+      "type": "part-ready",
+      "partId": "batch-4-д5",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-final",
+      "sequence": 5
+    },
+    {
+      "at": 2482,
+      "type": "part-started",
+      "partId": "batch-4-д5",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-final",
+      "sequence": 5
+    },
+    {
+      "at": 2482,
+      "type": "part-closed",
+      "partId": "batch-4-д5",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 4
+    },
+    {
+      "at": 2513,
+      "type": "operation-completed",
+      "operationId": "batch-1-д1-оп-3",
+      "batchId": "batch-1",
+      "resourceId": "area-bench-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 2513,
+      "type": "operation-ready",
+      "operationId": "batch-1-д1-оп-4",
+      "batchId": "batch-1",
+      "areaId": "area-test",
+      "readyAt": 2513
+    },
+    {
+      "at": 2513,
+      "type": "operation-started",
+      "operationId": "batch-1-д1-оп-4",
+      "batchId": "batch-1",
+      "areaId": "area-test",
+      "resourceId": "area-test-1",
+      "startedAt": 2513
+    },
+    {
+      "at": 2513,
+      "type": "operation-started",
+      "operationId": "batch-1-д2-оп-3",
+      "batchId": "batch-1",
+      "areaId": "area-bench",
+      "resourceId": "area-bench-1",
+      "startedAt": 2513
+    },
+    {
+      "at": 2513,
+      "type": "operation-completed",
+      "operationId": "batch-4-д5-оп-5",
+      "batchId": "batch-4",
+      "resourceId": "area-final-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 2513,
+      "type": "operation-ready",
+      "operationId": "batch-4-д5-оп-6",
+      "batchId": "batch-4",
+      "areaId": "area-fg",
+      "readyAt": 2513
+    },
+    {
+      "at": 2513,
+      "type": "operation-completed",
+      "operationId": "batch-4-д5-оп-6",
+      "batchId": "batch-4",
+      "resourceId": null,
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 2513,
       "type": "part-ready",
       "partId": "batch-1-д1",
       "batchId": "batch-1",
@@ -318,7 +5164,7 @@
       "sequence": 4
     },
     {
-      "at": 2095,
+      "at": 2513,
       "type": "part-started",
       "partId": "batch-1-д1",
       "batchId": "batch-1",
@@ -327,7 +5173,7 @@
       "sequence": 4
     },
     {
-      "at": 2095,
+      "at": 2513,
       "type": "part-closed",
       "partId": "batch-1-д1",
       "batchId": "batch-1",
@@ -336,7 +5182,69 @@
       "sequence": 3
     },
     {
-      "at": 2159,
+      "at": 2513,
+      "type": "part-started",
+      "partId": "batch-1-д2",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-bench",
+      "sequence": 3
+    },
+    {
+      "at": 2513,
+      "type": "part-ready",
+      "partId": "batch-4-д5",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-fg",
+      "sequence": 6
+    },
+    {
+      "at": 2513,
+      "type": "part-closed",
+      "partId": "batch-4-д5",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-final",
+      "sequence": 5
+    },
+    {
+      "at": 2513,
+      "type": "part-stock",
+      "partId": "batch-4-д5",
+      "batchId": "batch-4",
+      "typeId": "тип-1",
+      "areaId": "area-fg",
+      "sequence": 6
+    },
+    {
+      "at": 2577,
+      "type": "operation-completed",
+      "operationId": "batch-1-д1-оп-4",
+      "batchId": "batch-1",
+      "resourceId": "area-test-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 2577,
+      "type": "operation-ready",
+      "operationId": "batch-1-д1-оп-5",
+      "batchId": "batch-1",
+      "areaId": "area-final",
+      "readyAt": 2577
+    },
+    {
+      "at": 2577,
+      "type": "operation-started",
+      "operationId": "batch-1-д1-оп-5",
+      "batchId": "batch-1",
+      "areaId": "area-final",
+      "resourceId": "area-final-1",
+      "startedAt": 2577
+    },
+    {
+      "at": 2577,
       "type": "part-ready",
       "partId": "batch-1-д1",
       "batchId": "batch-1",
@@ -345,16 +5253,7 @@
       "sequence": 5
     },
     {
-      "at": 2159,
-      "type": "part-closed",
-      "partId": "batch-1-д1",
-      "batchId": "batch-1",
-      "typeId": "тип-1",
-      "areaId": "area-test",
-      "sequence": 4
-    },
-    {
-      "at": 2160,
+      "at": 2577,
       "type": "part-started",
       "partId": "batch-1-д1",
       "batchId": "batch-1",
@@ -363,8 +5262,70 @@
       "sequence": 5
     },
     {
-      "at": 2160,
+      "at": 2577,
+      "type": "part-closed",
+      "partId": "batch-1-д1",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 4
+    },
+    {
+      "at": 2597,
+      "type": "operation-completed",
+      "operationId": "batch-1-д2-оп-3",
+      "batchId": "batch-1",
+      "resourceId": "area-bench-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 2597,
+      "type": "operation-ready",
+      "operationId": "batch-1-д2-оп-4",
+      "batchId": "batch-1",
+      "areaId": "area-test",
+      "readyAt": 2597
+    },
+    {
+      "at": 2597,
+      "type": "operation-started",
+      "operationId": "batch-1-д2-оп-4",
+      "batchId": "batch-1",
+      "areaId": "area-test",
+      "resourceId": "area-test-1",
+      "startedAt": 2597
+    },
+    {
+      "at": 2597,
+      "type": "operation-started",
+      "operationId": "batch-6-д1-оп-2",
+      "batchId": "batch-6",
+      "areaId": "area-bench",
+      "resourceId": "area-bench-1",
+      "startedAt": 2597
+    },
+    {
+      "at": 2597,
+      "type": "part-ready",
+      "partId": "batch-1-д2",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 4
+    },
+    {
+      "at": 2597,
       "type": "part-started",
+      "partId": "batch-1-д2",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 4
+    },
+    {
+      "at": 2597,
+      "type": "part-closed",
       "partId": "batch-1-д2",
       "batchId": "batch-1",
       "typeId": "тип-1",
@@ -372,7 +5333,42 @@
       "sequence": 3
     },
     {
-      "at": 2187,
+      "at": 2597,
+      "type": "part-started",
+      "partId": "batch-6-д1",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 2604,
+      "type": "operation-completed",
+      "operationId": "batch-1-д1-оп-5",
+      "batchId": "batch-1",
+      "resourceId": "area-final-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 2604,
+      "type": "operation-ready",
+      "operationId": "batch-1-д1-оп-6",
+      "batchId": "batch-1",
+      "areaId": "area-fg",
+      "readyAt": 2604
+    },
+    {
+      "at": 2604,
+      "type": "operation-completed",
+      "operationId": "batch-1-д1-оп-6",
+      "batchId": "batch-1",
+      "resourceId": null,
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 2604,
       "type": "part-ready",
       "partId": "batch-1-д1",
       "batchId": "batch-1",
@@ -381,7 +5377,7 @@
       "sequence": 6
     },
     {
-      "at": 2187,
+      "at": 2604,
       "type": "part-closed",
       "partId": "batch-1-д1",
       "batchId": "batch-1",
@@ -390,7 +5386,7 @@
       "sequence": 5
     },
     {
-      "at": 2187,
+      "at": 2604,
       "type": "part-stock",
       "partId": "batch-1-д1",
       "batchId": "batch-1",
@@ -399,34 +5395,33 @@
       "sequence": 6
     },
     {
-      "at": 2244,
-      "type": "part-ready",
-      "partId": "batch-1-д2",
+      "at": 2655,
+      "type": "operation-completed",
+      "operationId": "batch-1-д2-оп-4",
       "batchId": "batch-1",
-      "typeId": "тип-1",
-      "areaId": "area-test",
-      "sequence": 4
+      "resourceId": "area-test-1",
+      "done": 1,
+      "good": 1
     },
     {
-      "at": 2244,
-      "type": "part-started",
-      "partId": "batch-1-д2",
+      "at": 2655,
+      "type": "operation-ready",
+      "operationId": "batch-1-д2-оп-5",
       "batchId": "batch-1",
-      "typeId": "тип-1",
-      "areaId": "area-test",
-      "sequence": 4
+      "areaId": "area-final",
+      "readyAt": 2655
     },
     {
-      "at": 2244,
-      "type": "part-closed",
-      "partId": "batch-1-д2",
+      "at": 2655,
+      "type": "operation-started",
+      "operationId": "batch-1-д2-оп-5",
       "batchId": "batch-1",
-      "typeId": "тип-1",
-      "areaId": "area-bench",
-      "sequence": 3
+      "areaId": "area-final",
+      "resourceId": "area-final-1",
+      "startedAt": 2655
     },
     {
-      "at": 2302,
+      "at": 2655,
       "type": "part-ready",
       "partId": "batch-1-д2",
       "batchId": "batch-1",
@@ -435,7 +5430,7 @@
       "sequence": 5
     },
     {
-      "at": 2302,
+      "at": 2655,
       "type": "part-started",
       "partId": "batch-1-д2",
       "batchId": "batch-1",
@@ -444,7 +5439,7 @@
       "sequence": 5
     },
     {
-      "at": 2302,
+      "at": 2655,
       "type": "part-closed",
       "partId": "batch-1-д2",
       "batchId": "batch-1",
@@ -453,7 +5448,33 @@
       "sequence": 4
     },
     {
-      "at": 2330,
+      "at": 2683,
+      "type": "operation-completed",
+      "operationId": "batch-1-д2-оп-5",
+      "batchId": "batch-1",
+      "resourceId": "area-final-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 2683,
+      "type": "operation-ready",
+      "operationId": "batch-1-д2-оп-6",
+      "batchId": "batch-1",
+      "areaId": "area-fg",
+      "readyAt": 2683
+    },
+    {
+      "at": 2683,
+      "type": "operation-completed",
+      "operationId": "batch-1-д2-оп-6",
+      "batchId": "batch-1",
+      "resourceId": null,
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 2683,
       "type": "part-ready",
       "partId": "batch-1-д2",
       "batchId": "batch-1",
@@ -462,7 +5483,7 @@
       "sequence": 6
     },
     {
-      "at": 2330,
+      "at": 2683,
       "type": "part-closed",
       "partId": "batch-1-д2",
       "batchId": "batch-1",
@@ -471,13 +5492,119 @@
       "sequence": 5
     },
     {
-      "at": 2330,
+      "at": 2683,
       "type": "part-stock",
       "partId": "batch-1-д2",
       "batchId": "batch-1",
       "typeId": "тип-1",
       "areaId": "area-fg",
       "sequence": 6
+    },
+    {
+      "at": 2684,
+      "type": "operation-completed",
+      "operationId": "batch-6-д1-оп-2",
+      "batchId": "batch-6",
+      "resourceId": "area-bench-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 2684,
+      "type": "operation-ready",
+      "operationId": "batch-6-д1-оп-3",
+      "batchId": "batch-6",
+      "areaId": "area-final",
+      "readyAt": 2684
+    },
+    {
+      "at": 2684,
+      "type": "operation-started",
+      "operationId": "batch-6-д1-оп-3",
+      "batchId": "batch-6",
+      "areaId": "area-final",
+      "resourceId": "area-final-1",
+      "startedAt": 2684
+    },
+    {
+      "at": 2684,
+      "type": "part-ready",
+      "partId": "batch-6-д1",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-final",
+      "sequence": 3
+    },
+    {
+      "at": 2684,
+      "type": "part-started",
+      "partId": "batch-6-д1",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-final",
+      "sequence": 3
+    },
+    {
+      "at": 2684,
+      "type": "part-closed",
+      "partId": "batch-6-д1",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 2715,
+      "type": "operation-completed",
+      "operationId": "batch-6-д1-оп-3",
+      "batchId": "batch-6",
+      "resourceId": "area-final-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 2715,
+      "type": "operation-ready",
+      "operationId": "batch-6-д1-оп-4",
+      "batchId": "batch-6",
+      "areaId": "area-fg",
+      "readyAt": 2715
+    },
+    {
+      "at": 2715,
+      "type": "operation-completed",
+      "operationId": "batch-6-д1-оп-4",
+      "batchId": "batch-6",
+      "resourceId": null,
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 2715,
+      "type": "part-ready",
+      "partId": "batch-6-д1",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-fg",
+      "sequence": 4
+    },
+    {
+      "at": 2715,
+      "type": "part-closed",
+      "partId": "batch-6-д1",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-final",
+      "sequence": 3
+    },
+    {
+      "at": 2715,
+      "type": "part-stock",
+      "partId": "batch-6-д1",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-fg",
+      "sequence": 4
     },
     {
       "at": 2880,
@@ -487,53 +5614,1389 @@
     },
     {
       "at": 2880,
-      "type": "batch-appeared",
-      "batchId": "batch-7",
-      "orderId": "order-5",
-      "appearedAt": 2880,
-      "qty": 2
-    },
-    {
-      "at": 2880,
       "type": "decision-applied",
-      "decisionType": "accept-order",
       "batchId": "batch-7",
+      "decisionType": "accept-order",
       "appliedAt": 2880,
       "rank": null
     },
     {
-      "at": 2880,
-      "type": "decision-applied",
-      "decisionType": "priority",
-      "batchId": "batch-7",
-      "appliedAt": 2880,
-      "rank": 0
-    },
-    {
-      "at": 2880,
-      "type": "operation-ready",
-      "operationId": "batch-7-д1-оп-0",
-      "batchId": "batch-7",
-      "areaId": "area-cnc-turn",
-      "readyAt": 2880
-    },
-    {
-      "at": 2880,
-      "type": "operation-started",
-      "operationId": "batch-7-д1-оп-0",
-      "batchId": "batch-7",
-      "areaId": "area-cnc-turn",
-      "resourceId": "area-cnc-turn-1",
-      "startedAt": 2880
-    },
-    {
-      "at": 2941,
+      "at": 3398,
       "type": "operation-completed",
-      "operationId": "batch-7-д1-оп-0",
-      "batchId": "batch-7",
-      "resourceId": "area-cnc-turn-1",
+      "operationId": "batch-1-д3-оп-2",
+      "batchId": "batch-1",
+      "resourceId": "area-heat-1",
       "done": 1,
       "good": 1
+    },
+    {
+      "at": 3398,
+      "type": "operation-ready",
+      "operationId": "batch-1-д3-оп-3",
+      "batchId": "batch-1",
+      "areaId": "area-bench",
+      "readyAt": 3398
+    },
+    {
+      "at": 3398,
+      "type": "operation-started",
+      "operationId": "batch-1-д3-оп-3",
+      "batchId": "batch-1",
+      "areaId": "area-bench",
+      "resourceId": "area-bench-1",
+      "startedAt": 3398
+    },
+    {
+      "at": 3398,
+      "type": "operation-completed",
+      "operationId": "batch-1-д4-оп-2",
+      "batchId": "batch-1",
+      "resourceId": "area-heat-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 3398,
+      "type": "operation-ready",
+      "operationId": "batch-1-д4-оп-3",
+      "batchId": "batch-1",
+      "areaId": "area-bench",
+      "readyAt": 3398
+    },
+    {
+      "at": 3398,
+      "type": "operation-completed",
+      "operationId": "batch-3-д1-оп-1",
+      "batchId": "batch-3",
+      "resourceId": "area-heat-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 3398,
+      "type": "operation-ready",
+      "operationId": "batch-3-д1-оп-2",
+      "batchId": "batch-3",
+      "areaId": "area-bench",
+      "readyAt": 3398
+    },
+    {
+      "at": 3398,
+      "type": "operation-completed",
+      "operationId": "batch-3-д2-оп-1",
+      "batchId": "batch-3",
+      "resourceId": "area-heat-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 3398,
+      "type": "operation-ready",
+      "operationId": "batch-3-д2-оп-2",
+      "batchId": "batch-3",
+      "areaId": "area-bench",
+      "readyAt": 3398
+    },
+    {
+      "at": 3398,
+      "type": "operation-completed",
+      "operationId": "batch-3-д3-оп-1",
+      "batchId": "batch-3",
+      "resourceId": "area-heat-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 3398,
+      "type": "operation-ready",
+      "operationId": "batch-3-д3-оп-2",
+      "batchId": "batch-3",
+      "areaId": "area-bench",
+      "readyAt": 3398
+    },
+    {
+      "at": 3398,
+      "type": "operation-completed",
+      "operationId": "batch-6-д2-оп-1",
+      "batchId": "batch-6",
+      "resourceId": "area-heat-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 3398,
+      "type": "operation-ready",
+      "operationId": "batch-6-д2-оп-2",
+      "batchId": "batch-6",
+      "areaId": "area-bench",
+      "readyAt": 3398
+    },
+    {
+      "at": 3398,
+      "type": "operation-completed",
+      "operationId": "batch-6-д3-оп-1",
+      "batchId": "batch-6",
+      "resourceId": "area-heat-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 3398,
+      "type": "operation-ready",
+      "operationId": "batch-6-д3-оп-2",
+      "batchId": "batch-6",
+      "areaId": "area-bench",
+      "readyAt": 3398
+    },
+    {
+      "at": 3398,
+      "type": "operation-completed",
+      "operationId": "batch-6-д4-оп-1",
+      "batchId": "batch-6",
+      "resourceId": "area-heat-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 3398,
+      "type": "operation-ready",
+      "operationId": "batch-6-д4-оп-2",
+      "batchId": "batch-6",
+      "areaId": "area-bench",
+      "readyAt": 3398
+    },
+    {
+      "at": 3398,
+      "type": "part-ready",
+      "partId": "batch-1-д3",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-bench",
+      "sequence": 3
+    },
+    {
+      "at": 3398,
+      "type": "part-started",
+      "partId": "batch-1-д3",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-bench",
+      "sequence": 3
+    },
+    {
+      "at": 3398,
+      "type": "part-closed",
+      "partId": "batch-1-д3",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-heat",
+      "sequence": 2
+    },
+    {
+      "at": 3398,
+      "type": "part-ready",
+      "partId": "batch-1-д4",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-bench",
+      "sequence": 3
+    },
+    {
+      "at": 3398,
+      "type": "part-closed",
+      "partId": "batch-1-д4",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-heat",
+      "sequence": 2
+    },
+    {
+      "at": 3398,
+      "type": "part-ready",
+      "partId": "batch-3-д1",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 3398,
+      "type": "part-closed",
+      "partId": "batch-3-д1",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-heat",
+      "sequence": 1
+    },
+    {
+      "at": 3398,
+      "type": "part-ready",
+      "partId": "batch-3-д2",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 3398,
+      "type": "part-closed",
+      "partId": "batch-3-д2",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-heat",
+      "sequence": 1
+    },
+    {
+      "at": 3398,
+      "type": "part-ready",
+      "partId": "batch-3-д3",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 3398,
+      "type": "part-closed",
+      "partId": "batch-3-д3",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-heat",
+      "sequence": 1
+    },
+    {
+      "at": 3398,
+      "type": "part-ready",
+      "partId": "batch-6-д2",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 3398,
+      "type": "part-closed",
+      "partId": "batch-6-д2",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-heat",
+      "sequence": 1
+    },
+    {
+      "at": 3398,
+      "type": "part-ready",
+      "partId": "batch-6-д3",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 3398,
+      "type": "part-closed",
+      "partId": "batch-6-д3",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-heat",
+      "sequence": 1
+    },
+    {
+      "at": 3398,
+      "type": "part-ready",
+      "partId": "batch-6-д4",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 3398,
+      "type": "part-closed",
+      "partId": "batch-6-д4",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-heat",
+      "sequence": 1
+    },
+    {
+      "at": 3484,
+      "type": "operation-completed",
+      "operationId": "batch-1-д3-оп-3",
+      "batchId": "batch-1",
+      "resourceId": "area-bench-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 3484,
+      "type": "operation-ready",
+      "operationId": "batch-1-д3-оп-4",
+      "batchId": "batch-1",
+      "areaId": "area-test",
+      "readyAt": 3484
+    },
+    {
+      "at": 3484,
+      "type": "operation-started",
+      "operationId": "batch-1-д3-оп-4",
+      "batchId": "batch-1",
+      "areaId": "area-test",
+      "resourceId": "area-test-1",
+      "startedAt": 3484
+    },
+    {
+      "at": 3484,
+      "type": "operation-started",
+      "operationId": "batch-1-д4-оп-3",
+      "batchId": "batch-1",
+      "areaId": "area-bench",
+      "resourceId": "area-bench-1",
+      "startedAt": 3484
+    },
+    {
+      "at": 3484,
+      "type": "part-ready",
+      "partId": "batch-1-д3",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 4
+    },
+    {
+      "at": 3484,
+      "type": "part-started",
+      "partId": "batch-1-д3",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 4
+    },
+    {
+      "at": 3484,
+      "type": "part-closed",
+      "partId": "batch-1-д3",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-bench",
+      "sequence": 3
+    },
+    {
+      "at": 3484,
+      "type": "part-started",
+      "partId": "batch-1-д4",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-bench",
+      "sequence": 3
+    },
+    {
+      "at": 3548,
+      "type": "operation-completed",
+      "operationId": "batch-1-д3-оп-4",
+      "batchId": "batch-1",
+      "resourceId": "area-test-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 3548,
+      "type": "operation-ready",
+      "operationId": "batch-1-д3-оп-5",
+      "batchId": "batch-1",
+      "areaId": "area-final",
+      "readyAt": 3548
+    },
+    {
+      "at": 3548,
+      "type": "operation-started",
+      "operationId": "batch-1-д3-оп-5",
+      "batchId": "batch-1",
+      "areaId": "area-final",
+      "resourceId": "area-final-1",
+      "startedAt": 3548
+    },
+    {
+      "at": 3548,
+      "type": "part-ready",
+      "partId": "batch-1-д3",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-final",
+      "sequence": 5
+    },
+    {
+      "at": 3548,
+      "type": "part-started",
+      "partId": "batch-1-д3",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-final",
+      "sequence": 5
+    },
+    {
+      "at": 3548,
+      "type": "part-closed",
+      "partId": "batch-1-д3",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 4
+    },
+    {
+      "at": 3577,
+      "type": "operation-completed",
+      "operationId": "batch-1-д3-оп-5",
+      "batchId": "batch-1",
+      "resourceId": "area-final-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 3577,
+      "type": "operation-ready",
+      "operationId": "batch-1-д3-оп-6",
+      "batchId": "batch-1",
+      "areaId": "area-fg",
+      "readyAt": 3577
+    },
+    {
+      "at": 3577,
+      "type": "operation-completed",
+      "operationId": "batch-1-д3-оп-6",
+      "batchId": "batch-1",
+      "resourceId": null,
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 3577,
+      "type": "part-ready",
+      "partId": "batch-1-д3",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-fg",
+      "sequence": 6
+    },
+    {
+      "at": 3577,
+      "type": "part-closed",
+      "partId": "batch-1-д3",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-final",
+      "sequence": 5
+    },
+    {
+      "at": 3577,
+      "type": "part-stock",
+      "partId": "batch-1-д3",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-fg",
+      "sequence": 6
+    },
+    {
+      "at": 3579,
+      "type": "operation-completed",
+      "operationId": "batch-1-д4-оп-3",
+      "batchId": "batch-1",
+      "resourceId": "area-bench-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 3579,
+      "type": "operation-ready",
+      "operationId": "batch-1-д4-оп-4",
+      "batchId": "batch-1",
+      "areaId": "area-test",
+      "readyAt": 3579
+    },
+    {
+      "at": 3579,
+      "type": "part-ready",
+      "partId": "batch-1-д4",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 4
+    },
+    {
+      "at": 3579,
+      "type": "part-closed",
+      "partId": "batch-1-д4",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-bench",
+      "sequence": 3
+    },
+    {
+      "at": 3600,
+      "type": "operation-started",
+      "operationId": "batch-1-д4-оп-4",
+      "batchId": "batch-1",
+      "areaId": "area-test",
+      "resourceId": "area-test-1",
+      "startedAt": 3600
+    },
+    {
+      "at": 3600,
+      "type": "operation-started",
+      "operationId": "batch-6-д2-оп-2",
+      "batchId": "batch-6",
+      "areaId": "area-bench",
+      "resourceId": "area-bench-1",
+      "startedAt": 3600
+    },
+    {
+      "at": 3600,
+      "type": "part-started",
+      "partId": "batch-1-д4",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 4
+    },
+    {
+      "at": 3600,
+      "type": "part-started",
+      "partId": "batch-6-д2",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 3665,
+      "type": "operation-completed",
+      "operationId": "batch-1-д4-оп-4",
+      "batchId": "batch-1",
+      "resourceId": "area-test-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 3665,
+      "type": "operation-ready",
+      "operationId": "batch-1-д4-оп-5",
+      "batchId": "batch-1",
+      "areaId": "area-final",
+      "readyAt": 3665
+    },
+    {
+      "at": 3665,
+      "type": "operation-started",
+      "operationId": "batch-1-д4-оп-5",
+      "batchId": "batch-1",
+      "areaId": "area-final",
+      "resourceId": "area-final-1",
+      "startedAt": 3665
+    },
+    {
+      "at": 3665,
+      "type": "part-ready",
+      "partId": "batch-1-д4",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-final",
+      "sequence": 5
+    },
+    {
+      "at": 3665,
+      "type": "part-started",
+      "partId": "batch-1-д4",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-final",
+      "sequence": 5
+    },
+    {
+      "at": 3665,
+      "type": "part-closed",
+      "partId": "batch-1-д4",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 4
+    },
+    {
+      "at": 3692,
+      "type": "operation-completed",
+      "operationId": "batch-1-д4-оп-5",
+      "batchId": "batch-1",
+      "resourceId": "area-final-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 3692,
+      "type": "operation-ready",
+      "operationId": "batch-1-д4-оп-6",
+      "batchId": "batch-1",
+      "areaId": "area-fg",
+      "readyAt": 3692
+    },
+    {
+      "at": 3692,
+      "type": "operation-completed",
+      "operationId": "batch-1-д4-оп-6",
+      "batchId": "batch-1",
+      "resourceId": null,
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 3692,
+      "type": "part-ready",
+      "partId": "batch-1-д4",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-fg",
+      "sequence": 6
+    },
+    {
+      "at": 3692,
+      "type": "part-closed",
+      "partId": "batch-1-д4",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-final",
+      "sequence": 5
+    },
+    {
+      "at": 3692,
+      "type": "part-stock",
+      "partId": "batch-1-д4",
+      "batchId": "batch-1",
+      "typeId": "тип-1",
+      "areaId": "area-fg",
+      "sequence": 6
+    },
+    {
+      "at": 3694,
+      "type": "operation-completed",
+      "operationId": "batch-6-д2-оп-2",
+      "batchId": "batch-6",
+      "resourceId": "area-bench-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 3694,
+      "type": "operation-ready",
+      "operationId": "batch-6-д2-оп-3",
+      "batchId": "batch-6",
+      "areaId": "area-final",
+      "readyAt": 3694
+    },
+    {
+      "at": 3694,
+      "type": "operation-started",
+      "operationId": "batch-6-д2-оп-3",
+      "batchId": "batch-6",
+      "areaId": "area-final",
+      "resourceId": "area-final-1",
+      "startedAt": 3694
+    },
+    {
+      "at": 3694,
+      "type": "operation-started",
+      "operationId": "batch-6-д3-оп-2",
+      "batchId": "batch-6",
+      "areaId": "area-bench",
+      "resourceId": "area-bench-1",
+      "startedAt": 3694
+    },
+    {
+      "at": 3694,
+      "type": "part-ready",
+      "partId": "batch-6-д2",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-final",
+      "sequence": 3
+    },
+    {
+      "at": 3694,
+      "type": "part-started",
+      "partId": "batch-6-д2",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-final",
+      "sequence": 3
+    },
+    {
+      "at": 3694,
+      "type": "part-closed",
+      "partId": "batch-6-д2",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 3694,
+      "type": "part-started",
+      "partId": "batch-6-д3",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 3724,
+      "type": "operation-completed",
+      "operationId": "batch-6-д2-оп-3",
+      "batchId": "batch-6",
+      "resourceId": "area-final-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 3724,
+      "type": "operation-ready",
+      "operationId": "batch-6-д2-оп-4",
+      "batchId": "batch-6",
+      "areaId": "area-fg",
+      "readyAt": 3724
+    },
+    {
+      "at": 3724,
+      "type": "operation-completed",
+      "operationId": "batch-6-д2-оп-4",
+      "batchId": "batch-6",
+      "resourceId": null,
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 3724,
+      "type": "part-ready",
+      "partId": "batch-6-д2",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-fg",
+      "sequence": 4
+    },
+    {
+      "at": 3724,
+      "type": "part-closed",
+      "partId": "batch-6-д2",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-final",
+      "sequence": 3
+    },
+    {
+      "at": 3724,
+      "type": "part-stock",
+      "partId": "batch-6-д2",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-fg",
+      "sequence": 4
+    },
+    {
+      "at": 3788,
+      "type": "operation-completed",
+      "operationId": "batch-6-д3-оп-2",
+      "batchId": "batch-6",
+      "resourceId": "area-bench-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 3788,
+      "type": "operation-ready",
+      "operationId": "batch-6-д3-оп-3",
+      "batchId": "batch-6",
+      "areaId": "area-final",
+      "readyAt": 3788
+    },
+    {
+      "at": 3788,
+      "type": "operation-started",
+      "operationId": "batch-6-д3-оп-3",
+      "batchId": "batch-6",
+      "areaId": "area-final",
+      "resourceId": "area-final-1",
+      "startedAt": 3788
+    },
+    {
+      "at": 3788,
+      "type": "operation-started",
+      "operationId": "batch-6-д4-оп-2",
+      "batchId": "batch-6",
+      "areaId": "area-bench",
+      "resourceId": "area-bench-1",
+      "startedAt": 3788
+    },
+    {
+      "at": 3788,
+      "type": "part-ready",
+      "partId": "batch-6-д3",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-final",
+      "sequence": 3
+    },
+    {
+      "at": 3788,
+      "type": "part-started",
+      "partId": "batch-6-д3",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-final",
+      "sequence": 3
+    },
+    {
+      "at": 3788,
+      "type": "part-closed",
+      "partId": "batch-6-д3",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 3788,
+      "type": "part-started",
+      "partId": "batch-6-д4",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 3820,
+      "type": "operation-completed",
+      "operationId": "batch-6-д3-оп-3",
+      "batchId": "batch-6",
+      "resourceId": "area-final-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 3820,
+      "type": "operation-ready",
+      "operationId": "batch-6-д3-оп-4",
+      "batchId": "batch-6",
+      "areaId": "area-fg",
+      "readyAt": 3820
+    },
+    {
+      "at": 3820,
+      "type": "operation-completed",
+      "operationId": "batch-6-д3-оп-4",
+      "batchId": "batch-6",
+      "resourceId": null,
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 3820,
+      "type": "part-ready",
+      "partId": "batch-6-д3",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-fg",
+      "sequence": 4
+    },
+    {
+      "at": 3820,
+      "type": "part-closed",
+      "partId": "batch-6-д3",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-final",
+      "sequence": 3
+    },
+    {
+      "at": 3820,
+      "type": "part-stock",
+      "partId": "batch-6-д3",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-fg",
+      "sequence": 4
+    },
+    {
+      "at": 3879,
+      "type": "operation-started",
+      "operationId": "batch-3-д1-оп-2",
+      "batchId": "batch-3",
+      "areaId": "area-bench",
+      "resourceId": "area-bench-1",
+      "startedAt": 3879
+    },
+    {
+      "at": 3879,
+      "type": "operation-completed",
+      "operationId": "batch-6-д4-оп-2",
+      "batchId": "batch-6",
+      "resourceId": "area-bench-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 3879,
+      "type": "operation-ready",
+      "operationId": "batch-6-д4-оп-3",
+      "batchId": "batch-6",
+      "areaId": "area-final",
+      "readyAt": 3879
+    },
+    {
+      "at": 3879,
+      "type": "operation-started",
+      "operationId": "batch-6-д4-оп-3",
+      "batchId": "batch-6",
+      "areaId": "area-final",
+      "resourceId": "area-final-1",
+      "startedAt": 3879
+    },
+    {
+      "at": 3879,
+      "type": "part-started",
+      "partId": "batch-3-д1",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 3879,
+      "type": "part-ready",
+      "partId": "batch-6-д4",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-final",
+      "sequence": 3
+    },
+    {
+      "at": 3879,
+      "type": "part-started",
+      "partId": "batch-6-д4",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-final",
+      "sequence": 3
+    },
+    {
+      "at": 3879,
+      "type": "part-closed",
+      "partId": "batch-6-д4",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 3906,
+      "type": "operation-completed",
+      "operationId": "batch-6-д4-оп-3",
+      "batchId": "batch-6",
+      "resourceId": "area-final-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 3906,
+      "type": "operation-ready",
+      "operationId": "batch-6-д4-оп-4",
+      "batchId": "batch-6",
+      "areaId": "area-fg",
+      "readyAt": 3906
+    },
+    {
+      "at": 3906,
+      "type": "operation-completed",
+      "operationId": "batch-6-д4-оп-4",
+      "batchId": "batch-6",
+      "resourceId": null,
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 3906,
+      "type": "part-ready",
+      "partId": "batch-6-д4",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-fg",
+      "sequence": 4
+    },
+    {
+      "at": 3906,
+      "type": "part-closed",
+      "partId": "batch-6-д4",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-final",
+      "sequence": 3
+    },
+    {
+      "at": 3906,
+      "type": "part-stock",
+      "partId": "batch-6-д4",
+      "batchId": "batch-6",
+      "typeId": "тип-3",
+      "areaId": "area-fg",
+      "sequence": 4
+    },
+    {
+      "at": 3969,
+      "type": "operation-completed",
+      "operationId": "batch-3-д1-оп-2",
+      "batchId": "batch-3",
+      "resourceId": "area-bench-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 3969,
+      "type": "operation-ready",
+      "operationId": "batch-3-д1-оп-3",
+      "batchId": "batch-3",
+      "areaId": "area-final",
+      "readyAt": 3969
+    },
+    {
+      "at": 3969,
+      "type": "operation-started",
+      "operationId": "batch-3-д1-оп-3",
+      "batchId": "batch-3",
+      "areaId": "area-final",
+      "resourceId": "area-final-1",
+      "startedAt": 3969
+    },
+    {
+      "at": 3969,
+      "type": "operation-started",
+      "operationId": "batch-3-д2-оп-2",
+      "batchId": "batch-3",
+      "areaId": "area-bench",
+      "resourceId": "area-bench-1",
+      "startedAt": 3969
+    },
+    {
+      "at": 3969,
+      "type": "part-ready",
+      "partId": "batch-3-д1",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-final",
+      "sequence": 3
+    },
+    {
+      "at": 3969,
+      "type": "part-started",
+      "partId": "batch-3-д1",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-final",
+      "sequence": 3
+    },
+    {
+      "at": 3969,
+      "type": "part-closed",
+      "partId": "batch-3-д1",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 3969,
+      "type": "part-started",
+      "partId": "batch-3-д2",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 4001,
+      "type": "operation-completed",
+      "operationId": "batch-3-д1-оп-3",
+      "batchId": "batch-3",
+      "resourceId": "area-final-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 4001,
+      "type": "operation-ready",
+      "operationId": "batch-3-д1-оп-4",
+      "batchId": "batch-3",
+      "areaId": "area-fg",
+      "readyAt": 4001
+    },
+    {
+      "at": 4001,
+      "type": "operation-completed",
+      "operationId": "batch-3-д1-оп-4",
+      "batchId": "batch-3",
+      "resourceId": null,
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 4001,
+      "type": "part-ready",
+      "partId": "batch-3-д1",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-fg",
+      "sequence": 4
+    },
+    {
+      "at": 4001,
+      "type": "part-closed",
+      "partId": "batch-3-д1",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-final",
+      "sequence": 3
+    },
+    {
+      "at": 4001,
+      "type": "part-stock",
+      "partId": "batch-3-д1",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-fg",
+      "sequence": 4
+    },
+    {
+      "at": 4067,
+      "type": "operation-completed",
+      "operationId": "batch-3-д2-оп-2",
+      "batchId": "batch-3",
+      "resourceId": "area-bench-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 4067,
+      "type": "operation-ready",
+      "operationId": "batch-3-д2-оп-3",
+      "batchId": "batch-3",
+      "areaId": "area-final",
+      "readyAt": 4067
+    },
+    {
+      "at": 4067,
+      "type": "operation-started",
+      "operationId": "batch-3-д2-оп-3",
+      "batchId": "batch-3",
+      "areaId": "area-final",
+      "resourceId": "area-final-1",
+      "startedAt": 4067
+    },
+    {
+      "at": 4067,
+      "type": "operation-started",
+      "operationId": "batch-3-д3-оп-2",
+      "batchId": "batch-3",
+      "areaId": "area-bench",
+      "resourceId": "area-bench-1",
+      "startedAt": 4067
+    },
+    {
+      "at": 4067,
+      "type": "part-ready",
+      "partId": "batch-3-д2",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-final",
+      "sequence": 3
+    },
+    {
+      "at": 4067,
+      "type": "part-started",
+      "partId": "batch-3-д2",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-final",
+      "sequence": 3
+    },
+    {
+      "at": 4067,
+      "type": "part-closed",
+      "partId": "batch-3-д2",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 4067,
+      "type": "part-started",
+      "partId": "batch-3-д3",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 4097,
+      "type": "operation-completed",
+      "operationId": "batch-3-д2-оп-3",
+      "batchId": "batch-3",
+      "resourceId": "area-final-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 4097,
+      "type": "operation-ready",
+      "operationId": "batch-3-д2-оп-4",
+      "batchId": "batch-3",
+      "areaId": "area-fg",
+      "readyAt": 4097
+    },
+    {
+      "at": 4097,
+      "type": "operation-completed",
+      "operationId": "batch-3-д2-оп-4",
+      "batchId": "batch-3",
+      "resourceId": null,
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 4097,
+      "type": "part-ready",
+      "partId": "batch-3-д2",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-fg",
+      "sequence": 4
+    },
+    {
+      "at": 4097,
+      "type": "part-closed",
+      "partId": "batch-3-д2",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-final",
+      "sequence": 3
+    },
+    {
+      "at": 4097,
+      "type": "part-stock",
+      "partId": "batch-3-д2",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-fg",
+      "sequence": 4
+    },
+    {
+      "at": 4160,
+      "type": "operation-completed",
+      "operationId": "batch-3-д3-оп-2",
+      "batchId": "batch-3",
+      "resourceId": "area-bench-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 4160,
+      "type": "operation-ready",
+      "operationId": "batch-3-д3-оп-3",
+      "batchId": "batch-3",
+      "areaId": "area-final",
+      "readyAt": 4160
+    },
+    {
+      "at": 4160,
+      "type": "operation-started",
+      "operationId": "batch-3-д3-оп-3",
+      "batchId": "batch-3",
+      "areaId": "area-final",
+      "resourceId": "area-final-1",
+      "startedAt": 4160
+    },
+    {
+      "at": 4160,
+      "type": "part-ready",
+      "partId": "batch-3-д3",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-final",
+      "sequence": 3
+    },
+    {
+      "at": 4160,
+      "type": "part-started",
+      "partId": "batch-3-д3",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-final",
+      "sequence": 3
+    },
+    {
+      "at": 4160,
+      "type": "part-closed",
+      "partId": "batch-3-д3",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-bench",
+      "sequence": 2
+    },
+    {
+      "at": 4192,
+      "type": "operation-completed",
+      "operationId": "batch-3-д3-оп-3",
+      "batchId": "batch-3",
+      "resourceId": "area-final-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 4192,
+      "type": "operation-ready",
+      "operationId": "batch-3-д3-оп-4",
+      "batchId": "batch-3",
+      "areaId": "area-fg",
+      "readyAt": 4192
+    },
+    {
+      "at": 4192,
+      "type": "operation-completed",
+      "operationId": "batch-3-д3-оп-4",
+      "batchId": "batch-3",
+      "resourceId": null,
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 4192,
+      "type": "part-ready",
+      "partId": "batch-3-д3",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-fg",
+      "sequence": 4
+    },
+    {
+      "at": 4192,
+      "type": "part-closed",
+      "partId": "batch-3-д3",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-final",
+      "sequence": 3
+    },
+    {
+      "at": 4192,
+      "type": "part-stock",
+      "partId": "batch-3-д3",
+      "batchId": "batch-3",
+      "typeId": "тип-3",
+      "areaId": "area-fg",
+      "sequence": 4
     }
   ],
   "frames": [
@@ -1259,12 +7722,12 @@
         },
         "acceptedShift": {
           "value": {
-            "normHours": 24,
-            "masterCloses": 24,
+            "normHours": 11,
+            "masterCloses": 11,
             "workerCloses": 0,
             "duplicateFacts": 0
           },
-          "coverage": 0.6666666666666666
+          "coverage": 0.3055555555555556
         },
         "scheduleRisk": {
           "value": {
@@ -1296,8 +7759,8 @@
         },
         {
           "batchId": "batch-4",
-          "areaId": "area-fg",
-          "status": "done",
+          "areaId": "area-test",
+          "status": "ready",
           "waitedMinutes": 0
         },
         {
@@ -1320,7 +7783,7 @@
           "typeId": "тип-1",
           "areaId": "area-heat",
           "status": "running",
-          "sequence": 5,
+          "sequence": 3,
           "waitedMinutes": 128
         },
         {
@@ -1428,7 +7891,7 @@
           "typeId": "тип-1",
           "areaId": "area-heat",
           "status": "running",
-          "sequence": 6,
+          "sequence": 4,
           "waitedMinutes": 0
         },
         {
@@ -1437,7 +7900,7 @@
           "typeId": "тип-1",
           "areaId": "area-heat",
           "status": "running",
-          "sequence": 6,
+          "sequence": 3,
           "waitedMinutes": 57
         },
         {
@@ -1446,7 +7909,7 @@
           "typeId": "тип-1",
           "areaId": "area-heat",
           "status": "running",
-          "sequence": 6,
+          "sequence": 3,
           "waitedMinutes": 65
         },
         {
@@ -1455,7 +7918,7 @@
           "typeId": "тип-1",
           "areaId": "area-heat",
           "status": "running",
-          "sequence": 6,
+          "sequence": 3,
           "waitedMinutes": 119
         },
         {
@@ -1588,7 +8051,7 @@
         },
         "overload": {
           "value": {
-            "overloadedCount": 3,
+            "overloadedCount": 2,
             "queueByUnit": [
               {
                 "unit": "charge-day",
@@ -1596,7 +8059,7 @@
               },
               {
                 "unit": "person-hour",
-                "amount": 2
+                "amount": 3
               }
             ]
           },
@@ -1604,12 +8067,12 @@
         },
         "acceptedShift": {
           "value": {
-            "normHours": 6,
-            "masterCloses": 6,
+            "normHours": 19,
+            "masterCloses": 19,
             "workerCloses": 0,
             "duplicateFacts": 0
           },
-          "coverage": 0.16666666666666666
+          "coverage": 0.5277777777777778
         },
         "scheduleRisk": {
           "value": {
@@ -1663,19 +8126,19 @@
           "partId": "batch-1-д1",
           "batchId": "batch-1",
           "typeId": "тип-1",
-          "areaId": "area-final",
-          "status": "running",
+          "areaId": "area-bench",
+          "status": "ready",
           "sequence": 6,
-          "waitedMinutes": 128
+          "waitedMinutes": 2160
         },
         {
           "partId": "batch-1-д2",
           "batchId": "batch-1",
           "typeId": "тип-1",
           "areaId": "area-bench",
-          "status": "running",
+          "status": "ready",
           "sequence": 6,
-          "waitedMinutes": 178
+          "waitedMinutes": 2160
         },
         {
           "partId": "batch-1-д3",
@@ -1771,8 +8234,8 @@
           "partId": "batch-4-д2",
           "batchId": "batch-4",
           "typeId": "тип-1",
-          "areaId": "area-fg",
-          "status": "stock",
+          "areaId": "area-test",
+          "status": "running",
           "sequence": 6,
           "waitedMinutes": 0
         },
@@ -1780,8 +8243,8 @@
           "partId": "batch-4-д3",
           "batchId": "batch-4",
           "typeId": "тип-1",
-          "areaId": "area-fg",
-          "status": "stock",
+          "areaId": "area-bench",
+          "status": "running",
           "sequence": 6,
           "waitedMinutes": 57
         },
@@ -1789,19 +8252,19 @@
           "partId": "batch-4-д4",
           "batchId": "batch-4",
           "typeId": "тип-1",
-          "areaId": "area-fg",
-          "status": "stock",
+          "areaId": "area-bench",
+          "status": "ready",
           "sequence": 6,
-          "waitedMinutes": 65
+          "waitedMinutes": 2160
         },
         {
           "partId": "batch-4-д5",
           "batchId": "batch-4",
           "typeId": "тип-1",
-          "areaId": "area-fg",
-          "status": "stock",
+          "areaId": "area-bench",
+          "status": "ready",
           "sequence": 6,
-          "waitedMinutes": 119
+          "waitedMinutes": 2160
         },
         {
           "partId": "batch-5-д1",
@@ -1926,10 +8389,10 @@
         "portfolio": {
           "value": {
             "openCount": 5,
-            "remainderNormHours": 2,
+            "remainderNormHours": 1,
             "ordersWithoutNorm": 0
           },
-          "coverage": 1
+          "coverage": 0.8
         },
         "overload": {
           "value": {
@@ -1945,12 +8408,12 @@
         },
         "acceptedShift": {
           "value": {
-            "normHours": 26,
-            "masterCloses": 26,
+            "normHours": 12,
+            "masterCloses": 12,
             "workerCloses": 0,
             "duplicateFacts": 0
           },
-          "coverage": 0.7222222222222222
+          "coverage": 0.3333333333333333
         },
         "scheduleRisk": {
           "value": {
@@ -1964,8 +8427,8 @@
       "batches": [
         {
           "batchId": "batch-1",
-          "areaId": "area-fg",
-          "status": "done",
+          "areaId": "area-test",
+          "status": "ready",
           "waitedMinutes": 0
         },
         {
@@ -1994,14 +8457,8 @@
         },
         {
           "batchId": "batch-6",
-          "areaId": "area-fg",
-          "status": "done",
-          "waitedMinutes": 0
-        },
-        {
-          "batchId": "batch-7",
-          "areaId": "area-heat",
-          "status": "running",
+          "areaId": "area-bench",
+          "status": "ready",
           "waitedMinutes": 0
         }
       ],
@@ -2039,7 +8496,7 @@
           "typeId": "тип-1",
           "areaId": "area-heat",
           "status": "running",
-          "sequence": 6,
+          "sequence": 4,
           "waitedMinutes": 236
         },
         {
@@ -2084,7 +8541,7 @@
           "typeId": "тип-3",
           "areaId": "area-heat",
           "status": "running",
-          "sequence": 4,
+          "sequence": 2,
           "waitedMinutes": 615
         },
         {
@@ -2183,7 +8640,7 @@
           "typeId": "тип-3",
           "areaId": "area-heat",
           "status": "running",
-          "sequence": 4,
+          "sequence": 2,
           "waitedMinutes": 481
         },
         {
@@ -2192,7 +8649,7 @@
           "typeId": "тип-3",
           "areaId": "area-heat",
           "status": "running",
-          "sequence": 4,
+          "sequence": 2,
           "waitedMinutes": 518
         },
         {
@@ -2201,26 +8658,8 @@
           "typeId": "тип-3",
           "areaId": "area-heat",
           "status": "running",
-          "sequence": 4,
+          "sequence": 2,
           "waitedMinutes": 564
-        },
-        {
-          "partId": "batch-7-д1",
-          "batchId": "batch-7",
-          "typeId": "тип-1",
-          "areaId": "area-cnc-turn",
-          "status": "running",
-          "sequence": 2,
-          "waitedMinutes": 0
-        },
-        {
-          "partId": "batch-7-д2",
-          "batchId": "batch-7",
-          "typeId": "тип-1",
-          "areaId": "area-cnc-turn",
-          "status": "running",
-          "sequence": 2,
-          "waitedMinutes": 0
         }
       ],
       "machines": [
@@ -2255,12 +8694,9 @@
         {
           "id": "area-heat-1",
           "machineClass": "charge",
-          "busy": true,
-          "partId": "batch-7-д1",
-          "partIds": [
-            "batch-7-д1",
-            "batch-7-д2"
-          ]
+          "busy": false,
+          "partId": null,
+          "partIds": []
         },
         {
           "id": "area-mill-1",
@@ -2285,26 +8721,31 @@
         "portfolio": {
           "value": {
             "openCount": 5,
-            "remainderNormHours": 2,
+            "remainderNormHours": 0,
             "ordersWithoutNorm": 0
           },
-          "coverage": 1
+          "coverage": 0.8
         },
         "overload": {
           "value": {
-            "overloadedCount": 0,
-            "queueByUnit": []
+            "overloadedCount": 1,
+            "queueByUnit": [
+              {
+                "unit": "person-hour",
+                "amount": 1.5
+              }
+            ]
           },
           "coverage": 1
         },
         "acceptedShift": {
           "value": {
-            "normHours": 4,
-            "masterCloses": 4,
+            "normHours": 14,
+            "masterCloses": 14,
             "workerCloses": 0,
             "duplicateFacts": 0
           },
-          "coverage": 0.1111111111111111
+          "coverage": 0.3888888888888889
         },
         "scheduleRisk": {
           "value": {
@@ -2351,12 +8792,6 @@
           "areaId": "area-fg",
           "status": "done",
           "waitedMinutes": 0
-        },
-        {
-          "batchId": "batch-7",
-          "areaId": "area-heat",
-          "status": "running",
-          "waitedMinutes": 542
         }
       ],
       "parts": [
@@ -2391,8 +8826,8 @@
           "partId": "batch-1-д4",
           "batchId": "batch-1",
           "typeId": "тип-1",
-          "areaId": "area-fg",
-          "status": "stock",
+          "areaId": "area-test",
+          "status": "running",
           "sequence": 6,
           "waitedMinutes": 236
         },
@@ -2436,19 +8871,19 @@
           "partId": "batch-3-д1",
           "batchId": "batch-3",
           "typeId": "тип-3",
-          "areaId": "area-fg",
-          "status": "stock",
+          "areaId": "area-bench",
+          "status": "ready",
           "sequence": 4,
-          "waitedMinutes": 615
+          "waitedMinutes": 3600
         },
         {
           "partId": "batch-3-д2",
           "batchId": "batch-3",
           "typeId": "тип-3",
           "areaId": "area-bench",
-          "status": "running",
+          "status": "ready",
           "sequence": 4,
-          "waitedMinutes": 655
+          "waitedMinutes": 3600
         },
         {
           "partId": "batch-3-д3",
@@ -2535,8 +8970,8 @@
           "partId": "batch-6-д2",
           "batchId": "batch-6",
           "typeId": "тип-3",
-          "areaId": "area-fg",
-          "status": "stock",
+          "areaId": "area-bench",
+          "status": "running",
           "sequence": 4,
           "waitedMinutes": 481
         },
@@ -2544,37 +8979,19 @@
           "partId": "batch-6-д3",
           "batchId": "batch-6",
           "typeId": "тип-3",
-          "areaId": "area-fg",
-          "status": "stock",
+          "areaId": "area-bench",
+          "status": "ready",
           "sequence": 4,
-          "waitedMinutes": 518
+          "waitedMinutes": 3600
         },
         {
           "partId": "batch-6-д4",
           "batchId": "batch-6",
           "typeId": "тип-3",
-          "areaId": "area-fg",
-          "status": "stock",
+          "areaId": "area-bench",
+          "status": "ready",
           "sequence": 4,
-          "waitedMinutes": 564
-        },
-        {
-          "partId": "batch-7-д1",
-          "batchId": "batch-7",
-          "typeId": "тип-1",
-          "areaId": "area-heat",
-          "status": "running",
-          "sequence": 2,
-          "waitedMinutes": 0
-        },
-        {
-          "partId": "batch-7-д2",
-          "batchId": "batch-7",
-          "typeId": "тип-1",
-          "areaId": "area-heat",
-          "status": "running",
-          "sequence": 2,
-          "waitedMinutes": 0
+          "waitedMinutes": 3600
         }
       ],
       "machines": [
@@ -2609,12 +9026,9 @@
         {
           "id": "area-heat-1",
           "machineClass": "charge",
-          "busy": true,
-          "partId": "batch-7-д1",
-          "partIds": [
-            "batch-7-д1",
-            "batch-7-д2"
-          ]
+          "busy": false,
+          "partId": null,
+          "partIds": []
         },
         {
           "id": "area-mill-1",
@@ -2642,7 +9056,7 @@
             "remainderNormHours": 0,
             "ordersWithoutNorm": 0
           },
-          "coverage": 1
+          "coverage": 0.8
         },
         "overload": {
           "value": {
@@ -2653,12 +9067,12 @@
         },
         "acceptedShift": {
           "value": {
-            "normHours": 7,
-            "masterCloses": 7,
+            "normHours": 0,
+            "masterCloses": 0,
             "workerCloses": 0,
             "duplicateFacts": 0
           },
-          "coverage": 0.19444444444444445
+          "coverage": 0
         },
         "scheduleRisk": {
           "value": {
@@ -2702,12 +9116,6 @@
         },
         {
           "batchId": "batch-6",
-          "areaId": "area-fg",
-          "status": "done",
-          "waitedMinutes": 0
-        },
-        {
-          "batchId": "batch-7",
           "areaId": "area-fg",
           "status": "done",
           "waitedMinutes": 0
@@ -2911,24 +9319,6 @@
           "status": "stock",
           "sequence": 4,
           "waitedMinutes": 564
-        },
-        {
-          "partId": "batch-7-д1",
-          "batchId": "batch-7",
-          "typeId": "тип-1",
-          "areaId": "area-heat",
-          "status": "running",
-          "sequence": 6,
-          "waitedMinutes": 0
-        },
-        {
-          "partId": "batch-7-д2",
-          "batchId": "batch-7",
-          "typeId": "тип-1",
-          "areaId": "area-heat",
-          "status": "running",
-          "sequence": 6,
-          "waitedMinutes": 0
         }
       ],
       "machines": [
@@ -2993,7 +9383,7 @@
             "remainderNormHours": 0,
             "ordersWithoutNorm": 0
           },
-          "coverage": 1
+          "coverage": 0.8
         },
         "overload": {
           "value": {
@@ -3053,12 +9443,6 @@
         },
         {
           "batchId": "batch-6",
-          "areaId": "area-fg",
-          "status": "done",
-          "waitedMinutes": 0
-        },
-        {
-          "batchId": "batch-7",
           "areaId": "area-fg",
           "status": "done",
           "waitedMinutes": 0
@@ -3262,24 +9646,6 @@
           "status": "stock",
           "sequence": 4,
           "waitedMinutes": 564
-        },
-        {
-          "partId": "batch-7-д1",
-          "batchId": "batch-7",
-          "typeId": "тип-1",
-          "areaId": "area-fg",
-          "status": "stock",
-          "sequence": 6,
-          "waitedMinutes": 0
-        },
-        {
-          "partId": "batch-7-д2",
-          "batchId": "batch-7",
-          "typeId": "тип-1",
-          "areaId": "area-fg",
-          "status": "stock",
-          "sequence": 6,
-          "waitedMinutes": 0
         }
       ],
       "machines": [
@@ -3344,7 +9710,7 @@
             "remainderNormHours": 0,
             "ordersWithoutNorm": 0
           },
-          "coverage": 1
+          "coverage": 0.8
         },
         "overload": {
           "value": {
@@ -3404,12 +9770,6 @@
         },
         {
           "batchId": "batch-6",
-          "areaId": "area-fg",
-          "status": "done",
-          "waitedMinutes": 0
-        },
-        {
-          "batchId": "batch-7",
           "areaId": "area-fg",
           "status": "done",
           "waitedMinutes": 0
@@ -3613,24 +9973,6 @@
           "status": "stock",
           "sequence": 4,
           "waitedMinutes": 564
-        },
-        {
-          "partId": "batch-7-д1",
-          "batchId": "batch-7",
-          "typeId": "тип-1",
-          "areaId": "area-fg",
-          "status": "stock",
-          "sequence": 6,
-          "waitedMinutes": 0
-        },
-        {
-          "partId": "batch-7-д2",
-          "batchId": "batch-7",
-          "typeId": "тип-1",
-          "areaId": "area-fg",
-          "status": "stock",
-          "sequence": 6,
-          "waitedMinutes": 0
         }
       ],
       "machines": [
@@ -3695,7 +10037,7 @@
             "remainderNormHours": 0,
             "ordersWithoutNorm": 0
           },
-          "coverage": 1
+          "coverage": 0.8
         },
         "overload": {
           "value": {
@@ -3755,12 +10097,6 @@
         },
         {
           "batchId": "batch-6",
-          "areaId": "area-fg",
-          "status": "done",
-          "waitedMinutes": 0
-        },
-        {
-          "batchId": "batch-7",
           "areaId": "area-fg",
           "status": "done",
           "waitedMinutes": 0
@@ -3964,24 +10300,6 @@
           "status": "stock",
           "sequence": 4,
           "waitedMinutes": 564
-        },
-        {
-          "partId": "batch-7-д1",
-          "batchId": "batch-7",
-          "typeId": "тип-1",
-          "areaId": "area-fg",
-          "status": "stock",
-          "sequence": 6,
-          "waitedMinutes": 0
-        },
-        {
-          "partId": "batch-7-д2",
-          "batchId": "batch-7",
-          "typeId": "тип-1",
-          "areaId": "area-fg",
-          "status": "stock",
-          "sequence": 6,
-          "waitedMinutes": 0
         }
       ],
       "machines": [
@@ -4046,7 +10364,7 @@
             "remainderNormHours": 0,
             "ordersWithoutNorm": 0
           },
-          "coverage": 1
+          "coverage": 0.8
         },
         "overload": {
           "value": {
@@ -4106,12 +10424,6 @@
         },
         {
           "batchId": "batch-6",
-          "areaId": "area-fg",
-          "status": "done",
-          "waitedMinutes": 0
-        },
-        {
-          "batchId": "batch-7",
           "areaId": "area-fg",
           "status": "done",
           "waitedMinutes": 0
@@ -4315,24 +10627,6 @@
           "status": "stock",
           "sequence": 4,
           "waitedMinutes": 564
-        },
-        {
-          "partId": "batch-7-д1",
-          "batchId": "batch-7",
-          "typeId": "тип-1",
-          "areaId": "area-fg",
-          "status": "stock",
-          "sequence": 6,
-          "waitedMinutes": 0
-        },
-        {
-          "partId": "batch-7-д2",
-          "batchId": "batch-7",
-          "typeId": "тип-1",
-          "areaId": "area-fg",
-          "status": "stock",
-          "sequence": 6,
-          "waitedMinutes": 0
         }
       ],
       "machines": [
@@ -4397,7 +10691,7 @@
             "remainderNormHours": 0,
             "ordersWithoutNorm": 0
           },
-          "coverage": 1
+          "coverage": 0.8
         },
         "overload": {
           "value": {
@@ -4457,12 +10751,6 @@
         },
         {
           "batchId": "batch-6",
-          "areaId": "area-fg",
-          "status": "done",
-          "waitedMinutes": 0
-        },
-        {
-          "batchId": "batch-7",
           "areaId": "area-fg",
           "status": "done",
           "waitedMinutes": 0
@@ -4666,24 +10954,6 @@
           "status": "stock",
           "sequence": 4,
           "waitedMinutes": 564
-        },
-        {
-          "partId": "batch-7-д1",
-          "batchId": "batch-7",
-          "typeId": "тип-1",
-          "areaId": "area-fg",
-          "status": "stock",
-          "sequence": 6,
-          "waitedMinutes": 0
-        },
-        {
-          "partId": "batch-7-д2",
-          "batchId": "batch-7",
-          "typeId": "тип-1",
-          "areaId": "area-fg",
-          "status": "stock",
-          "sequence": 6,
-          "waitedMinutes": 0
         }
       ],
       "machines": [

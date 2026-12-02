@@ -11,6 +11,10 @@ export interface FoldEvent {
   readonly batchId?: string;
   readonly qty?: number;
   readonly operationId?: string;
+  /** Есть у событий детали (part-*), у операций вместо него operationId. */
+  readonly partId?: string;
+  /** Тип детали: приходит в part-appeared. По нему видно маршрут. */
+  readonly typeId?: string;
   readonly areaId?: string;
   readonly resourceId?: string | null;
 }
@@ -24,6 +28,8 @@ export interface WorkPart {
   readonly place: 'queue' | 'machine';
   /** 0..1: сколько операции уже прошло к этой минуте. В очереди всегда 0. */
   readonly progress: number;
+  /** Тип детали из part-appeared. Нужен, чтобы объяснить маршрут: у типа-2 печи нет. */
+  readonly typeId: string;
 }
 
 export interface ScrubMachine {
@@ -116,6 +122,35 @@ function phaseRank(type: string): number {
 
 /** Свёртка событий с `at` не позже минуты. Более поздние события задают только маршрут. */
 /**
+ * Палитра партий: десять различимых цветов по кругу. Цвет не оценивает —
+ * он только различает партии. Одиннадцатая партия получит цвет первой.
+ */
+export const BATCH_COLORS = [
+  '#38bdf8',
+  '#a78bfa',
+  '#f59e0b',
+  '#34d399',
+  '#f472b6',
+  '#60a5fa',
+  '#fbbf24',
+  '#2dd4bf',
+  '#c084fc',
+  '#fb923c',
+] as const;
+
+/**
+ * Цвет партии по её месту в списке. Порядок — по id, а не по порядку
+ * появления: иначе цвет менялся бы от прогона к прогону.
+ */
+export function batchColor(batchId: string, allBatches: readonly string[]): string {
+  const index = [...allBatches].sort().indexOf(batchId);
+  if (index < 0) {
+    return BATCH_COLORS[0]!;
+  }
+  return BATCH_COLORS[index % BATCH_COLORS.length]!;
+}
+
+/**
  * Доля операции, пройденная к минуте. В очереди — 0, после закрытия — 1.
  *
  * Важно: длительность считается по doneAt, но в свёртке doneAt уже известен
@@ -159,10 +194,28 @@ function plannedOf(events: readonly FoldEvent[]): ReadonlyMap<string, number> {
   return lengths;
 }
 
+/**
+ * Тип каждой детали из первого появления. Тип задаёт маршрут: тип-2 идёт
+ * мимо термообработки, и без него непонятно, почему у детали другой путь.
+ */
+function typesOf(events: readonly FoldEvent[]): ReadonlyMap<string, string> {
+  const found = new Map<string, string>();
+  for (const event of events) {
+    if (event.type !== 'part-appeared' || event.partId === undefined) {
+      continue;
+    }
+    if (typeof event.typeId === 'string' && event.typeId.length > 0) {
+      found.set(event.partId, event.typeId);
+    }
+  }
+  return found;
+}
+
 export function frameAt(events: readonly FoldEvent[], minute: number): MinuteFrame {
   // Длительности операций из полного следа: свёртка обрезана по минуте,
   // и момент закрытия в ней ещё не известен — прогресс без этого не посчитать.
   const planned = plannedOf(events);
+  const types = typesOf(events);
   const ordered = events
     .filter((event) => event.at <= minute)
     .sort((left, right) => left.at - right.at || phaseRank(left.type) - phaseRank(right.type));
@@ -238,6 +291,7 @@ export function frameAt(events: readonly FoldEvent[], minute: number): MinuteFra
         resourceId: null,
         place: 'queue',
         progress: 0,
+        typeId: types.get(op.partId) ?? '',
       });
       continue;
     }
@@ -253,6 +307,7 @@ export function frameAt(events: readonly FoldEvent[], minute: number): MinuteFra
         resourceId: null,
         place: 'queue',
         progress: 0,
+        typeId: types.get(op.partId) ?? '',
       });
       continue;
     }
@@ -264,6 +319,7 @@ export function frameAt(events: readonly FoldEvent[], minute: number): MinuteFra
       resourceId: op.resourceId,
       place: 'machine',
       progress: progressOf(op, minute, planned),
+      typeId: types.get(op.partId) ?? '',
     });
   }
 
