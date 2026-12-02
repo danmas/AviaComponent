@@ -173,5 +173,22 @@ export function pictureFromMinute(
       }));
     return { id: area.id, name: area.name, queue, machines };
   });
-  return { areas: pictureAreas, marks: [] };
+
+  // Деталь на связи — та, что уже готова к следующей операции, но ещё не встала
+  // на станок. Сидящие на станках в marks не попадают: они видны внутри узла.
+  const marks: PictureMark[] = [];
+  for (const part of frame.parts) {
+    const sitting = pictureAreas.some((area) =>
+      area.machines.some((machine) => machine.chargePartIds.includes(part.partId)));
+    if (sitting) {
+      continue;
+    }
+    const link = markBetween(part.areaId, areas);
+    if (link === null) {
+      continue;
+    }
+    marks.push({ partId: part.partId, fromAreaId: link.from, toAreaId: link.to });
+  }
+
+  return { areas: pictureAreas, marks };
 }

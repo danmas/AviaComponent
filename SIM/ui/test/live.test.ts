@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { openScreen, type PlayState } from '../src/lib/session.ts';
 import { viewMode } from '../src/lib/mode.ts';
 import { shortfall, spendRows, stampsOf } from '../src/lib/office-view.ts';
-import { chargeGroup, markBetween, pictureFromShop, stackThickness } from '../src/lib/route-picture.ts';
+import { chargeGroup, markBetween, pictureFromMinute, pictureFromShop, stackThickness } from '../src/lib/route-picture.ts';
 import { ribbonOf, shiftOutcome, viewedMinute } from '../src/lib/shift-card.ts';
 import type { ShopResponse } from '../../api-client/types.ts';
 
@@ -207,3 +207,49 @@ test('лента считает решения, итог читает два с�
   assert.ok(game.includes('viewedMinute'));
   assert.ok(game.includes('data-block="outcome"'));
 });
+
+test('кадр минуты ставит метку на связь, а не молчит', () => {
+  const areas = [
+    { id: 'area-cnc-turn', name: 'Токарная' },
+    { id: 'area-heat', name: 'Термообработка' },
+    { id: 'area-fg', name: 'Окончательный контроль' },
+  ];
+  // д1 сидит на станке, д2 ждёт следующей операции — это она и есть «на связи»
+  const frame = {
+    minute: 200,
+    batches: [{ batchId: 'batch-1', qty: 2 }],
+    parts: [
+      { partId: 'д1', batchId: 'batch-1', operationId: 'op-1', areaId: 'area-heat', resourceId: 'area-heat-1', place: 'machine' },
+      { partId: 'д2', batchId: 'batch-1', operationId: 'op-2', areaId: 'area-heat', resourceId: null, place: 'queue' },
+    ],
+    machines: [{ id: 'area-heat-1', partIds: ['д1'], free: false }],
+  } as unknown as Parameters<typeof pictureFromMinute>[0];
+
+  const picture = pictureFromMinute(frame, areas);
+
+  // сидящая на станке метки не получает: она видна внутри узла
+  assert.equal(picture.marks.some((mark) => mark.partId === 'д1'), false);
+  // ждущая получает метку на связи со следующим участком
+  assert.deepEqual(picture.marks, [{ partId: 'д2', fromAreaId: 'area-heat', toAreaId: 'area-fg' }]);
+});
+
+test('кадр минуты: последний участок метки не даёт', () => {
+  const areas = [
+    { id: 'area-heat', name: 'Термообработка' },
+    { id: 'area-fg', name: 'Окончательный контроль' },
+  ];
+  const frame = {
+    minute: 200,
+    batches: [],
+    parts: [
+      { partId: 'д1', batchId: 'b', operationId: 'op', areaId: 'area-fg', resourceId: null, place: 'queue' },
+    ],
+    machines: [],
+  } as unknown as Parameters<typeof pictureFromMinute>[0];
+
+  const picture = pictureFromMinute(frame, areas);
+
+  assert.equal(picture.marks.length, 0);
+  assert.equal(picture.areas[1]?.queue, 1);
+});
+
