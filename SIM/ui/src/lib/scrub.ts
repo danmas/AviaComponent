@@ -35,11 +35,19 @@ export interface ScrubBatch {
   readonly qty: number;
 }
 
+/**
+ * Сколько деталей участок уже обработал к этой минуте. Считается по закрытым
+ * операциям, а не по числу станков: одна деталь — одно прохождение участка.
+ * Это не заглушка «сколько-то прошло», а факт из событий.
+ */
+export type DoneCount = Readonly<Record<string, number>>;
+
 export interface MinuteFrame {
   readonly minute: number;
   readonly batches: readonly ScrubBatch[];
   readonly parts: readonly WorkPart[];
   readonly machines: readonly ScrubMachine[];
+  readonly done: DoneCount;
 }
 
 export interface DensityCell {
@@ -214,11 +222,21 @@ export function frameAt(events: readonly FoldEvent[], minute: number): MinuteFra
     return { id, partIds, free: partIds.length === 0 };
   });
 
+  // Обработанные участком: закрытые операции. Столько деталей участок пропустил.
+  const done: Record<string, number> = {};
+  for (const op of ops.values()) {
+    if (op.phase !== 'completed' || op.areaId === null) {
+      continue;
+    }
+    done[op.areaId] = (done[op.areaId] ?? 0) + 1;
+  }
+
   return {
     minute,
     batches: [...batches.values()].sort((left, right) => left.batchId.localeCompare(right.batchId)),
     parts: parts.sort((left, right) => left.partId.localeCompare(right.partId)),
     machines,
+    done,
   };
 }
 

@@ -17,6 +17,8 @@ export interface PictureArea {
   readonly id: string;
   readonly name: string;
   readonly queue: number;
+  /** Сколько деталей участок уже обработал к этой минуте. Факт из событий. */
+  readonly done: number;
   readonly machines: readonly PictureMachine[];
 }
 
@@ -94,7 +96,7 @@ export function pictureFromShop(shop: Shop): RoutePicture {
           chargePartIds: chargeGroup(chargePartIds),
         };
       });
-    return { id: area.id, name: area.name, queue: waiting.length, machines };
+    return { id: area.id, name: area.name, queue: waiting.length, done: 0, machines };
   });
 
   const marks: PictureMark[] = [];
@@ -139,6 +141,7 @@ export function pictureFromTrace(input: {
     id: area.id,
     name: area.name,
     queue: input.parts.filter((part) => part.areaId === area.id && part.status === 'ready').length,
+    done: 0,
     machines: input.machines
       .filter((machine) => machine.areaId === area.id)
       .map((machine) => ({
@@ -188,7 +191,7 @@ export function pictureFromMinute(
         machineClass: machine.partIds.length > 1 ? 'charge' : 'discrete',
         chargePartIds: machine.partIds,
       }));
-    return { id: area.id, name: area.name, queue, machines };
+    return { id: area.id, name: area.name, queue, done: frame.done[area.id] ?? 0, machines };
   });
 
   // Деталь на связи — та, что уже готова к следующей операции, но ещё не встала

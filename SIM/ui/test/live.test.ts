@@ -223,6 +223,7 @@ test('кадр минуты ставит метку на связь, а не м�
       { partId: 'д2', batchId: 'batch-1', operationId: 'op-2', areaId: 'area-heat', resourceId: null, place: 'queue' },
     ],
     machines: [{ id: 'area-heat-1', partIds: ['д1'], free: false }],
+    done: { 'area-cnc-turn': 3 },
   } as unknown as Parameters<typeof pictureFromMinute>[0];
 
   const picture = pictureFromMinute(frame, areas);
@@ -246,6 +247,7 @@ test('кадр минуты: первый участок метки не даё�
       { partId: 'д1', batchId: 'b', operationId: 'op', areaId: 'area-heat', resourceId: null, place: 'queue' },
     ],
     machines: [],
+    done: {},
   } as unknown as Parameters<typeof pictureFromMinute>[0];
 
   const picture = pictureFromMinute(frame, areas);
@@ -261,4 +263,42 @@ test('метка перед участком: связь слева, у перв
   assert.equal(markBefore('area-cnc-turn', areas), null);
   // у первого участка связи слева нет: деталь ещё не в цехе
   assert.deepEqual(markBetween('area-cnc-turn', areas), { from: 'area-cnc-turn', to: 'area-heat' });
+});
+
+test('счётчик обработанных: факт из событий, а не число станков', () => {
+  const areas = [
+    { id: 'area-cnc-turn', name: 'Токарная' },
+    { id: 'area-heat', name: 'Термообработка' },
+    { id: 'area-fg', name: 'Контроль' },
+  ];
+  const frame = {
+    minute: 500,
+    batches: [],
+    parts: [],
+    machines: [],
+    done: { 'area-cnc-turn': 6, 'area-heat': 8 },
+  } as unknown as Parameters<typeof pictureFromMinute>[0];
+
+  const picture = pictureFromMinute(frame, areas);
+
+  assert.equal(picture.areas[0]?.done, 6);
+  assert.equal(picture.areas[1]?.done, 8);
+  // участок без прошедших деталей — ноль, а не отсутствие поля
+  assert.equal(picture.areas[2]?.done, 0);
+});
+
+test('счётчик растёт по минутам и не зависит от числа станков', () => {
+  const areas = [{ id: 'area-heat', name: 'Термообработка' }];
+  const make = (doneCount: number) => ({
+    minute: 0, batches: [], parts: [], machines: [{ id: 'area-heat-1', partIds: [], free: true }],
+    done: { 'area-heat': doneCount },
+  }) as unknown as Parameters<typeof pictureFromMinute>[0];
+
+  const at500 = pictureFromMinute(make(3), areas);
+  const at900 = pictureFromMinute(make(8), areas);
+
+  assert.equal(at500.areas[0]?.done, 3);
+  assert.equal(at900.areas[0]?.done, 8);
+  // при одном станке счётчик всё равно растёт: это не «сколько прошло разом»
+  assert.notEqual(at500.areas[0]?.done, at900.areas[0]?.done);
 });

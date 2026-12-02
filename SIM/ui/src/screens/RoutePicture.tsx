@@ -64,7 +64,6 @@ export function RoutePictureView(props: {
           const next = areas[index + 1];
           // Метка стоит на связи ПЕРЕД участком: деталь ждёт его, значит прошла предыдущий.
           const before = marks.filter((mark) => mark.toAreaId === area.id);
-          const busy = area.machines.some((machine) => machine.chargePartIds.length > 0);
           return (
             <g key={area.id} data-area={area.id}>
               {next !== undefined ? (
@@ -132,19 +131,17 @@ export function RoutePictureView(props: {
                 </g>
               ))}
 
-              {/* Справа от узла: прошли участок. Приглушённые. */}
-              {busy ? (
-                <g data-out={area.id}>
-                  {[...Array.from({ length: Math.min(area.machines.length * 2, 4) }, (_, k) => (
-                    <circle
-                      key={`out-${k}`}
-                      className="route-mark route-mark-passed"
-                      cx={x + NODE * 2.2 + 14 + (k % 2) * 9}
-                      cy={TOP + NODE / 2 - 8 - Math.floor(k / 2) * 9}
-                      r={4}
-                    />
-                  ))]}
-                </g>
+              {/* Справа от узла: сколько деталей участок уже обработал.
+                  Это факт из событий, а не заглушка «сколько-то прошло». */}
+              {area.done > 0 ? (
+                <text
+                  className="route-done"
+                  data-done={area.done}
+                  x={x + NODE * 2.2 + 10}
+                  y={TOP + NODE / 2 + 4}
+                >
+                  {area.done}
+                </text>
               ) : null}
 
               <text className="route-area" x={x} y={16}>{area.name}</text>

@@ -244,3 +244,37 @@ test('переезд 300 мс только при смене участка и �
   assert.equal(stackThickness(picture.areas[0]?.queue ?? 0), picture.areas[0]?.queue);
   assert.ok(view.includes('data-thickness'));
 });
+
+test('счётчик обработанных считается по закрытым операциям участка', () => {
+  const events = [
+    { at: 0, type: 'operation-ready', operationId: 'д1-оп-0', batchId: 'b1', areaId: 'area-cnc-turn' },
+    { at: 10, type: 'operation-started', operationId: 'д1-оп-0', batchId: 'b1', areaId: 'area-cnc-turn', resourceId: 'area-cnc-turn-1' },
+    { at: 20, type: 'operation-completed', operationId: 'д1-оп-0', batchId: 'b1', areaId: 'area-cnc-turn', resourceId: 'area-cnc-turn-1' },
+    { at: 30, type: 'operation-ready', operationId: 'д2-оп-0', batchId: 'b1', areaId: 'area-cnc-turn' },
+    { at: 40, type: 'operation-started', operationId: 'д2-оп-0', batchId: 'b1', areaId: 'area-cnc-turn', resourceId: 'area-cnc-turn-2' },
+    { at: 50, type: 'operation-completed', operationId: 'д2-оп-0', batchId: 'b1', areaId: 'area-cnc-turn', resourceId: 'area-cnc-turn-2' },
+  ] as never;
+
+  // до первого закрытия — ноль
+  assert.equal(frameAt(events, 15).done['area-cnc-turn'] ?? 0, 0);
+  // после первого — один
+  assert.equal(frameAt(events, 25).done['area-cnc-turn'], 1);
+  // после второго — два, хотя станков в кадре нет ни одного
+  assert.equal(frameAt(events, 55).done['area-cnc-turn'], 2);
+  assert.equal(frameAt(events, 55).machines.length, 2, 'станки известны из событий');
+});
+
+test('счётчик обработанных: разные участки считаются раздельно', () => {
+  const events = [
+    { at: 0, type: 'operation-started', operationId: 'д1-оп-0', batchId: 'b1', areaId: 'area-cnc-turn', resourceId: 'area-cnc-turn-1' },
+    { at: 10, type: 'operation-completed', operationId: 'д1-оп-0', batchId: 'b1', areaId: 'area-cnc-turn', resourceId: 'area-cnc-turn-1' },
+    { at: 20, type: 'operation-started', operationId: 'д1-оп-1', batchId: 'b1', areaId: 'area-mill', resourceId: 'area-mill-1' },
+    { at: 30, type: 'operation-completed', operationId: 'д1-оп-1', batchId: 'b1', areaId: 'area-mill', resourceId: 'area-mill-1' },
+  ] as never;
+
+  const frame = frameAt(events, 40);
+  assert.equal(frame.done['area-cnc-turn'], 1);
+  assert.equal(frame.done['area-mill'], 1);
+  // сумма по участкам = число пройденных операций, не число деталей
+  assert.equal(Object.values(frame.done).reduce((a, b) => a + b, 0), 2);
+});

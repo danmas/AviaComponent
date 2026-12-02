@@ -1034,9 +1034,11 @@ body:has([data-mode="live"]) {
   fill: var(--ink-faint);
 }
 
-.route-mark-passed {
+/* Справа от узла: сколько деталей участок уже обработал. */
+.route-done {
   fill: var(--ink-faint);
-  opacity: 0.55;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
 }
 
 .route-charge {
