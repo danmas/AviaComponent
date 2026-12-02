@@ -87,7 +87,9 @@ export function GameScreen(props: {
           return;
         }
         setTrace(loaded as unknown as Trace);
-        setMinute((loaded.meta.horizonShifts - 1) * loaded.meta.shiftMinutes);
+        // Открываемся на первой смене: на последней все детали уже на складе,
+        // и лента выглядит пустой — движение заканчивается раньше горизонта.
+        setMinute(0);
       } catch (caught: unknown) {
         if (alive) {
           setError(caught instanceof Error ? caught.message : 'След недоступен');

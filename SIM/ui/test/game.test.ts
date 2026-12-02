@@ -323,3 +323,25 @@ test('полная садка держит всю партию вместе: н�
   assert.equal(areas.size, 1, 'садка держит партию вместе');
   assert.equal([...areas][0], 'area-heat', 'и держит именно печь');
 });
+
+test('экран движения открывается там, где есть движение', async () => {
+  const trace = await reference;
+  const lastMinute = (trace.meta.horizonShifts - 1) * trace.meta.shiftMinutes;
+
+  // Причина, по которой экран обязан открываться на первой смене, а не на
+  // последней: движение заканчивается раньше горизонта. К последней смене все
+  // детали уже на складе, и лента выглядит пустой.
+  const atStart = partsAt(trace, 0);
+  const atEnd = partsAt(trace, lastMinute);
+  assert.ok(atStart.length > 0, 'на первой смене детали есть');
+  assert.equal(
+    atEnd.filter((part) => part.areaId !== null).length,
+    0,
+    'на последней смене в цехе никого: движение закончилось',
+  );
+  // И это не «ничего не произошло»: детали дошли до склада.
+  assert.ok(
+    atEnd.filter((part) => part.areaId === null).length > 0,
+    'детали на складе, а не потеряны',
+  );
+});
