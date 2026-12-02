@@ -129,7 +129,15 @@ export function materialCost(lines: readonly OfferLine[], catalog: readonly Pric
   return sum;
 }
 
-/** Короткий срок — на смену короче расчётного, длинный — на две длиннее. */
+/**
+ * Короткий срок — на смену короче расчётного, длинный — на три длиннее.
+ *
+ * Расчётный срок считается по нормам операций и не включает ожидание в
+ * очередях. Главное ожидание — садка печи: она держит деталь сутки и берёт
+ * только полный комплект, поэтому реальный путь длиннее расчётного примерно
+ * на две смены. Запас длинного срока в три смены покрывает это с остатком —
+ * замер offer-1: расчёт 3 смены, факт 5.38 смены, длинный срок 6 смен.
+ */
 export function termLength(calculatedShifts: number, kind: TermKind): number {
   if (!Number.isInteger(calculatedShifts) || calculatedShifts < 1) {
     throw new Error('Расчётный срок — целое число смен от одной.');
@@ -138,7 +146,7 @@ export function termLength(calculatedShifts: number, kind: TermKind): number {
     return Math.max(1, calculatedShifts - 1);
   }
   if (kind === 'long') {
-    return calculatedShifts + 2;
+    return calculatedShifts + 3;
   }
   return calculatedShifts;
 }

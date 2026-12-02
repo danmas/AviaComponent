@@ -401,3 +401,34 @@ test('команда применяется тем же путём, что и п
   const office = officeAt([], { seed: 42, horizonShifts: 12, shift: 0 });
   assert.equal(office.money.balance, OPENING_BALANCE);
 });
+
+test('длинный срок покрывает печной маршрут, короткий — нет', () => {
+  // Инвариант, а не снимок чисел: заказ с печью обязан укладываться в длинный
+  // срок и не обязан — в короткий. Иначе выбор срока перестаёт быть решением,
+  // и заказ с печью нельзя взять ни за какую цену.
+  const furnace = openGame({ fleet: FULL, seed: 42 });
+  const offer = furnace.offers.find((item) => item.id === 'offer-1');
+  assert.ok(offer, 'offer-1 есть в каталоге');
+  const calculated = manufacturingShifts(offer.lines);
+  const long = termLength(calculated, 'long');
+  const short = termLength(calculated, 'short');
+
+  let onLong = openGame({ fleet: FULL, seed: 42 });
+  onLong = take(onLong, 'offer-1', 'long', 0);
+  onLong = launch(onLong, 'offer-1', 0);
+  onLong = settle(onLong);
+  const paid = onLong.orders[0];
+  assert.ok(paid);
+  assert.equal(paid.phase, 'paid', `длинный срок ${long} смен обязан вмещать печной маршрут`);
+  assert.ok(paid.finishedAt !== null && paid.finishedAt <= paid.due);
+
+  let onShort = openGame({ fleet: FULL, seed: 42 });
+  onShort = take(onShort, 'offer-1', 'short', 0);
+  onShort = launch(onShort, 'offer-1', 0);
+  onShort = settle(onShort);
+  const rushed = onShort.orders[0];
+  assert.ok(rushed);
+  assert.equal(rushed.phase, 'penalized', 'короткий срок печной маршрут не вмещает');
+  // Длинный срок длиннее короткого — иначе выбор срока бессмыслен.
+  assert.ok(long > short, `длинный ${long} длиннее короткого ${short}`);
+});
