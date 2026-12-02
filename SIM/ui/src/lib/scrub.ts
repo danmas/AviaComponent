@@ -22,6 +22,8 @@ export interface WorkPart {
   readonly areaId: string;
   readonly resourceId: string | null;
   readonly place: 'queue' | 'machine';
+  /** 0..1: сколько операции уже прошло к этой минуте. В очереди всегда 0. */
+  readonly progress: number;
 }
 
 export interface ScrubMachine {
@@ -71,6 +73,10 @@ interface OpState {
   readonly areaId: string | null;
   readonly resourceId: string | null;
   readonly phase: 'ready' | 'started' | 'completed';
+  /** Минута старта операции. По ней считается прогресс детали на станке. */
+  readonly startedAt: number | null;
+  /** Минута закрытия. Нужна, чтобы прогресс был 1, а не «сколько успело». */
+  readonly doneAt: number | null;
 }
 
 export function partIdOf(operationId: string): string {
@@ -109,7 +115,54 @@ function phaseRank(type: string): number {
 }
 
 /** Свёртка событий с `at` не позже минуты. Более поздние события задают только маршрут. */
+/**
+ * Доля операции, пройденная к минуте. В очереди — 0, после закрытия — 1.
+ *
+ * Важно: длительность считается по doneAt, но в свёртке doneAt уже известен
+ * для операций, которые закроются позже. Поэтому делим прошедшее на полную
+ * длительность, а не обрезаем по текущей минуте — иначе всегда будет 1.
+ */
+function progressOf(op: OpState, minute: number, planned: ReadonlyMap<string, number>): number {
+  if (op.startedAt === null) {
+    return 1;
+  }
+  const total = planned.get(op.operationId);
+  if (total === undefined || total <= 0) {
+    return 1;
+  }
+  const done = minute - op.startedAt;
+  return Math.max(0, Math.min(1, done / total));
+}
+
+/**
+ * Длительность каждой операции: от старта до закрытия. Считается по всему
+ * следу, а не по срезу до минуты — иначе у незакрытых операций конца нет.
+ */
+function plannedOf(events: readonly FoldEvent[]): ReadonlyMap<string, number> {
+  const starts = new Map<string, number>();
+  const lengths = new Map<string, number>();
+  for (const event of events) {
+    if (event.operationId === undefined) {
+      continue;
+    }
+    if (event.type === 'operation-started') {
+      starts.set(event.operationId, event.at);
+      continue;
+    }
+    if (event.type === 'operation-completed') {
+      const from = starts.get(event.operationId);
+      if (from !== undefined && event.at > from) {
+        lengths.set(event.operationId, event.at - from);
+      }
+    }
+  }
+  return lengths;
+}
+
 export function frameAt(events: readonly FoldEvent[], minute: number): MinuteFrame {
+  // Длительности операций из полного следа: свёртка обрезана по минуте,
+  // и момент закрытия в ней ещё не известен — прогресс без этого не посчитать.
+  const planned = plannedOf(events);
   const ordered = events
     .filter((event) => event.at <= minute)
     .sort((left, right) => left.at - right.at || phaseRank(left.type) - phaseRank(right.type));
@@ -136,6 +189,8 @@ export function frameAt(events: readonly FoldEvent[], minute: number): MinuteFra
     const resourceId = typeof event.resourceId === 'string' && event.resourceId.length > 0
       ? event.resourceId
       : prev?.resourceId ?? null;
+    // Момент старта есть только у события старта; дальше он переходит из prev.
+    const startedAt = phase === 'started' ? event.at : prev?.startedAt ?? null;
     ops.set(event.operationId, {
       operationId: event.operationId,
       partId: partIdOf(event.operationId),
@@ -144,6 +199,8 @@ export function frameAt(events: readonly FoldEvent[], minute: number): MinuteFra
       areaId: event.areaId ?? prev?.areaId ?? null,
       resourceId,
       phase,
+      startedAt,
+      doneAt: phase === 'completed' ? event.at : prev?.doneAt ?? null,
     });
   }
 
@@ -180,6 +237,7 @@ export function frameAt(events: readonly FoldEvent[], minute: number): MinuteFra
         areaId: nextArea,
         resourceId: null,
         place: 'queue',
+        progress: 0,
       });
       continue;
     }
@@ -194,6 +252,7 @@ export function frameAt(events: readonly FoldEvent[], minute: number): MinuteFra
         areaId: op.areaId,
         resourceId: null,
         place: 'queue',
+        progress: 0,
       });
       continue;
     }
@@ -204,6 +263,7 @@ export function frameAt(events: readonly FoldEvent[], minute: number): MinuteFra
       areaId: op.areaId,
       resourceId: op.resourceId,
       place: 'machine',
+      progress: progressOf(op, minute, planned),
     });
   }
 

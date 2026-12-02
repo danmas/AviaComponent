@@ -278,3 +278,50 @@ test('счётчик обработанных: разные участки сч�
   // сумма по участкам = число пройденных операций, не число деталей
   assert.equal(Object.values(frame.done).reduce((a, b) => a + b, 0), 2);
 });
+
+test('прогресс детали на станке растёт по минутам, а не прыгает в 1', () => {
+  const events = [
+    { at: 100, type: 'operation-started', operationId: 'д1-оп-0', batchId: 'b1', areaId: 'area-cnc-turn', resourceId: 'area-cnc-turn-1', startedAt: 100 },
+    { at: 200, type: 'operation-completed', operationId: 'д1-оп-0', batchId: 'b1', areaId: 'area-cnc-turn', resourceId: 'area-cnc-turn-1', done: 1, good: 1 },
+  ] as never;
+
+  const at = (minute: number) => frameAt(events, minute).parts[0]?.progress ?? -1;
+
+  // старт: 0, половина: 0.5, к концу операции: почти 1.
+  // На самой минуте закрытия деталь уже уходит дальше — там progress 0 в очереди.
+  assert.equal(at(100), 0);
+  assert.equal(at(150), 0.5);
+  assert.ok(at(199) > 0.95, 'к концу операции прогресс близок к единице');
+  // монотонно
+  assert.ok(at(120) < at(160));
+  assert.ok(at(160) < at(190));
+});
+
+test('прогресс у каждой детали свой: одна заканчивает, другая начинает', () => {
+  const events = [
+    { at: 100, type: 'operation-started', operationId: 'д1-оп-0', batchId: 'b1', areaId: 'area-mill', resourceId: 'area-mill-1', startedAt: 100 },
+    { at: 200, type: 'operation-completed', operationId: 'д1-оп-0', batchId: 'b1', areaId: 'area-mill', resourceId: 'area-mill-1', done: 1, good: 1 },
+    { at: 190, type: 'operation-started', operationId: 'д2-оп-0', batchId: 'b1', areaId: 'area-mill', resourceId: 'area-mill-2', startedAt: 190 },
+    { at: 290, type: 'operation-completed', operationId: 'д2-оп-0', batchId: 'b1', areaId: 'area-mill', resourceId: 'area-mill-2', done: 1, good: 1 },
+  ] as never;
+
+  const frame = frameAt(events, 195);
+  const d1 = frame.parts.find((p) => p.partId === 'д1');
+  const d2 = frame.parts.find((p) => p.partId === 'д2');
+
+  // д1 почти закончила, д2 только начала — на одной минуте разные значения
+  assert.ok(d1 !== undefined && d1.progress > 0.9);
+  assert.ok(d2 !== undefined && d2.progress < 0.1);
+  assert.notEqual(d1?.progress, d2?.progress);
+});
+
+test('прогресс в очереди — ноль, а не значение со станка', () => {
+  const events = [
+    { at: 100, type: 'operation-ready', operationId: 'д1-оп-0', batchId: 'b1', areaId: 'area-cnc-turn' },
+  ] as never;
+
+  const frame = frameAt(events, 150);
+  const part = frame.parts[0];
+  assert.equal(part?.place, 'queue');
+  assert.equal(part?.progress, 0);
+});

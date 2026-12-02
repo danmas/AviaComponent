@@ -1045,6 +1045,21 @@ body:has([data-mode="live"]) {
   fill: var(--accent, #38bdf8);
 }
 
+/* Кольцо прогресса детали внутри узла: сколько операции уже прошло. */
+.route-progress-track {
+  fill: none;
+  stroke: var(--rule);
+  stroke-width: 1.5;
+}
+
+.route-progress {
+  fill: none;
+  stroke: var(--accent, #38bdf8);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+
 .shift-ribbon {
   display: flex;
   gap: 4px;

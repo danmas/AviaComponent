@@ -115,17 +115,41 @@ export function RoutePictureView(props: {
                   <text className="route-label" x={x + 4} y={TOP + 18}>{machine.name}</text>
                   {machine.chargePartIds.length > 0 ? (
                     <g data-charge={machine.chargePartIds.length}>
-                      {machine.chargePartIds.map((partId, partIndex) => (
-                        <circle
-                          key={partId}
-                          className="route-charge"
-                          cx={x + 8 + (partIndex % 4) * 8}
-                          cy={TOP + NODE + 10 + Math.floor(partIndex / 4) * 8}
-                          r={3}
-                        >
-                          <title>{partId}</title>
-                        </circle>
-                      ))}
+                      {machine.chargePartIds.map((partId, partIndex) => {
+                        const cx = x + 8 + (partIndex % 4) * 8;
+                        const cy = TOP + NODE + 10 + Math.floor(partIndex / 4) * 8;
+                        // Прогресс детали: кольцо вокруг точки закрашивается по мере операции.
+                        const progress = machine.partProgress?.[partIndex] ?? 0;
+                        const circumference = 2 * Math.PI * 5;
+                        return (
+                          <g key={partId} data-part-progress={progress.toFixed(2)}>
+                            <circle
+                              className="route-progress-track"
+                              cx={cx}
+                              cy={cy}
+                              r={5}
+                            />
+                            {progress > 0 ? (
+                              <circle
+                                className="route-progress"
+                                cx={cx}
+                                cy={cy}
+                                r={5}
+                                strokeDasharray={`${circumference * progress} ${circumference}`}
+                                transform={`rotate(-90 ${cx} ${cy})`}
+                              />
+                            ) : null}
+                            <circle
+                              className="route-charge"
+                              cx={cx}
+                              cy={cy}
+                              r={3}
+                            >
+                              <title>{`${partId} · ${Math.round(progress * 100)}%`}</title>
+                            </circle>
+                          </g>
+                        );
+                      })}
                     </g>
                   ) : null}
                 </g>

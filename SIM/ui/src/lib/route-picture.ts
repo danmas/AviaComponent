@@ -11,6 +11,11 @@ export interface PictureMachine {
   readonly name: string;
   readonly machineClass: string;
   readonly chargePartIds: readonly string[];
+  /**
+   * Прогресс каждой детали на станке: 0..1. Пусто у снимков смены, где
+   * прогресса нет. Порядок совпадает с chargePartIds.
+   */
+  readonly partProgress?: readonly number[];
 }
 
 export interface PictureArea {
@@ -190,6 +195,8 @@ export function pictureFromMinute(
         name: machine.free ? 'свободен' : machine.id,
         machineClass: machine.partIds.length > 1 ? 'charge' : 'discrete',
         chargePartIds: machine.partIds,
+        partProgress: machine.partIds.map((partId) =>
+          frame.parts.find((part) => part.partId === partId)?.progress ?? 0),
       }));
     return { id: area.id, name: area.name, queue, done: frame.done[area.id] ?? 0, machines };
   });
