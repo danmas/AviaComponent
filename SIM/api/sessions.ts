@@ -8,7 +8,8 @@ import type { PriorityOrder } from '../plant/engine.ts';
 import { shopSlice } from '../plant/state.ts';
 import type { PlantState } from '../plant/state.ts';
 import { ordersFor } from '../run/catalog.ts';
-import { officeAt, replay, type GameCommand, type OfficeBody } from '../run/game.ts';
+import { gameTrace, officeAt, replay, type GameCommand, type OfficeBody } from '../run/game.ts';
+import { readRecord, recordOf, type GameRecord } from '../run/record.ts';
 import { EXPECTED, LEVEL_NAMES, OVERLAY_NAMES, type LevelName, type OverlayName } from '../run/levels.ts';
 import { type OrderChoice } from '../run/run.ts';
 import { runStand } from '../run/run.ts';
@@ -186,6 +187,8 @@ export interface SessionView {
   readonly replayable: true;
   readonly summary: SummaryBody;
   readonly decisionJournal: readonly DecisionRecord[];
+  /** Минут симуляции за секунду. Число из контракта стенда, не из экрана. */
+  readonly minutesPerSecond: number;
   /** Версия HTTP-контракта. Дублируется в теле: ответ может жить в файле, где пути уже нет. */
   readonly apiVersion?: ApiVersion;
 }
@@ -212,6 +215,8 @@ export interface OfficeActInput {
   readonly areaId?: string;
   readonly typeId?: string;
   readonly orderId?: string;
+  /** Минута клиента. Без неё решение не записывается. */
+  readonly at?: number;
 }
 
 export interface Sender {
@@ -237,6 +242,10 @@ interface Session {
   readonly events: SessionEvent[];
   readonly decisionJournal: DecisionRecord[];
   readonly gameCommands: GameCommand[];
+  /** Снимок записи. Пока просмотр не открыт, поле пустое и исход считается заново. */
+  record: GameRecord | null;
+  /** Просмотр записи: новые решения не принимаются. */
+  playback: boolean;
   nextSeq: number;
   readonly listeners: Set<Sender>;
 }
@@ -485,6 +494,7 @@ function view(session: Session, shift?: number): SessionView {
       coverage: row.coverage,
       consequence: row.consequence,
     })),
+    minutesPerSecond: CONTRACT_STAND.minutesPerSecond,
   };
 }
 
@@ -500,8 +510,11 @@ export interface SessionStore {
   decide(id: string, input: DecisionInput): { decision: DecisionRow; journal: DecisionRecord; event: SessionEvent };
   advance(id: string): { currentShift: number; summary: SummaryBody; events: readonly SessionEvent[] };
   trace(id: string): Trace;
-  office(id: string, shift?: number): OfficeBody;
+  office(id: string, shift?: number, minute?: number): OfficeBody;
   officeAct(id: string, input: OfficeActInput): OfficeBody;
+  movement(id: string): Trace;
+  record(id: string): GameRecord;
+  playback(id: string): GameRecord;
   replay(id: string, lastSeq: number): ReplaySlice<SessionEvent>;
   attach(id: string, sender: Sender, lastSeq: number, options?: { replay?: boolean }): void;
   detach(id: string, sender: Sender): void;
@@ -580,6 +593,8 @@ export function createSessionStore(): SessionStore {
         events: [],
         decisionJournal: [],
         gameCommands: [],
+        record: null,
+        playback: false,
         nextSeq: 1,
         listeners: new Set(),
       };
@@ -685,8 +700,24 @@ export function createSessionStore(): SessionStore {
       return { decision, journal, event };
     },
 
-    office(id, shift) {
+    office(id, shift, minute) {
       const session = take(id);
+      if (minute !== undefined) {
+        if (!Number.isInteger(minute) || minute < 0) {
+          throw new ApiError(400, 'Минута — целое число от нуля.');
+        }
+        const horizonEnd = session.horizonShifts * SHIFT_MINUTES;
+        if (minute > horizonEnd) {
+          throw new ApiError(400, 'Минута за горизонтом сессии.');
+        }
+        const index = Math.min(Math.floor(minute / SHIFT_MINUTES), session.horizonShifts - 1);
+        return officeAt(session.gameCommands, {
+          seed: session.seed,
+          horizonShifts: session.horizonShifts,
+          shift: index,
+          minute,
+        });
+      }
       const index = shift ?? session.currentShift;
       if (!Number.isInteger(index) || index < 0 || index > session.currentShift) {
         throw new ApiError(400, 'Номер смены кабинета — уже выданная смена.');
@@ -700,7 +731,17 @@ export function createSessionStore(): SessionStore {
 
     officeAct(id, input) {
       const session = take(id);
-      const at = session.currentShift * SHIFT_MINUTES;
+      if (session.playback) {
+        throw new ApiError(409, 'Идёт просмотр записи. Новое решение не принимается.');
+      }
+      if (input.at === undefined || !Number.isInteger(input.at) || input.at < 0) {
+        throw new ApiError(400, 'Решение кабинета требует минуту.');
+      }
+      const horizonEnd = session.horizonShifts * SHIFT_MINUTES;
+      if (input.at > horizonEnd) {
+        throw new ApiError(400, 'Минута за горизонтом сессии.');
+      }
+      const at = input.at;
       const command = officeCommand(input, at);
       try {
         replay([...session.gameCommands, command], {
@@ -712,11 +753,47 @@ export function createSessionStore(): SessionStore {
         throw new ApiError(409, message);
       }
       session.gameCommands.push(command);
+      const index = Math.min(Math.floor(at / SHIFT_MINUTES), session.horizonShifts - 1);
       return officeAt(session.gameCommands, {
         seed: session.seed,
         horizonShifts: session.horizonShifts,
-        shift: session.currentShift,
+        shift: index,
+        minute: at,
       });
+    },
+
+    movement(id) {
+      const session = take(id);
+      const state = replay(session.gameCommands, {
+        seed: session.seed,
+        horizonShifts: session.horizonShifts,
+      });
+      return gameTrace(state, session.level, session.overlay);
+    },
+
+    record(id) {
+      const session = take(id);
+      if (session.playback) {
+        session.record ??= recordOf(session.gameCommands, {
+          seed: session.seed,
+          horizonShifts: session.horizonShifts,
+        });
+        return readRecord(session.record);
+      }
+      return recordOf(session.gameCommands, {
+        seed: session.seed,
+        horizonShifts: session.horizonShifts,
+      });
+    },
+
+    playback(id) {
+      const session = take(id);
+      session.playback = true;
+      session.record ??= recordOf(session.gameCommands, {
+        seed: session.seed,
+        horizonShifts: session.horizonShifts,
+      });
+      return readRecord(session.record);
     },
 
     trace(id) {

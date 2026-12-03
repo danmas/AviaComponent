@@ -5,8 +5,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { client } from './lib/api.ts';
+import { nextMinute } from './lib/clock.ts';
 import { screenParams, type ScreenParams } from './lib/params.ts';
-import { followServer, openScreen, viewShift, type PlayState, type ScreenId } from './lib/session.ts';
+import { followServer, openScreen, seekMinute, setPlaying, viewShift, type PlayState, type ScreenId } from './lib/session.ts';
 import { DashboardScreen } from './screens/DashboardScreen.tsx';
 import { GameScreen } from './screens/GameScreen.tsx';
 import { ReviewScreen } from './screens/ReviewScreen.tsx';
@@ -31,13 +32,13 @@ export function App(): JSX.Element {
           overlay: params.overlay,
         });
         let shift = 0;
-        // Экран движения проигрывает весь прогон сразу: след короткий, если
-        // сервер не дошёл до последней смены. Остальные экраны открываются
-        // на смене из адреса.
-        const target = params.view === 'game' ? created.horizonShifts - 1 : params.shift;
-        for (let step = 0; step < target; step += 1) {
+        for (let step = 0; step < params.shift; step += 1) {
           const advanced = await client.advance(created.id);
           shift = advanced.currentShift;
+        }
+        const playback = new URLSearchParams(globalThis.location?.search ?? '').get('playback') === '1';
+        if (playback) {
+          await client.playback(created.id);
         }
         if (!alive) {
           return;
@@ -48,6 +49,10 @@ export function App(): JSX.Element {
           serverShift: shift,
           shiftCount: created.horizonShifts,
           screen: params.view,
+          minute: params.minute ?? 0,
+          playing: false,
+          minutesPerSecond: created.minutesPerSecond,
+          playback,
         });
       } catch (caught: unknown) {
         if (alive) {
@@ -59,6 +64,33 @@ export function App(): JSX.Element {
       alive = false;
     };
   }, [params]);
+
+  useEffect(() => {
+    if (play === null || !play.playing) {
+      return undefined;
+    }
+    let last = performance.now();
+    const speed = play.minutesPerSecond;
+    const timer = globalThis.setInterval(() => {
+      const now = performance.now();
+      const elapsed = now - last;
+      last = now;
+      setPlay((current) => {
+        if (current === null || !current.playing) {
+          return current;
+        }
+        const horizon = current.shiftCount * 720;
+        const next = Math.min(horizon, nextMinute(current.minute, elapsed, speed, true));
+        if (next >= horizon) {
+          return { ...current, minute: horizon, playing: false };
+        }
+        return { ...current, minute: next };
+      });
+    }, 200);
+    return () => {
+      globalThis.clearInterval(timer);
+    };
+  }, [play?.playing, play?.minutesPerSecond, play?.sessionId]);
 
   async function step(): Promise<void> {
     const current = playRef.current;
@@ -75,6 +107,18 @@ export function App(): JSX.Element {
 
   function show(shift: number): void {
     setPlay((current) => (current === null ? current : viewShift(current, shift)));
+  }
+
+  function seek(minute: number): void {
+    setPlay((current) => (current === null ? current : seekMinute(current, minute)));
+  }
+
+  function playOn(): void {
+    setPlay((current) => (current === null ? current : setPlaying(current, true)));
+  }
+
+  function playOff(): void {
+    setPlay((current) => (current === null ? current : setPlaying(current, false)));
   }
 
   if (play === null) {
@@ -94,7 +138,7 @@ export function App(): JSX.Element {
     return <ReviewScreen {...shared} />;
   }
   if (play.screen === 'game') {
-    return <GameScreen play={play} onScreen={select} onStep={step} />;
+    return <GameScreen play={play} onScreen={select} onStep={step} onMinute={seek} onPlay={playOn} onPause={playOff} />;
   }
   if (play.screen === 'work') {
     return <WorkScreen {...shared} />;
@@ -102,7 +146,10 @@ export function App(): JSX.Element {
   if (play.screen === 'office') {
     return <OfficeScreen {...shared} />;
   }
-  return <ShopScreen {...shared} />;
+  if (play.screen === 'stand') {
+    return <ShopScreen {...shared} variant="stand" />;
+  }
+  return <ShopScreen {...shared} variant="game" onMinute={seek} onPlay={playOn} onPause={playOff} />;
 }
 
 export type { ScreenParams };

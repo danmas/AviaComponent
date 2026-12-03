@@ -27,6 +27,7 @@ test('режим по экрану: office, game, shop — live, остальн�
   assert.equal(viewMode('dashboard'), 'paper');
   assert.equal(viewMode('review'), 'paper');
   assert.equal(viewMode('work'), 'paper');
+  assert.equal(viewMode('stand'), 'paper');
   assert.notEqual(String(viewMode('game')), 'game');
   for (const [file, screen] of [
     ['screens/OfficeScreen.tsx', 'office'],
@@ -48,6 +49,10 @@ test('переключение экрана меняет режим и не со
     serverShift: 4,
     shiftCount: 12,
     screen: 'dashboard',
+    minute: 0,
+    playing: false,
+    minutesPerSecond: 60,
+    playback: false,
   };
   const after = openScreen(before, 'shop');
   assert.equal(after.sessionId, before.sessionId);

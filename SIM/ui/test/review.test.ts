@@ -78,7 +78,7 @@ function verdictsByAction(rows: readonly DecisionReview[]): Map<string, VerdictT
 }
 
 test('закладка «разбор» не сбрасывает сессию и смену', () => {
-  const play = { sessionId: 's1', viewShift: 4, serverShift: 4, shiftCount: 12, screen: 'dashboard' as const };
+  const play = { sessionId: 's1', viewShift: 4, serverShift: 4, shiftCount: 12, screen: 'dashboard' as const, minute: 0, playing: false, minutesPerSecond: 60, playback: false };
   const next = openScreen(play, 'review');
   assert.equal(next.sessionId, play.sessionId);
   assert.equal(next.viewShift, play.viewShift);
@@ -86,8 +86,8 @@ test('закладка «разбор» не сбрасывает сессию �
   assert.equal(next.shiftCount, play.shiftCount);
   assert.equal(next.screen, 'review');
   const tabs = tabsOf('review');
-  assert.deepEqual(tabs.map((tab) => tab.label), ['кабинет', 'цех', 'движение', 'свод', 'разбор', 'места']);
-  assert.equal(tabs.length, 6);
+  assert.deepEqual(tabs.map((tab) => tab.label), ['кабинет', 'цех', 'Стенд', 'движение', 'свод', 'разбор', 'места']);
+  assert.equal(tabs.length, 7);
   const review = tabs.find((tab) => tab.id === 'review');
   const shop = tabs.find((tab) => tab.id === 'shop');
   assert.ok(review);

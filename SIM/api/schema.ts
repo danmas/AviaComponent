@@ -215,7 +215,7 @@ async function main(): Promise<void> {
     const took = await app.inject({
       method: 'POST',
       url: pathV1(`/sessions/${cabinetId}/office`),
-      payload: { type: 'take', offerId: 'offer-1', term: 'short' },
+      payload: { type: 'take', offerId: 'offer-1', term: 'short', at: 0 },
     });
     record('OfficeResponse', took.json());
     for (;;) {
@@ -226,6 +226,36 @@ async function main(): Promise<void> {
       await app.inject({ method: 'POST', url: pathV1(`/sessions/${cabinetId}/advance`) });
     }
     record('OfficeResponse', (await app.inject({ method: 'GET', url: pathV1(`/sessions/${cabinetId}/office`) })).json());
+
+    const played = await app.inject({
+      method: 'POST',
+      url: pathV1('/sessions'),
+      payload: { seed: SEED, level: 'clean', overlay: 'none' },
+    });
+    const playedId = (played.json() as { id: string }).id;
+    await app.inject({
+      method: 'POST',
+      url: pathV1(`/sessions/${playedId}/office`),
+      payload: { type: 'take', offerId: 'offer-2', term: 'long', at: 0 },
+    });
+    await app.inject({
+      method: 'POST',
+      url: pathV1(`/sessions/${playedId}/office`),
+      payload: { type: 'reject', offerId: 'offer-1', at: 10 },
+    });
+    await app.inject({
+      method: 'POST',
+      url: pathV1(`/sessions/${playedId}/office`),
+      payload: { type: 'launch', orderId: 'offer-2', at: 20 },
+    });
+    record('RecordResponse', (await app.inject({ method: 'GET', url: pathV1(`/sessions/${playedId}/record`) })).json());
+    record('RecordResponse', (await app.inject({ method: 'POST', url: pathV1(`/sessions/${playedId}/playback`) })).json());
+    record('RecordResponse', {
+      apiVersion: 'v1',
+      commands: [{ type: 'buy', areaId: 'area-mill', typeId: 'type-mill', at: 30 }],
+      outcome: { balance: 0, onTime: 0, missed: 0, penalties: 0 },
+    });
+    record('TraceResponse', (await app.inject({ method: 'GET', url: pathV1(`/sessions/${playedId}/movement`) })).json());
 
     const openapi = {
       x_generated: true,
@@ -302,6 +332,36 @@ async function main(): Promise<void> {
             parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
             responses: {
               200: { description: 'След', content: { 'application/json': { schema: { $ref: '#/components/schemas/TraceResponse' } } } },
+              404: { description: 'Сессия не найдена', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            },
+          },
+        },
+        [pathV1('/sessions/{id}/movement')]: {
+          get: {
+            summary: 'След игрового цеха из запусков, без каталога стенда',
+            parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+            responses: {
+              200: { description: 'След игры', content: { 'application/json': { schema: { $ref: '#/components/schemas/TraceResponse' } } } },
+              404: { description: 'Сессия не найдена', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            },
+          },
+        },
+        [pathV1('/sessions/{id}/record')]: {
+          get: {
+            summary: 'Запись партии: команды с минутой и исход',
+            parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+            responses: {
+              200: { description: 'Запись', content: { 'application/json': { schema: { $ref: '#/components/schemas/RecordResponse' } } } },
+              404: { description: 'Сессия не найдена', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            },
+          },
+        },
+        [pathV1('/sessions/{id}/playback')]: {
+          post: {
+            summary: 'Открыть запись для просмотра. Новые решения не принимаются',
+            parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+            responses: {
+              200: { description: 'Запись', content: { 'application/json': { schema: { $ref: '#/components/schemas/RecordResponse' } } } },
               404: { description: 'Сессия не найдена', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
             },
           },

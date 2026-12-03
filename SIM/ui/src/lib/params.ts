@@ -9,14 +9,14 @@ export interface ScreenParams {
   readonly overlay: 'none' | 'urgent' | 'breakdown' | 'scrap' | 'incoming';
   readonly level: 'clean' | 'late' | 'paper' | 'empty';
   readonly seed: number;
-  readonly view: 'shop' | 'dashboard' | 'review' | 'game' | 'work' | 'office';
+  readonly view: 'shop' | 'dashboard' | 'review' | 'game' | 'work' | 'office' | 'stand';
   /** Минута шкалы. `null` — экран сам ставит конец открытой смены. */
   readonly minute: number | null;
 }
 
 const OVERLAYS = ['none', 'urgent', 'breakdown', 'scrap', 'incoming'] as const;
 const LEVELS = ['clean', 'late', 'paper', 'empty'] as const;
-const VIEWS = ['shop', 'dashboard', 'review', 'game', 'work', 'office'] as const;
+const VIEWS = ['shop', 'dashboard', 'review', 'game', 'work', 'office', 'stand'] as const;
 
 function whole(value: string | null, fallback: number, min = 0): number {
   if (value === null || !/^[0-9]+$/.test(value)) {

@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import type { ShopResponse, TraceResponse } from '../../../api-client/types.ts';
 import { client } from '../lib/api.ts';
+import { shopCaption } from '../lib/caption.ts';
 import { ROUTE_STEPS } from '../lib/game.ts';
 import { pendingOrders, type PendingOrder } from '../lib/orders.ts';
 import { viewMode } from '../lib/mode.ts';
@@ -23,6 +24,7 @@ import type { ScreenParams } from '../lib/params.ts';
 import { flowOf, hoursOf, waitMinutes } from '../lib/flow.ts';
 import type { PlayState, ScreenId } from '../lib/session.ts';
 import { waitingOf, waitingText } from '../lib/waiting.ts';
+import { PlayControls } from './PlayControls.tsx';
 import { RouteFlow } from './RouteFlow.tsx';
 import { RoutePictureView } from './RoutePicture.tsx';
 import { ScreenTabs } from './ScreenTabs.tsx';
@@ -77,9 +79,13 @@ async function ordersAt(sessionId: string, shift: number): Promise<readonly Pend
 export function ShopScreen(props: {
   readonly play: PlayState;
   readonly params: ScreenParams;
+  readonly variant: 'game' | 'stand';
   readonly onScreen: (screen: ScreenId) => void;
   readonly onStep: () => Promise<void>;
   readonly onView: (shift: number) => void;
+  readonly onMinute?: (minute: number) => void;
+  readonly onPlay?: () => void;
+  readonly onPause?: () => void;
 }): JSX.Element {
   const { play, params } = props;
   const [state, setState] = useState<LocalState>({
@@ -94,8 +100,14 @@ export function ShopScreen(props: {
   const lastShop = useRef<Shop | null>(null);
   const [trace, setTrace] = useState<TraceResponse | null>(null);
   const [minute, setMinute] = useState<number | null>(params.minute);
+  const [gameTrace, setGameTrace] = useState<TraceResponse | null>(null);
+  const [gameError, setGameError] = useState<string | null>(null);
+  const game = props.variant === 'game';
 
   useEffect(() => {
+    if (game) {
+      return undefined;
+    }
     let alive = true;
     const kind = nav.current;
     nav.current = 'sync';
@@ -139,9 +151,12 @@ export function ShopScreen(props: {
     return () => {
       alive = false;
     };
-  }, [play.sessionId, play.viewShift, state.mode]);
+  }, [game, play.sessionId, play.viewShift, state.mode]);
 
   useEffect(() => {
+    if (game) {
+      return undefined;
+    }
     let alive = true;
     const openedShift = play.viewShift;
     void (async () => {
@@ -171,7 +186,30 @@ export function ShopScreen(props: {
     return () => {
       alive = false;
     };
-  }, [play.sessionId]);
+  }, [game, play.sessionId]);
+
+  useEffect(() => {
+    if (!game) {
+      return undefined;
+    }
+    let alive = true;
+    void (async () => {
+      try {
+        const loaded = await client.movement(play.sessionId);
+        if (alive) {
+          setGameTrace(loaded);
+          setGameError(null);
+        }
+      } catch (error: unknown) {
+        if (alive) {
+          setGameError(error instanceof Error ? error.message : 'След недоступен');
+        }
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [game, play.sessionId]);
 
   async function step(): Promise<void> {
     nav.current = 'step';
@@ -252,19 +290,69 @@ export function ShopScreen(props: {
 
   const ready = state.shop !== null && counts !== null && !state.loading && trace !== null && minute !== null && minuteFrame !== null;
 
+  const gameMinute = Math.max(0, Math.round(play.minute));
+  const gameFrame = gameTrace === null ? null : frameAt(gameTrace.events, gameMinute);
+  const gameTravel = useTravel(gameFrame);
+  const standCaption = shopCaption('stand', params.level, params.overlay, params.seed);
+
+  if (game) {
+    const horizon = gameTrace === null ? 0 : gameTrace.meta.horizonShifts * gameTrace.meta.shiftMinutes;
+    const picture = gameFrame === null ? null : pictureFromMinute(gameFrame, routeAreas);
+    return (
+      <div className="sheet" data-screen="shop" data-mode={viewMode('shop')} data-ready={gameTrace !== null && gameError === null ? 'true' : 'false'}>
+        <header className="sheet-head">
+          <div>
+            <ScreenTabs screen="shop" onScreen={props.onScreen} />
+            <h1>Цех</h1>
+            <p className="sub">минута {gameMinute}</p>
+          </div>
+          <div className="controls">
+            {props.onPlay !== undefined && props.onPause !== undefined ? (
+              <PlayControls playing={play.playing} onPlay={props.onPlay} onPause={props.onPause} />
+            ) : null}
+          </div>
+        </header>
+        {gameError !== null ? <p className="error">{gameError}</p> : null}
+        {gameTrace === null ? <p>Считаем срез…</p> : (
+          <>
+            <ScrubBar
+              minute={Math.min(gameMinute, horizon)}
+              horizonMinutes={horizon}
+              shiftMinutes={gameTrace.meta.shiftMinutes}
+              shiftCount={gameTrace.meta.horizonShifts}
+              density={densityOf(gameTrace.events, gameTrace.meta.horizonShifts, gameTrace.meta.shiftMinutes)}
+              onMinute={(value) => props.onMinute?.(value)}
+            />
+            {picture !== null ? <RoutePictureView picture={picture} travel={gameTravel} /> : null}
+            <section data-batches="game">
+              <h2>Партии</h2>
+              {gameFrame === null || gameFrame.batches.length === 0 ? (
+                <p className="ink-faint">В цехе пусто. Запустите заказ в кабинете.</p>
+              ) : (
+                <ul>
+                  {gameFrame.batches.map((batch) => (
+                    <li key={batch.batchId}>{batch.batchId}</li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </>
+        )}
+      </div>
+    );
+  }
+
   return (
-    <div className="sheet" data-screen="shop" data-mode={viewMode('shop')} data-ready={ready ? 'true' : 'false'}>
+    <div className="sheet" data-screen="stand" data-mode={viewMode('stand')} data-ready={ready ? 'true' : 'false'}>
       <header className="sheet-head">
         <div>
-          <ScreenTabs screen="shop" onScreen={props.onScreen} />
-          <h1>Цех</h1>
+          <ScreenTabs screen="stand" onScreen={props.onScreen} />
+          <h1>Стенд</h1>
           <p className="sub">
             смена {play.viewShift} из {play.shiftCount - 1}
             {state.shop !== null ? ` · ${minutesText(state.shop.now)}` : ''}
           </p>
-          <p className="sub">
-            уровень {params.level} · помеха {params.overlay} · seed {params.seed}
-          </p>
+          {standCaption !== null ? <p className="sub">{standCaption}</p> : null}
         </div>
         <div className="controls">
           <a

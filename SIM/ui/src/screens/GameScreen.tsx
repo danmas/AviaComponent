@@ -28,6 +28,7 @@ import { densityOf, frameAt as minuteFrame, SCRUB_STEP_MINUTES } from '../lib/sc
 import { useTravel } from '../lib/use-scrub.ts';
 import { ribbonOf, shiftOutcome, viewedMinute, type SlicePart } from '../lib/shift-card.ts';
 import type { PlayState, ScreenId } from '../lib/session.ts';
+import { PlayControls } from './PlayControls.tsx';
 import { RoutePictureView } from './RoutePicture.tsx';
 import { ScrubBar } from './ScrubBar.tsx';
 import { ScreenTabs } from './ScreenTabs.tsx';
@@ -73,23 +74,23 @@ export function GameScreen(props: {
   readonly play: PlayState;
   readonly onScreen: (screen: ScreenId) => void;
   readonly onStep: () => Promise<void>;
+  readonly onMinute: (minute: number) => void;
+  readonly onPlay: () => void;
+  readonly onPause: () => void;
 }): JSX.Element {
   const [trace, setTrace] = useState<Trace | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [minute, setMinute] = useState(0);
+  const minute = Math.max(0, Math.round(props.play.minute));
 
   useEffect(() => {
     let alive = true;
     void (async () => {
       try {
-        const loaded = await client.trace(props.play.sessionId);
+        const loaded = await client.movement(props.play.sessionId);
         if (!alive) {
           return;
         }
         setTrace(loaded as unknown as Trace);
-        // Открываемся на первой смене: на последней все детали уже на складе,
-        // и лента выглядит пустой — движение заканчивается раньше горизонта.
-        setMinute(0);
       } catch (caught: unknown) {
         if (alive) {
           setError(caught instanceof Error ? caught.message : 'След недоступен');
@@ -175,7 +176,7 @@ export function GameScreen(props: {
   function seek(value: number): void {
     const clamped = Math.min(Math.max(value, span!.from), span!.to);
     const snapped = Math.round(clamped / SCRUB_STEP_MINUTES) * SCRUB_STEP_MINUTES;
-    setMinute(Math.min(Math.max(snapped, span!.from), span!.to));
+    props.onMinute(Math.min(Math.max(snapped, span!.from), span!.to));
   }
 
   return (
@@ -187,6 +188,8 @@ export function GameScreen(props: {
         </div>
         <ScreenTabs screen="game" onScreen={props.onScreen} />
       </header>
+
+      <PlayControls playing={props.play.playing} onPlay={props.onPlay} onPause={props.onPause} />
 
       <section className="game-controls">
         <button type="button" onClick={() => seek(span.from)} title="в начало">

@@ -180,7 +180,8 @@ test('короткий срок рискованный и берётся, штр
 });
 
 test('без станка charge запуск закрыт, взять заказ можно', () => {
-  let state = openGame();
+  const noFurnace = FULL.filter((machine) => machine.machineClass !== 'charge');
+  let state = openGame({ fleet: noFurnace });
   state = take(state, 'offer-1', 'mid', 0);
   assert.equal(state.orders.length, 1);
   assert.throws(() => launch(state, 'offer-1', 0), /Термообработка/);
@@ -210,7 +211,9 @@ test('персонал не ворота, маршрут требует стан
 
 test('покупка открывает запуск со следующей смены и видна в цехе', () => {
   // Остаток с запасом: на стартовом капитале станок не купить — это проверяется отдельно.
-  let state = openGame({ opening: 200000 });
+  // Парк без печи: стартовая печь здесь не участвует, иначе запуск открыт и без покупки.
+  const noFurnace = FULL.filter((machine) => machine.machineClass !== 'charge');
+  let state = openGame({ opening: 200000, fleet: noFurnace });
   state = take(state, 'offer-1', 'mid', 0);
   const before = state.account.balance;
   state = buy(state, 'area-heat', 'type-heat', 0);
@@ -367,7 +370,7 @@ test('кабинет по HTTP не отдаёт цех и принимает в
     assert.ok(short.payment > long.payment);
     assert.equal(short.risky, true);
     assert.equal(short.profit, short.payment - (body.offers[0]?.material ?? 0));
-    assert.equal(body.offers[0]?.blockedArea, 'Термообработка');
+    assert.equal(body.offers[0]?.blockedArea, null);
     assert.equal(body.offers[1]?.blockedArea, null);
     const heat = body.purchases.find((item) => item.areaId === 'area-heat');
     assert.ok(heat);
@@ -378,7 +381,7 @@ test('кабинет по HTTP не отдаёт цех и принимает в
     const taken = await app.inject({
       method: 'POST',
       url: pathV1(`/sessions/${id}/office`),
-      payload: { type: 'take', offerId: 'offer-1', term: 'short' },
+      payload: { type: 'take', offerId: 'offer-1', term: 'short', at: 0 },
     });
     assert.equal(taken.statusCode, 200, taken.body);
     const after = taken.json() as { orders: { id: string; risky: boolean; phaseLabel: string }[] };

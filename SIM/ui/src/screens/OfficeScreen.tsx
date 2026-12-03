@@ -33,11 +33,16 @@ export function OfficeScreen(props: ShellProps): JSX.Element {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
+  const at = Math.max(0, Math.floor(play.minute));
+
   useEffect(() => {
+    if (play.playing) {
+      return undefined;
+    }
     let alive = true;
     void (async () => {
       try {
-        const next = await loadOffice(client, play.sessionId);
+        const next = await loadOffice(client, play.sessionId, at);
         if (alive) {
           setLoad(next);
           setError(null);
@@ -51,7 +56,7 @@ export function OfficeScreen(props: ShellProps): JSX.Element {
     return () => {
       alive = false;
     };
-  }, [play.sessionId, play.serverShift]);
+  }, [play.sessionId, play.serverShift, play.playing, at]);
 
   async function act(body: Parameters<typeof client.officeAct>[1]): Promise<void> {
     setPending(true);
@@ -84,6 +89,7 @@ export function OfficeScreen(props: ShellProps): JSX.Element {
           <button type="button" className="act" onClick={() => void props.onStep()} disabled={play.serverShift >= play.shiftCount - 1}>следующая смена</button>
         </div>
       </header>
+      {play.playback ? <p className="error" data-playback="on">Идёт просмотр записи. Новое решение не принимается.</p> : null}
       {error !== null ? <p className="error">{error}</p> : null}
       {load === null ? <p>Считаем кабинет…</p> : (
         <>
@@ -118,11 +124,11 @@ export function OfficeScreen(props: ShellProps): JSX.Element {
                           <div>оплата {money(term.payment)}</div>
                           <div>прибыль {money(term.profit)}</div>
                           {term.risky ? <div className="risk">рискованный</div> : <div className="ink-faint">по расчёту</div>}
-                          <button type="button" className="act" disabled={pending} onClick={() => void act({ type: 'take', offerId: offer.id, term: term.kind })}>взять</button>
+                          <button type="button" className="act" disabled={pending} onClick={() => void act({ type: 'take', offerId: offer.id, term: term.kind, at })}>взять</button>
                         </div>
                       ))}
                     </div>
-                    <button type="button" disabled={pending} onClick={() => void act({ type: 'reject', offerId: offer.id })}>отклонить</button>
+                    <button type="button" disabled={pending} onClick={() => void act({ type: 'reject', offerId: offer.id, at })}>отклонить</button>
                   </article>
                 ))}
               </div>
@@ -154,7 +160,7 @@ export function OfficeScreen(props: ShellProps): JSX.Element {
                       <p>{order.phaseLabel}</p>
                       <p>итог {money(order.result)}</p>
                       {order.phase === 'taken' ? (
-                        <button type="button" className="act" disabled={pending} onClick={() => void act({ type: 'launch', orderId: order.id })}>запустить</button>
+                        <button type="button" className="act" disabled={pending} onClick={() => void act({ type: 'launch', orderId: order.id, at })}>запустить</button>
                       ) : null}
                     </article>
                   );
@@ -208,7 +214,7 @@ export function OfficeScreen(props: ShellProps): JSX.Element {
                     <p>цена {money(item.price)}</p>
                     <p data-opens={item.opens.join(',')}>откроет {item.opens.join(', ')}</p>
                     {lack !== null ? <p className="risk">не хватает {money(lack)}</p> : null}
-                    <button type="button" className="act" disabled={pending || lack !== null} onClick={() => void act({ type: 'buy', areaId: item.areaId, typeId: item.typeId })}>купить</button>
+                    <button type="button" className="act" disabled={pending || lack !== null} onClick={() => void act({ type: 'buy', areaId: item.areaId, typeId: item.typeId, at })}>купить</button>
                   </article>
                 );
               })}

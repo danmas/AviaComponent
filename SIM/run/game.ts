@@ -6,9 +6,9 @@
 import { pieces } from '../contract/quantity.ts';
 import { createRng } from '../contract/rng.ts';
 import { CONTRACT_STAND } from '../contract/stand.ts';
-import { instant, nextShiftStart, SHIFT_MINUTES } from '../contract/time.ts';
+import { instant, nextShiftStart, SHIFT_MINUTES, shiftWindow } from '../contract/time.ts';
 import { launchBatch } from '../plant/batch.ts';
-import { runShop, type ScheduledArrival, type ScheduledLaunch, type ShopCompletion } from '../plant/engine.ts';
+import { runShop, type ScheduledArrival, type ScheduledLaunch, type ShopCompletion, type ShopStart } from '../plant/engine.ts';
 import {
   AREAS,
   MACHINES,
@@ -22,6 +22,8 @@ import {
 } from '../plant/stand.ts';
 import { createShopFrom, type PlantState, type Resource } from '../plant/state.ts';
 import { spend, receive, openAccount, type Account, type SpendReason } from '../system/account.ts';
+import { emptyRecords } from '../system/types.ts';
+import { fourMetrics } from '../system/metrics.ts';
 import { recordDecision, type DecisionRecord } from '../system/journal.ts';
 import {
   GAME_OFFERS,
@@ -41,6 +43,8 @@ import {
   type PricePosition,
   type TermKind,
 } from '../system/market.ts';
+import type { LevelName, OverlayName } from './levels.ts';
+import { buildTrace, type Trace, type TraceFrameSource } from './trace.ts';
 
 /**
  * Стартовый остаток. Хватает на материал самого дешёвого заказа, но не на
@@ -207,8 +211,11 @@ export interface OfficeBody {
   readonly journal: readonly OfficeJournalLine[];
 }
 
+/** Стартовый парк: все станки без садки и ровно одна печь, если она есть в источнике. */
 export function gameFleet(source: readonly MachinePassport[] = MACHINES): MachinePassport[] {
-  return source.filter((machine) => machine.machineClass !== 'charge');
+  const plain = source.filter((machine) => machine.machineClass !== 'charge');
+  const furnace = source.find((machine) => machine.machineClass === 'charge');
+  return furnace === undefined ? plain : [...plain, furnace];
 }
 
 export function gameBatchId(orderId: string, index: number): string {
@@ -555,7 +562,11 @@ function resourceOf(machine: OwnedMachine): Resource {
   };
 }
 
-function drive(state: GameState, horizonShifts: number): { shop: PlantState; completions: readonly ShopCompletion[] } {
+function drive(state: GameState, horizonShifts: number): {
+  shop: PlantState;
+  completions: readonly ShopCompletion[];
+  starts: readonly ShopStart[];
+} {
   let shop = createShopFrom(state.fleet);
   const dueByBatch = new Map<string, number | null>();
   const launches: ScheduledLaunch[] = [];
@@ -596,7 +607,7 @@ function drive(state: GameState, horizonShifts: number): { shop: PlantState; com
     ...(launches.length === 0 ? {} : { launches }),
     ...(arrivals.length === 0 ? {} : { arrivals }),
   });
-  return { shop: run.shop, completions: run.completions };
+  return { shop: run.shop, completions: run.completions, starts: run.starts };
 }
 
 export function shopAt(state: GameState, minute: number): PlantState {
@@ -685,6 +696,51 @@ export function settle(state: GameState): GameState {
   return next;
 }
 
+/**
+ * След игрового цеха. Только запущенные заказы и парк игры.
+ * `runStand` не вызывается: каталог стенда в кадр не входит.
+ */
+export function gameTrace(state: GameState, level: LevelName, overlay: OverlayName): Trace {
+  const driven = drive(state, state.horizonShifts);
+  const launched = state.orders.filter((order) => order.launchedAt !== null);
+  const frames: TraceFrameSource[] = [];
+  for (let shift = 0; shift < state.horizonShifts; shift += 1) {
+    const slice = shift === state.horizonShifts - 1 ? driven.shop : drive(state, shift + 1).shop;
+    frames.push({
+      shift,
+      metrics: fourMetrics(
+        emptyRecords(),
+        { orders: 1, areas: 1, shiftFacts: 1 },
+        shiftWindow(shift, state.horizonShifts),
+      ),
+      batches: slice.batches,
+      operations: slice.operations,
+      parts: slice.parts,
+      resources: slice.resources,
+    });
+  }
+  return buildTrace({
+    seed: state.seed,
+    level,
+    overlay,
+    horizonShifts: state.horizonShifts,
+    playedShifts: state.horizonShifts,
+    orders: launched.map((order) => ({
+      id: order.id,
+      arrivesAt: order.launchedAt ?? 0,
+      contractDue: order.due,
+      batchIds: order.lines.map((_, index) => gameBatchId(order.id, index)),
+    })),
+    batches: driven.shop.batches,
+    operations: driven.shop.operations,
+    parts: driven.shop.parts,
+    starts: driven.starts,
+    completions: driven.completions,
+    decisions: [],
+    frames,
+  });
+}
+
 /** Движение цеха без денег. След строится только из этого. */
 export function shopMovement(state: GameState): {
   readonly completions: readonly ShopCompletion[];
@@ -757,6 +813,22 @@ function outcomeOf(state: GameState): OfficeOutcome {
     material: sum('material'),
     machineCost: sum('purchase'),
     penalties: sum('penalty'),
+  };
+}
+
+/** Поля исхода, которые хранит запись партии. Считается один раз при сборке записи. */
+export function outcomeSnapshot(state: GameState): {
+  readonly balance: number;
+  readonly onTime: number;
+  readonly missed: number;
+  readonly penalties: number;
+} {
+  const outcome = outcomeOf(state);
+  return {
+    balance: outcome.balance,
+    onTime: outcome.onTime,
+    missed: outcome.missed,
+    penalties: outcome.penalties,
   };
 }
 
@@ -852,16 +924,25 @@ export function officeOf(state: GameState, shift: number, finished: boolean): Of
 
 export function officeAt(
   commands: readonly GameCommand[],
-  input: { readonly seed: number; readonly horizonShifts: number; readonly shift: number },
+  input: {
+    readonly seed: number;
+    readonly horizonShifts: number;
+    readonly shift: number;
+    /** Минута клиента. Без неё кабинет смотрит на границу смены, как раньше. */
+    readonly minute?: number;
+  },
 ): OfficeBody {
-  const until = input.shift * SHIFT_MINUTES;
+  const until = input.minute ?? input.shift * SHIFT_MINUTES;
   const visible = commands.filter((command) => command.at <= until);
   let state = replay(visible, { seed: input.seed, horizonShifts: input.horizonShifts });
-  const finished = input.shift >= input.horizonShifts - 1;
+  const shift = input.minute === undefined
+    ? input.shift
+    : Math.min(Math.floor(until / SHIFT_MINUTES), Math.max(0, input.horizonShifts - 1));
+  const finished = shift >= input.horizonShifts - 1;
   if (finished) {
     state = settle(state);
   }
-  return officeOf(state, input.shift, finished);
+  return officeOf(state, shift, finished);
 }
 
 export function orderResult(order: GameOrder): number {

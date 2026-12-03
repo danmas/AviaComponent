@@ -35,12 +35,22 @@ export interface ClientOptions {
   readonly apiVersion?: string;
 }
 
+function refusalText(status: number, body: unknown): string {
+  if (typeof body === 'object' && body !== null && 'error' in body) {
+    const error = (body as { error: unknown }).error;
+    if (typeof error === 'string' && error.trim() !== '') {
+      return error;
+    }
+  }
+  return `Запрос отклонён: ${status}`;
+}
+
 export class ApiClientError extends Error {
   readonly status: number;
   readonly body: unknown;
 
   constructor(status: number, body: unknown) {
-    super(`Запрос отклонён: ${status}`);
+    super(refusalText(status, body));
     this.name = 'ApiClientError';
     this.status = status;
     this.body = body;
@@ -69,6 +79,27 @@ export interface OfficeActBody {
   readonly areaId?: string;
   readonly typeId?: string;
   readonly orderId?: string;
+  /** Минута клиента. Сервер пишет команду на неё. */
+  readonly at: number;
+}
+
+export interface GameRecordBody {
+  readonly apiVersion?: string;
+  readonly commands: readonly {
+    readonly type: string;
+    readonly at: number;
+    readonly offerId?: string;
+    readonly term?: string;
+    readonly orderId?: string;
+    readonly areaId?: string;
+    readonly typeId?: string;
+  }[];
+  readonly outcome: {
+    readonly balance: number;
+    readonly onTime: number;
+    readonly missed: number;
+    readonly penalties: number;
+  };
 }
 
 /** Событие потока. Клиент обязан понимать пять типов и игнорировать остальные. */
@@ -100,10 +131,14 @@ export interface Client {
   shop(id: string, shift?: number): Promise<ShopResponse>;
   roles(id: string, shift?: number): Promise<RolesResponse>;
   decide(id: string, body: DecisionBody): Promise<DecisionResponse>;
-  office(id: string): Promise<OfficeResponse>;
+  office(id: string, minute?: number): Promise<OfficeResponse>;
   officeAct(id: string, body: OfficeActBody): Promise<OfficeResponse>;
   advance(id: string): Promise<AdvanceResponse>;
   trace(id: string): Promise<TraceResponse>;
+  /** След игрового цеха. Путь не читает прогон стенда. */
+  movement(id: string): Promise<TraceResponse>;
+  record(id: string): Promise<GameRecordBody>;
+  playback(id: string): Promise<GameRecordBody>;
   streamUrl(id: string, lastSeq?: number): string;
 }
 
@@ -163,8 +198,9 @@ export function createClient(options: ClientOptions): Client {
     decide(id, body) {
       return call<DecisionResponse>(url(`/sessions/${id}/decisions`), { method: 'POST', body: JSON.stringify(body) });
     },
-    office(id) {
-      return call<OfficeResponse>(url(`/sessions/${id}/office`));
+    office(id, minute) {
+      const query = minute === undefined ? '' : `?minute=${minute}`;
+      return call<OfficeResponse>(`${url(`/sessions/${id}/office`)}${query}`);
     },
     officeAct(id, body) {
       return call<OfficeResponse>(url(`/sessions/${id}/office`), { method: 'POST', body: JSON.stringify(body) });
@@ -174,6 +210,15 @@ export function createClient(options: ClientOptions): Client {
     },
     trace(id) {
       return call<TraceResponse>(url(`/sessions/${id}/trace`));
+    },
+    movement(id) {
+      return call<TraceResponse>(url(`/sessions/${id}/movement`));
+    },
+    record(id) {
+      return call<GameRecordBody>(url(`/sessions/${id}/record`));
+    },
+    playback(id) {
+      return call<GameRecordBody>(url(`/sessions/${id}/playback`), { method: 'POST' });
     },
     streamUrl(id, lastSeq) {
       const wsBase = base.replace(/^http/, 'ws');

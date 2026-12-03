@@ -4,6 +4,10 @@
 import type { OfficeResponse } from '../../../api-client/types.ts';
 import type { Client } from '../../../api-client/client.ts';
 
-export async function loadOffice(api: Pick<Client, 'office'>, sessionId: string): Promise<OfficeResponse> {
-  return api.office(sessionId);
+export async function loadOffice(
+  api: Pick<Client, 'office'>,
+  sessionId: string,
+  minute?: number,
+): Promise<OfficeResponse> {
+  return minute === undefined ? api.office(sessionId) : api.office(sessionId, minute);
 }

@@ -19,6 +19,12 @@ export const CONTRACT_STAND = {
   batchCount: 6,
   routeLength: 7,
   areaCount: 7,
+  /**
+   * Минут симуляции за одну секунду реального времени.
+   * Число модельное, не из документов заказчика: смена 720 минут
+   * проходит за 12 секунд, а не за час.
+   */
+  minutesPerSecond: 60,
 } as const;
 
 export function assertStandInSpec(): void {

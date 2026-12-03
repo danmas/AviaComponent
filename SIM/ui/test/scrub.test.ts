@@ -212,7 +212,8 @@ test('след читается один раз, ползунок сеть не 
   const bar = read('screens/ScrubBar.tsx');
   const office = read('screens/OfficeScreen.tsx');
   assert.equal(count(shop, 'client.trace'), 1);
-  assert.equal(count(game, 'client.trace'), 1);
+  assert.equal(count(game, 'client.movement'), 1);
+  assert.equal(count(game, 'client.trace'), 0);
   assert.equal(bar.includes('client.'), false);
   assert.equal(office.includes('ScrubBar'), false);
   assert.equal(office.includes('data-scrub'), false);

@@ -109,6 +109,7 @@ export type SessionResponse = {
     readonly coverage: number;
     readonly consequence: string;
   }[];
+  readonly minutesPerSecond: number;
 };
 
 /** Схема `AdvanceResponse` из openapi.json. */
@@ -581,7 +582,7 @@ export type OfficeResponse = {
       readonly pieces: number;
     }[];
     readonly material: number;
-    readonly blockedArea: string | null;
+    readonly blockedArea: null;
     readonly terms: readonly {
       readonly kind: string;
       readonly label: string;
@@ -631,6 +632,26 @@ export type OfficeResponse = {
     readonly action: string;
     readonly consequence: string;
   }[];
+};
+
+/** Схема `RecordResponse` из openapi.json. */
+export type RecordResponse = {
+  readonly apiVersion: string;
+  readonly commands: readonly {
+    readonly type: string;
+    readonly offerId?: string;
+    readonly term?: string;
+    readonly at: number;
+    readonly orderId?: string;
+    readonly areaId?: string;
+    readonly typeId?: string;
+  }[];
+  readonly outcome: {
+    readonly balance: number;
+    readonly onTime: number;
+    readonly missed: number;
+    readonly penalties: number;
+  };
 };
 
 /** Схема `EventTypes` из openapi.json. */

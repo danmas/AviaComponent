@@ -65,6 +65,20 @@ function readShift(query: unknown): number | undefined {
   return Number(shift);
 }
 
+function readMinute(query: unknown): number | undefined {
+  if (query === null || typeof query !== 'object' || !('minute' in query)) {
+    return undefined;
+  }
+  const minute = (query as { minute?: unknown }).minute;
+  if (minute === undefined) {
+    return undefined;
+  }
+  if (typeof minute !== 'string' || !/^[0-9]+$/.test(minute)) {
+    throw new ApiError(400, 'Минута — целое число от нуля.');
+  }
+  return Number(minute);
+}
+
 function isAddrInUse(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && (error as { code?: unknown }).code === 'EADDRINUSE';
 }
@@ -188,6 +202,27 @@ export async function buildApp(
     return versioned(store.trace(id));
   });
 
+  app.get(pathV1('/sessions/:id/movement'), {
+    schema: { response: { 200: anyObject, 404: errorBody } },
+  }, async (request) => {
+    const { id } = request.params as { id: string };
+    return versioned(store.movement(id));
+  });
+
+  app.get(pathV1('/sessions/:id/record'), {
+    schema: { response: { 200: anyObject, 404: errorBody } },
+  }, async (request) => {
+    const { id } = request.params as { id: string };
+    return versioned(store.record(id));
+  });
+
+  app.post(pathV1('/sessions/:id/playback'), {
+    schema: { response: { 200: anyObject, 404: errorBody } },
+  }, async (request) => {
+    const { id } = request.params as { id: string };
+    return versioned(store.playback(id));
+  });
+
   app.post(pathV1('/sessions/:id/decisions'), {
     schema: {
       body: {
@@ -227,14 +262,14 @@ export async function buildApp(
     schema: { response: { 200: anyObject, 400: errorBody, 404: errorBody } },
   }, async (request) => {
     const { id } = request.params as { id: string };
-    return versioned(store.office(id, readShift(request.query)));
+    return versioned(store.office(id, readShift(request.query), readMinute(request.query)));
   });
 
   app.post(pathV1('/sessions/:id/office'), {
     schema: {
       body: {
         type: 'object',
-        required: ['type'],
+        required: ['type', 'at'],
         additionalProperties: false,
         properties: {
           type: { type: 'string' },
@@ -243,6 +278,7 @@ export async function buildApp(
           areaId: { type: 'string' },
           typeId: { type: 'string' },
           orderId: { type: 'string' },
+          at: { type: 'integer', minimum: 0 },
         },
       },
       response: { 200: anyObject, 400: errorBody, 404: errorBody, 409: errorBody },
@@ -257,6 +293,7 @@ export async function buildApp(
       ...(body.areaId === undefined ? {} : { areaId: body.areaId }),
       ...(body.typeId === undefined ? {} : { typeId: body.typeId }),
       ...(body.orderId === undefined ? {} : { orderId: body.orderId }),
+      ...(body.at === undefined ? {} : { at: body.at }),
     };
     return versioned(store.officeAct(id, input));
   });
