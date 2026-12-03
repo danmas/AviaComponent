@@ -218,6 +218,26 @@ async function main(): Promise<void> {
       payload: { type: 'take', offerId: 'offer-1', term: 'short', at: 0 },
     });
     record('OfficeResponse', took.json());
+
+    // Второй снимок кабинета: заказ, запуск которого закрыт нехваткой денег.
+    // Без него `launchBlocked` выводился бы как `null`, и экран не смог бы
+    // показать причину — тип запрещал бы строку.
+    const poor = await app.inject({
+      method: 'POST',
+      url: pathV1('/sessions'),
+      payload: { seed: SEED, level: 'clean', overlay: 'none' },
+    });
+    const poorId = (poor.json() as { id: string }).id;
+    record(
+      'OfficeResponse',
+      (
+        await app.inject({
+          method: 'POST',
+          url: pathV1(`/sessions/${poorId}/office`),
+          payload: { type: 'take', offerId: 'offer-8', term: 'mid', at: 0 },
+        })
+      ).json(),
+    );
     for (;;) {
       const current = (await app.inject({ method: 'GET', url: pathV1(`/sessions/${cabinetId}`) })).json() as { currentShift: number; horizonShifts: number };
       if (current.currentShift >= current.horizonShifts - 1) {

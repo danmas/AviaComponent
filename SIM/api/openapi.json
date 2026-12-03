@@ -2958,11 +2958,20 @@
                 },
                 "result": {
                   "type": "integer"
+                },
+                "material": {
+                  "type": "integer"
+                },
+                "launchBlocked": {
+                  "type": "string",
+                  "nullable": true
                 }
               },
               "required": [
                 "due",
                 "id",
+                "launchBlocked",
+                "material",
                 "payment",
                 "phase",
                 "phaseLabel",

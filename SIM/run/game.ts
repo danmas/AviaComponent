@@ -174,6 +174,10 @@ export interface OfficeOrder {
   readonly payment: number;
   readonly due: number;
   readonly result: number;
+  /** Цена материала: та же сумма, которую спишет запуск. */
+  readonly material: number;
+  /** Причина, по которой запуск закрыт. null — запуск открыт. */
+  readonly launchBlocked: string | null;
 }
 
 export interface OfficeArea {
@@ -451,6 +455,23 @@ export function launchBlock(lines: readonly OfferLine[], machines: readonly Gate
   return null;
 }
 
+/**
+ * Причина, по которой запуск заказа закрыт. null — запуск открыт.
+ * Одна проверка на двоих: ею пользуются и сам запуск, и карточка кабинета,
+ * иначе экран показывал бы не то, чем сервер руководствуется.
+ */
+export function launchRefusal(state: GameState, order: GameOrder, at: number): string | null {
+  const block = launchBlock(order.lines, gateMachines(state), at);
+  if (block !== null) {
+    return block;
+  }
+  const cost = materialCost(order.lines, state.catalog);
+  if (cost > state.account.balance) {
+    return `Запуск отклонён: материал стоит ${cost}, на счёте ${state.account.balance}.`;
+  }
+  return null;
+}
+
 export function launch(state: GameState, orderId: string, at: number): GameState {
   const moment = atMinute(at);
   const order = state.orders.find((item) => item.id === orderId);
@@ -460,14 +481,11 @@ export function launch(state: GameState, orderId: string, at: number): GameState
   if (order.phase !== 'taken') {
     throw new Error(`Заявка «${orderId}» уже запущена.`);
   }
-  const block = launchBlock(order.lines, gateMachines(state), moment);
-  if (block !== null) {
-    throw new Error(block);
+  const refusal = launchRefusal(state, order, moment);
+  if (refusal !== null) {
+    throw new Error(refusal);
   }
   const cost = materialCost(order.lines, state.catalog);
-  if (cost > state.account.balance) {
-    throw new Error(`Запуск отклонён: материал стоит ${cost}, на счёте ${state.account.balance}.`);
-  }
   const spent = cost === 0 ? state : postSpend(state, cost, 'material', moment, orderId);
   return {
     ...spent,
@@ -911,6 +929,10 @@ export function officeOf(state: GameState, shift: number, finished: boolean): Of
       payment: order.payment,
       due: order.due,
       result: order.paid - order.materialSpent - order.penalty,
+      material: materialCost(order.lines, state.catalog),
+      // Запуск закрыт по причине, которую знает сам запуск: та же проверка,
+      // чтобы экран не заводил второе правило и не разошёлся с ним.
+      launchBlocked: order.phase === 'taken' ? launchRefusal(state, order, moment) : null,
     })),
     areas: areaRows(state),
     outcome: finished ? outcomeOf(state) : null,

@@ -33,6 +33,7 @@ import {
   gameBatchId,
   launch,
   launchBlock,
+  launchRefusal,
   manufacturingShifts,
   officeAt,
   officeOf,
@@ -279,6 +280,76 @@ test('запуск списывает материал за каждую дет�
   assert.throws(() => launch(broke, 'offer-1', 0), /материал стоит/);
   assert.equal(shopAt(broke, 0).batches.length, 0);
   assert.equal(broke.account.balance, cost - 1);
+});
+
+test('материал заказа равен материалу предложения, а причина закрыта без денег', () => {
+  const offer8 = GAME_OFFERS.find((offer) => offer.id === 'offer-8');
+  assert.ok(offer8);
+  const price = materialCost(offer8.lines, PRICE_CATALOG);
+
+  // Денег заведомо не хватает: цена материала выше стартового счёта.
+  let state = openGame({ fleet: FULL });
+  state = take(state, 'offer-8', 'mid', 0);
+  const poor = officeOf(state, 0, false);
+  const poorOrder = poor.orders.find((order) => order.id === 'offer-8');
+  assert.ok(poorOrder);
+  assert.equal(poorOrder.material, price, 'материал заказа — та же сумма, что у предложения');
+  assert.ok(poorOrder.launchBlocked !== null, 'запуск закрыт: денег не хватает');
+  assert.ok(poorOrder.launchBlocked.includes(String(price)), `причина называет цену: ${poorOrder.launchBlocked}`);
+  assert.ok(
+    poorOrder.launchBlocked.includes(String(state.account.balance)),
+    `причина называет счёт: ${poorOrder.launchBlocked}`,
+  );
+  // Сама проверка та же, что у запуска: отказ совпадает по тексту.
+  assert.throws(() => launch(state, 'offer-8', 0), (error: Error) => error.message === poorOrder.launchBlocked);
+
+  // Денег хватает — причина пуста, запуск проходит.
+  let rich = openGame({ fleet: FULL, opening: price });
+  rich = take(rich, 'offer-8', 'mid', 0);
+  const richOrder = officeOf(rich, 0, false).orders.find((order) => order.id === 'offer-8');
+  assert.ok(richOrder);
+  assert.equal(richOrder.launchBlocked, null, 'запуск открыт');
+  assert.equal(richOrder.material, price);
+  assert.equal(launch(rich, 'offer-8', 0).orders[0]?.phase, 'launched');
+});
+
+test('причина закрытого запуска называет участок без станка', () => {
+  const noFurnace = FULL.filter((machine) => machine.machineClass !== 'charge');
+  let state = openGame({ fleet: noFurnace });
+  state = take(state, 'offer-1', 'mid', 0);
+  const order = officeOf(state, 0, false).orders.find((item) => item.id === 'offer-1');
+  assert.ok(order);
+  assert.ok(order.launchBlocked !== null);
+  assert.ok(order.launchBlocked.includes('Термообработка'), order.launchBlocked);
+  // Та же строка, что отдаёт запуск.
+  assert.throws(() => launch(state, 'offer-1', 0), (error: Error) => error.message === order.launchBlocked);
+});
+
+test('причина не показывается для запущенного заказа', () => {
+  // Счёт ровно в цену материала: после запуска на счёте ноль, и повторная
+  // проверка денег уже не прошла бы. Причина у запущенного заказа всё равно
+  // пуста — иначе экран гасил бы кнопку у того, что уже в работе.
+  const offer8 = GAME_OFFERS.find((offer) => offer.id === 'offer-8');
+  assert.ok(offer8);
+  const price = materialCost(offer8.lines, PRICE_CATALOG);
+  let state = openGame({ fleet: FULL, opening: price });
+  state = take(state, 'offer-8', 'long', 0);
+  state = launch(state, 'offer-8', 0);
+  assert.equal(state.account.balance, 0, 'после запуска счёт пуст');
+  const order = officeOf(state, 0, false).orders.find((item) => item.id === 'offer-8');
+  assert.ok(order);
+  assert.equal(order.phase, 'launched');
+  assert.equal(order.launchBlocked, null, 'у запущенного заказа причины нет');
+});
+
+test('launchRefusal повторяет проверку запуска', () => {
+  const taken = take(openGame({ fleet: FULL }), 'offer-1', 'long', 0).orders[0];
+  assert.ok(taken);
+  const rich = openGame({ fleet: FULL });
+  assert.equal(launchRefusal(rich, taken, 0), null);
+  const broke = openGame({ fleet: FULL, opening: 1 });
+  const refusal = launchRefusal(broke, taken, 0);
+  assert.ok(refusal !== null && refusal.includes('материал стоит'), String(refusal));
 });
 
 test('пока станка нет, срок срывается и штрафуется', () => {

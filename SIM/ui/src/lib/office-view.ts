@@ -73,6 +73,35 @@ export function shortfall(balance: number, price: number): number | null {
   return price - balance;
 }
 
+export interface LaunchState {
+  /** Запуск закрыт: причина непустая или денег не хватает. */
+  readonly closed: boolean;
+  /** Причина от сервера. null — сервер запуск не запрещал. */
+  readonly reason: string | null;
+  /** Сколько не хватает до цены материала. null — хватает. */
+  readonly lack: number | null;
+}
+
+/**
+ * Можно ли запустить заказ. Решение принимается по ответу сервера, а не по
+ * своим правилам: причину присылает та же проверка, что и сам запуск.
+ * Деньги считаются здесь только чтобы показать недостающую сумму.
+ */
+export function launchState(
+  order: { readonly phase: string; readonly material: number; readonly launchBlocked: string | null },
+  balance: number,
+): LaunchState {
+  if (order.phase !== 'taken') {
+    return { closed: false, reason: null, lack: null };
+  }
+  const lack = shortfall(balance, order.material);
+  return {
+    closed: order.launchBlocked !== null || lack !== null,
+    reason: order.launchBlocked,
+    lack,
+  };
+}
+
 export function stampFor(stamps: readonly DecisionStamp[], orderId: string): DecisionStamp | null {
   return stamps.find((stamp) => stamp.orderId === orderId) ?? null;
 }

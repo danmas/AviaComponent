@@ -611,6 +611,8 @@ export type OfficeResponse = {
     readonly payment: number;
     readonly due: number;
     readonly result: number;
+    readonly material: number;
+    readonly launchBlocked: string | null;
   }[];
   readonly areas: readonly {
     readonly areaId: string;

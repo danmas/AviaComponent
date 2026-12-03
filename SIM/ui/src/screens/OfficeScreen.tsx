@@ -10,7 +10,7 @@ import { client } from '../lib/api.ts';
 import { loadOffice } from '../lib/office.ts';
 import { viewMode } from '../lib/mode.ts';
 import { ScreenTabs } from './ScreenTabs.tsx';
-import { shortfall, spendRows, stampsOf, stampFor } from '../lib/office-view.ts';
+import { launchState, shortfall, spendRows, stampsOf, stampFor } from '../lib/office-view.ts';
 import type { ScreenParams } from '../lib/params.ts';
 import { screenSearch } from '../lib/params.ts';
 import type { PlayState, ScreenId } from '../lib/session.ts';
@@ -166,6 +166,10 @@ export function OfficeScreen(props: ShellProps): JSX.Element {
               <div className="offer-grid">
                 {load.orders.map((order) => {
                   const stamp = stampFor(stamps, order.id);
+                  // Запуск закрыт: денег на материал не хватает или нет станка
+                  // нужного класса. Причину присылает сервер той же проверкой,
+                  // которой руководствуется сам запуск.
+                  const gate = launchState(order, load.money.balance);
                   return (
                     <article key={order.id} className="offer-card">
                       <h3>{order.id}</h3>
@@ -174,9 +178,16 @@ export function OfficeScreen(props: ShellProps): JSX.Element {
                       ) : null}
                       <p>{order.termLabel}{order.risky ? ', рискованный' : ''}</p>
                       <p>{order.phaseLabel}</p>
+                      <p className="ink-faint">материал {money(order.material)}</p>
+                      {gate.closed ? (
+                        <div className="risk" data-launch-blocked="true">
+                          {gate.reason !== null ? <p>{gate.reason}</p> : null}
+                          {gate.lack !== null ? <p>не хватает {money(gate.lack)}</p> : null}
+                        </div>
+                      ) : null}
                       <p>итог {money(order.result)}</p>
                       {order.phase === 'taken' ? (
-                        <button type="button" className="act" disabled={pending} onClick={() => void act({ type: 'launch', orderId: order.id, at })}>запустить</button>
+                        <button type="button" className="act" disabled={pending || gate.closed} onClick={() => void act({ type: 'launch', orderId: order.id, at })}>запустить</button>
                       ) : null}
                     </article>
                   );
