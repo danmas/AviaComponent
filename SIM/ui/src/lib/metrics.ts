@@ -5,7 +5,9 @@
 import type { RolesResponse, SessionResponse } from '../../../api-client/types.ts';
 
 import { coverageText, coverageWeight, type CoverageWeight } from './coverage.ts';
+import { NO_VALUE_MARK, fieldText, joinedOrMark, numberOrMark } from './absence.ts';
 import { pendingOrders } from './orders.ts';
+import { groupByUnit, hasQueue, type UnitGroup } from './units.ts';
 
 export const METRIC_ORDER = ['portfolio', 'overload', 'acceptedShift', 'scheduleRisk'] as const;
 export type MetricId = (typeof METRIC_ORDER)[number];
@@ -86,44 +88,46 @@ function quantityText(kind: string, amount: number): string {
 
 export function valueText(metricId: string, value: unknown): string {
   if (!isRecord(value)) {
-    return '';
+    return NO_VALUE_MARK;
   }
   if (metricId === 'portfolio') {
     const openCount = numberField(value, 'openCount');
     const remainder = numberField(value, 'remainderNormHours');
     const withoutNorm = numberField(value, 'ordersWithoutNorm');
-    if (openCount === null || remainder === null || withoutNorm === null) {
-      return '';
-    }
-    return `открыто ${openCount}, остаток ${remainder} н/ч, без нормы ${withoutNorm}`;
+    return joinedOrMark([
+      { label: 'открыто', value: openCount },
+      { label: 'остаток', value: remainder, unit: 'н/ч' },
+      { label: 'без нормы', value: withoutNorm },
+    ]);
   }
   if (metricId === 'overload') {
     const overloaded = numberField(value, 'overloadedCount');
     const areas = value['areas'];
-    if (overloaded === null || !Array.isArray(areas)) {
-      return '';
+    if (!Array.isArray(areas)) {
+      return NO_VALUE_MARK;
     }
-    return `участков ${areas.length}, в перегрузке ${overloaded}`;
+    return `участков ${areas.length}, в перегрузке ${numberOrMark(overloaded).text}`;
   }
   if (metricId === 'acceptedShift') {
     const normHours = numberField(value, 'normHours');
     const master = numberField(value, 'masterCloses');
     const worker = numberField(value, 'workerCloses');
-    if (normHours === null || master === null || worker === null) {
-      return '';
-    }
-    return `${normHours} н/ч, мастер ${master}, рабочий ${worker}`;
+    const hours = fieldText({ label: '', value: normHours, unit: 'н/ч' });
+    const masterText = fieldText({ label: 'мастер', value: master });
+    const workerText = fieldText({ label: 'рабочий', value: worker });
+    return `${hours}, ${masterText}, ${workerText}`;
   }
   if (metricId === 'scheduleRisk') {
     const overdue = numberField(value, 'overdue');
     const onTime = numberField(value, 'onTime');
     const unevaluated = numberField(value, 'unevaluated');
-    if (overdue === null || onTime === null || unevaluated === null) {
-      return '';
-    }
-    return `просрочено ${overdue}, в срок ${onTime}, без оценки ${unevaluated}`;
+    return joinedOrMark([
+      { label: 'просрочено', value: overdue },
+      { label: 'в срок', value: onTime },
+      { label: 'без оценки', value: unevaluated },
+    ]);
   }
-  return '';
+  return NO_VALUE_MARK;
 }
 
 export function formatBasisValue(metricId: string, raw: string): string {
@@ -214,3 +218,20 @@ export function areaViews(summary: Summary): readonly AreaView[] {
     queueText: quantityText(area.queue.kind, area.queue.amount),
   }));
 }
+
+/**
+ * Очередь по единицам измерения. Отдельно от areaViews: свод показывает
+ * очередь сгруппированной по единице, а таблица участков — по участку.
+ * Суммы между единицами не появляется ни там, ни там.
+ */
+export function queueGroups(summary: Summary): readonly UnitGroup[] {
+  return groupByUnit(
+    summary.areas.map((area) => ({
+      areaId: area.areaId,
+      areaName: area.areaName,
+      queue: area.queue,
+    })),
+  );
+}
+
+export { hasQueue };

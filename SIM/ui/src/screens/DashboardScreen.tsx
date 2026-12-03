@@ -16,7 +16,7 @@ import {
   limitNote,
   type PriceView,
 } from '../lib/decisions.ts';
-import { areaViews, metricViews, registryRows } from '../lib/metrics.ts';
+import { areaViews, metricViews, queueGroups, registryRows } from '../lib/metrics.ts';
 import { pendingOrders } from '../lib/orders.ts';
 import { viewMode } from '../lib/mode.ts';
 import { screenSearch, type ScreenParams } from '../lib/params.ts';
@@ -129,6 +129,7 @@ export function DashboardScreen(props: ShellProps): JSX.Element {
   const metrics = load === null ? [] : metricViews(load.current.summary, load.previous?.summary ?? null, load.roles);
   const registry = load === null ? [] : registryRows(load.current.summary, load.previous?.summary ?? null, load.roles);
   const areas = load === null ? [] : areaViews(load.current.summary);
+  const queue = load === null ? [] : queueGroups(load.current.summary);
   const preparation = load === null ? [] : preparationRows(load.current.summary);
   const journalRows = journalViews(journal);
   const price: PriceView | null = draft === null || load === null
@@ -235,6 +236,13 @@ export function DashboardScreen(props: ShellProps): JSX.Element {
                 ))}
               </tbody>
             </table>
+            <p className="queue-by-unit" data-block="queue-units">
+              {queue.length === 0
+                ? 'очереди нет'
+                : queue.map((group) => (
+                    <span key={group.kind} data-unit={group.kind}>{group.text}</span>
+                  ))}
+            </p>
           </section>
 
           <section data-block="decisions">
