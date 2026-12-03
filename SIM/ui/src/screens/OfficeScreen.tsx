@@ -21,6 +21,9 @@ interface ShellProps {
   readonly onScreen: (screen: ScreenId) => void;
   readonly onStep: () => Promise<void>;
   readonly onView: (shift: number) => void;
+  /** Новая партия: новая сессия с теми же параметрами. */
+  readonly onNewGame: () => Promise<void>;
+  readonly pendingNew: boolean;
 }
 
 function money(value: number): string {
@@ -89,6 +92,19 @@ export function OfficeScreen(props: ShellProps): JSX.Element {
           <button type="button" className="act" onClick={() => void props.onStep()} disabled={play.serverShift >= play.shiftCount - 1}>следующая смена</button>
         </div>
       </header>
+      {/* Сброс партии — отдельной группой: нажатие по ошибке здесь стоит всей
+          партии, а не одного заказа, и рядом с «взять» ему не место. */}
+      <div className="new-game" data-block="new-game">
+        <button
+          type="button"
+          className="act quiet"
+          data-action="new-game"
+          onClick={() => void props.onNewGame()}
+          disabled={props.pendingNew}
+        >
+          Новая партия
+        </button>
+      </div>
       {play.playback ? <p className="error" data-playback="on">Идёт просмотр записи. Новое решение не принимается.</p> : null}
       {error !== null ? <p className="error">{error}</p> : null}
       {load === null ? <p>Считаем кабинет…</p> : (

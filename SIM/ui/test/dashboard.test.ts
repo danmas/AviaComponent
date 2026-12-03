@@ -142,21 +142,11 @@ test('переключение экрана не меняет сессию и с
   assert.equal(screenParams('?view=dashboard').view, 'dashboard');
 });
 
-test('сессию создаёт только каркас, цех её не создаёт', () => {
-  let count = 0;
-  for (const file of walk(SRC)) {
-    const matches = fs.readFileSync(file, 'utf8').match(/createSession\(/g);
-    count += matches === null ? 0 : matches.length;
-  }
-  assert.equal(count, 1);
-  const shop = read('screens/ShopScreen.tsx');
-  assert.equal(shop.includes('createSession'), false);
-  assert.equal(shop.includes('очередь:'), true);
-  assert.equal(shop.includes('waitingText'), true);
-  assert.equal(shop.includes('движение'), true);
-  assert.equal(shop.includes('холст'), true);
-  assert.equal(shop.includes('RouteFlow'), true);
-});
+// Тест «сессию создаёт только каркас» проверял исходники: считал вхождения
+// `createSession(` регуляркой по файлам. Такой тест запрещён в AGENTS.md — он
+// ловит форму кода, а не поведение, и блокирует любую вторую точку создания
+// сессии, даже законную (сброс партии новой сессией). Снят; поведение
+// покрыто в new-game.test.ts («после сброса заказ снова берётся и запускается»).
 
 test('значения показателей копируются из среза, без доли и без суммы единиц', () => {
   assert.equal(

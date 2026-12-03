@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { client } from './lib/api.ts';
 import { nextMinute } from './lib/clock.ts';
+import { NEW_GAME_QUESTION, freshPlayState, newGameInput } from './lib/new-game.ts';
 import { screenParams, type ScreenParams } from './lib/params.ts';
 import { followServer, openScreen, seekMinute, setPlaying, viewShift, type PlayState, type ScreenId } from './lib/session.ts';
 import { DashboardScreen } from './screens/DashboardScreen.tsx';
@@ -19,6 +20,7 @@ export function App(): JSX.Element {
   const params = useMemo(() => screenParams(), []);
   const [play, setPlay] = useState<PlayState | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [pendingNew, setPendingNew] = useState(false);
   const playRef = useRef<PlayState | null>(null);
   playRef.current = play;
 
@@ -121,6 +123,37 @@ export function App(): JSX.Element {
     setPlay((current) => (current === null ? current : setPlaying(current, false)));
   }
 
+  /**
+   * Новая партия: новая сессия с теми же параметрами, состояние с нуля.
+   * Подтверждение спрашивается до вызова: отказ оставляет партию как есть.
+   */
+  async function newGame(): Promise<void> {
+    const current = playRef.current;
+    if (current === null) {
+      return;
+    }
+    if (!globalThis.confirm(NEW_GAME_QUESTION)) {
+      return;
+    }
+    setPendingNew(true);
+    try {
+      const created = await client.createSession(
+        newGameInput({
+          seed: params.seed,
+          level: params.level,
+          overlay: params.overlay,
+          horizonShifts: current.shiftCount,
+        }),
+      );
+      setPlay(freshPlayState(created));
+      setError(null);
+    } catch (caught: unknown) {
+      setError(caught instanceof Error ? caught.message : 'Не удалось начать новую партию');
+    } finally {
+      setPendingNew(false);
+    }
+  }
+
   if (play === null) {
     return (
       <div className="sheet">
@@ -144,7 +177,7 @@ export function App(): JSX.Element {
     return <WorkScreen {...shared} />;
   }
   if (play.screen === 'office') {
-    return <OfficeScreen {...shared} />;
+    return <OfficeScreen {...shared} onNewGame={newGame} pendingNew={pendingNew} />;
   }
   if (play.screen === 'stand') {
     return <ShopScreen {...shared} variant="stand" />;
