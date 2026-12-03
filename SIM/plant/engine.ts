@@ -459,6 +459,53 @@ export function runShop(input: ShopRunInput): ShopRun {
     starts.push({ operationId: operation.id, resourceId, at: now });
   }
 
+  /** Детали участка, которые уже в цехе и дойдут до печи. */
+  function hasInFlight(areaId: string): boolean {
+    return shop.operations.some((item) => item.areaId === areaId && item.status === 'not-ready');
+  }
+
+  /** Самая ранняя готовность среди кандидатов: от неё считается таймер набора. */
+  function firstReadyAt(candidates: readonly PlantOperation[]): SimInstant | null {
+    const times = candidates
+      .map((item) => item.readyAt)
+      .filter((value): value is SimInstant => value !== null);
+    return times.length === 0 ? null : instant(Math.min(...times));
+  }
+
+  /** Моменты, когда неполная садка досрочно закрывается по таймеру набора. */
+  function gatherDeadlines(from: number, to: number): SimInstant[] {
+    const moments: SimInstant[] = [];
+    for (const resource of shop.resources) {
+      if (resource.chargePieces === null) {
+        continue;
+      }
+      if (jobs.some((job) => job.resourceId === resource.id)) {
+        continue;
+      }
+      const candidates = shop.operations
+        .filter((item) => item.status === 'ready' && item.areaId === resource.areaId);
+      if (candidates.length === 0) {
+        continue;
+      }
+      const readySeats = candidates.reduce((sum, item) => sum + chargeSeats(shop, item.id), 0);
+      if (readySeats >= resource.chargePieces) {
+        continue;
+      }
+      if (!hasInFlight(resource.areaId)) {
+        continue;
+      }
+      const firstReady = firstReadyAt(candidates);
+      if (firstReady === null) {
+        continue;
+      }
+      const due = instant(firstReady + PLANT_STAND.chargeGatherMinutes);
+      if (due > from && due < to) {
+        moments.push(due);
+      }
+    }
+    return moments;
+  }
+
   function startResources(now: number): void {
     // Меньший id берёт голову очереди, если на одной минуте свободны оба.
     for (const resource of orderedResources(shop.resources)) {
@@ -503,22 +550,25 @@ export function runShop(input: ShopRunInput): ShopRun {
       }
       const readySeats = candidates.reduce((sum, item) => sum + chargeSeats(shop, item.id), 0);
       if (readySeats < resource.chargePieces) {
-        // Полного комплекта нет. Ждём, но не дольше таймера набора: иначе
-        // деталь, пришедшая после основной волны, не дождётся комплекта
-        // никогда — остальные печные партии уже прошли печь.
+        // Полного комплекта нет. Ждём таймер только если у участка есть
+        // детали в пути (not-ready): они физически в цехе и дойдут. Если
+        // набирать некого — садка уходит с тем, что есть. Иначе одиночный
+        // заказ из двух деталей стоял бы впустую весь таймер при пустом цехе.
         if (candidates.length === 0) {
           continue;
         }
+        if (!hasInFlight(resource.areaId)) {
+          // Набирать некого: пустая печь ждёт только тех, кто уже в пути.
+          // Ниже идёт укладка «что есть» без проверки таймера.
+        } else {
         // readyAt есть у готовой операции; null означает «ещё не готова».
-        const readyTimes = candidates
-          .map((item) => item.readyAt)
-          .filter((value): value is SimInstant => value !== null);
-        if (readyTimes.length === 0) {
+        const firstReady = firstReadyAt(candidates);
+        if (firstReady === null) {
           continue;
         }
-        const firstReady = Math.min(...readyTimes);
         if (now - firstReady < PLANT_STAND.chargeGatherMinutes) {
           continue;
+        }
         }
       }
       let occupied = 0;
@@ -584,6 +634,11 @@ export function runShop(input: ShopRunInput): ShopRun {
       if (arrival.at > now && arrival.at < next) {
         next = arrival.at;
       }
+    }
+    // Таймер набора — не событие: без отдельной точки пробуждения он
+    // срабатывал на границе смены, перелетая на сотни минут.
+    for (const due of gatherDeadlines(now, next)) {
+      next = due;
     }
     if (next <= now) {
       throw new Error('Часы цеха не продвинулись.');

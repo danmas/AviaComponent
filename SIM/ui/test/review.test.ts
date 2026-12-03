@@ -424,7 +424,7 @@ test('в разборе нет баллов, рейтинга, проценто�
   assert.equal(review.includes('4320'), false);
 });
 
-test('order-5: срок 4320, факт 6750, расхождение 2430 читаются из среза', async () => {
+test('order-5: срок 4320, факт 5134, расхождение 814 читаются из среза', async () => {
   const { id, app } = await posted({}, 4);
   try {
     const accepted = await app.inject({
@@ -456,18 +456,19 @@ test('order-5: срок 4320, факт 6750, расхождение 2430 чит�
       assert.equal(typeof at, 'number');
     }
     const closedAt = Math.max(...(readyAt as number[]));
-    // Замер: первая деталь на складе 6663, вторая 6750. Было 4620 и 4707:
-    // таймер набора садки задержал печь, и весь маршрут сдвинулся.
-    // Причина — openspec/changes/sim-charge-full/ETALONS.md.
-    assert.deepEqual(readyAt.slice().sort((a, b) => (a as number) - (b as number)), [6663, 6750]);
+    // Замер: первая деталь на складе 5021, вторая 5134. Было 6663 и 6750.
+    // Сдвиг законный: с правилом «печь стартует, когда набирать некого»
+    // садка больше не ждёт полный таймер набора, и маршрут короче на 1642 мин.
+    // Причина — openspec/changes/sim-charge-idle-start/ETALONS.md.
+    assert.deepEqual(readyAt.slice().sort((a, b) => (a as number) - (b as number)), [5021, 5134]);
     const line = dueLines(recordsOf(roles.json() as RolesResponse), viewed).find((row) => row.orderId === 'order-5');
     assert.ok(line);
     assert.equal(line.due, 4320);
     assert.equal(line.closedAt, closedAt);
-    assert.equal(line.closedAt, 6750);
+    assert.equal(line.closedAt, 5134);
     assert.equal(line.gap, line.closedAt - line.due);
-    assert.equal(line.gap, 2430);
-    assert.match(line.gapLabel, /2430/);
+    assert.equal(line.gap, 814);
+    assert.match(line.gapLabel, /814/);
     assert.match(line.gapLabel, /опоздал/);
     assert.equal(line.verdict, 'разошлось');
     assertPlain(line.gapLabel);

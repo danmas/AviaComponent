@@ -276,7 +276,12 @@ test('печь берёт только полную садку: восемь, а
   assert.equal(biggest, PLANT_STAND.furnaceChargePieces, 'полная садка закрылась вместе — восемь');
 });
 
-test('неполная садка ждёт таймер набора, а не комплекта вечно', () => {
+// Правило изменено по требованию заказчика: печь стартует сразу, если
+// набирать некого. Прежний тест утверждал ожидание полного таймера (1440)
+// при трёх готовых деталях и пустом цехе — ровно то поведение, которое
+// отменено. Спека sim-charge-idle-start, требование «Печь стартует, когда
+// набирать некого».
+test('печь стартует сразу, когда набирать некого', () => {
   let state = createShop();
   state = launchBatch(state, fresh('a', 3));
   for (const part of state.parts) {
@@ -285,23 +290,65 @@ test('неполная садка ждёт таймер набора, а не к
   const run = drive(state, 42, 5);
   const heatStarts = run.starts.filter((start) => start.resourceId === HEAT);
 
-  // Комплект из восьми не набрать: деталей три. Но печь не стоит вечно —
-  // по таймеру набора она берёт что есть.
-  assert.equal(heatStarts.length, 3, 'три детали уходят в садку по таймеру');
+  // Детали в цехе, но набирать больше некого: третья не придёт, комплекта из
+  // восьми не будет никогда. Печь обязана взять то, что есть, а не ждать.
+  assert.equal(heatStarts.length, 3, 'все три детали уходят в садку');
   const ats = new Set(heatStarts.map((start) => start.at));
-  assert.equal(ats.size, 1, 'по таймеру садка стартует одной минутой');
+  assert.equal(ats.size, 1, 'садка стартует одной минутой');
 
-  // Старт не раньше срока набора от первой готовой детали.
-  const readyAt = Math.min(
-    ...state.operations
-      .filter((op) => op.areaId === 'area-heat')
-      .map((op) => op.readyAt ?? 0),
-  );
-  const startAt = heatStarts[0]!.at;
+  // Ключевое: старт не отложен на таймер набора.
+  const deadline = heatStarts[0]!.at;
   assert.ok(
-    startAt - readyAt >= PLANT_STAND.chargeGatherMinutes,
-    `садка ждала таймер: старт ${startAt}, готовность ${readyAt}`,
+    deadline < PLANT_STAND.chargeGatherMinutes,
+    `печь не ждала таймер: старт ${deadline} при таймере ${PLANT_STAND.chargeGatherMinutes}`,
   );
+});
+
+// Таймер набора — страховка для долгой очереди, а не общее правило. В обычном
+// случае деталь в пути доходит раньше, и печь уходит сразу, как только
+// набирать становится некого. Здесь проверяется именно это: печь НЕ уходит
+// с одной деталью, пока вторая ещё в цехе.
+test('печь не уходит недособранной, пока деталь в пути', () => {
+  let state = createShop();
+  state = launchBatch(state, fresh('c', 2));
+  const firstPart = state.parts[0]!.id;
+  state = finishThrough(state, firstPart, 1);
+
+  // HEAT — идентификатор РЕСУРСА (area-heat-1), а операции лежат по УЧАСТКУ
+  // (area-heat). Фильтр по ресурсу дал бы пусто.
+  const heatOps = state.operations.filter((op) => op.areaId === 'area-heat');
+  assert.equal(heatOps.filter((op) => op.status === 'ready').length, 1, 'первая деталь стоит у печи');
+  assert.equal(heatOps.filter((op) => op.status === 'not-ready').length, 1, 'вторая деталь ещё в пути');
+
+  const run = drive(state, 42, 5);
+  const heatStarts = run.starts.filter((start) => start.resourceId === HEAT);
+  assert.equal(heatStarts.length, 2, 'в садку ушли обе детали');
+
+  // Обе в одной садке, и она не на нуле: движок дождался вторую деталь.
+  const ats = new Set(heatStarts.map((start) => start.at));
+  assert.equal(ats.size, 1, 'садка одна: вторая деталь не осталась за бортом');
+  assert.ok(heatStarts[0]!.at > 0, `печь ждала деталь в пути, а не ушла на нуле: ${heatStarts[0]!.at}`);
+});
+
+// Занятая печь не должна попадать в точки пробуждения по таймеру набора:
+// иначе цикл просыпался бы впустую, а при неудачном совпадении — закрывал
+// заслонку посреди чужой работы.
+test('таймер набора не трогает занятую печь', () => {
+  let state = createShop();
+  state = launchBatch(state, fresh('d', 3));
+  for (const part of state.parts) {
+    state = finishThrough(state, part.id, 1);
+  }
+  // Первый прогон сажает все три детали в печь: дальше печь занята.
+  const run = drive(state, 42, 5);
+  const heatStarts = run.starts.filter((start) => start.resourceId === HEAT);
+  const heatFinishes = run.completions.filter((completion) => completion.resourceId === HEAT);
+
+  assert.equal(heatStarts.length, 3, 'садка одна — три детали');
+  // Внутри одной садки не бывает двух закрытий на разных минутах от разных
+  // наборов: режим один на всю садку.
+  const finishMinutes = new Set(heatFinishes.map((completion) => completion.at));
+  assert.equal(finishMinutes.size, 1, 'садка закрылась одной минутой, а не рвалась на части');
 });
 
 test('невлезающая деталь останавливает посадку в этом проходе', () => {
