@@ -22,6 +22,10 @@ test('кабинет называет взять, срок и купить и н
   assert.ok(screen.includes('data-decision="buy"'));
   assert.ok(screen.includes('>взять<'));
   assert.ok(screen.includes('>купить<'));
+  const buyAt = screen.indexOf('<h2>Купить станок</h2>');
+  const loadAt = screen.indexOf('<h2>Загрузка</h2>');
+  const outcomeAt = screen.indexOf('<h2>Итог горизонта</h2>');
+  assert.ok(buyAt > loadAt && buyAt > outcomeAt);
   assert.equal(screen.includes('shop'), false);
   assert.equal(loader.includes('shop('), false);
   assert.equal(loader.includes('/shop'), false);

@@ -1,5 +1,6 @@
 /**
- * Кабинет руководителя: деньги, карточка заказа, покупка станка.
+ * Кабинет руководителя: деньги, карточка заказа, загрузка.
+ * Покупка станка — последний блок формы.
  * Очередей, станков цеха и деталей здесь нет.
  */
 import { useEffect, useState } from 'react';
@@ -137,25 +138,6 @@ export function OfficeScreen(props: ShellProps): JSX.Element {
               ))}
             </section>
           ) : null}
-          <section className="office-block" data-decision="buy">
-            <h2>Купить станок</h2>
-            <p className="ink-faint">Цена и какие типы откроет. Деньги сейчас, станок со следующей смены.</p>
-            <div className="offer-grid">
-              {load.purchases.map((item) => {
-                const lack = shortfall(load.money.balance, item.price);
-                return (
-                  <article key={`${item.areaId}-${item.typeId}`} className="offer-card" data-purchase={item.areaId}>
-                    <h3>{item.areaName}</h3>
-                    <p>{item.typeName}</p>
-                    <p>цена {money(item.price)}</p>
-                    <p data-opens={item.opens.join(',')}>откроет {item.opens.join(', ')}</p>
-                    {lack !== null ? <p className="risk">не хватает {money(lack)}</p> : null}
-                    <button type="button" className="act" disabled={pending || lack !== null} onClick={() => void act({ type: 'buy', areaId: item.areaId, typeId: item.typeId })}>купить</button>
-                  </article>
-                );
-              })}
-            </div>
-          </section>
           <section className="office-block" data-block="orders">
             <h2>Заказы</h2>
             {load.orders.length === 0 ? <p className="ink-faint">Пока ничего не взято.</p> : (
@@ -213,6 +195,25 @@ export function OfficeScreen(props: ShellProps): JSX.Element {
               </p>
             </section>
           ) : null}
+          <section className="office-block" data-decision="buy">
+            <h2>Купить станок</h2>
+            <p className="ink-faint">Цена и какие типы откроет. Деньги сейчас, станок со следующей смены.</p>
+            <div className="offer-grid">
+              {load.purchases.map((item) => {
+                const lack = shortfall(load.money.balance, item.price);
+                return (
+                  <article key={`${item.areaId}-${item.typeId}`} className="offer-card" data-purchase={item.areaId}>
+                    <h3>{item.areaName}</h3>
+                    <p>{item.typeName}</p>
+                    <p>цена {money(item.price)}</p>
+                    <p data-opens={item.opens.join(',')}>откроет {item.opens.join(', ')}</p>
+                    {lack !== null ? <p className="risk">не хватает {money(lack)}</p> : null}
+                    <button type="button" className="act" disabled={pending || lack !== null} onClick={() => void act({ type: 'buy', areaId: item.areaId, typeId: item.typeId })}>купить</button>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
         </>
       )}
     </div>
