@@ -91,11 +91,23 @@ export interface GameOffer {
 }
 
 /**
- * Порядок массива прогону не важен: к руководителю заказы приходят по id.
+ * Десять входящих. Цена и материал считаются из каталога по строкам,
+ * отдельной цены у заказа нет. `offer-1` и `offer-2` — прежние якоря замеров.
+ * Остальные отличаются числом деталей и составом: одна штука, полная садка,
+ * длинная партия без печи, смесь двух типов.
+ * Порядок массива прогону не важен.
  */
 export const GAME_OFFERS: readonly GameOffer[] = [
   { id: 'offer-2', lines: [{ typeId: 'тип-2', pieces: 2 }] },
+  { id: 'offer-10', lines: [{ typeId: 'тип-3', pieces: 2 }, { typeId: 'тип-2', pieces: 4 }] },
   { id: 'offer-1', lines: [{ typeId: 'тип-1', pieces: 2 }] },
+  { id: 'offer-7', lines: [{ typeId: 'тип-1', pieces: 1 }] },
+  { id: 'offer-4', lines: [{ typeId: 'тип-2', pieces: 12 }] },
+  { id: 'offer-8', lines: [{ typeId: 'тип-1', pieces: 8 }] },
+  { id: 'offer-3', lines: [{ typeId: 'тип-2', pieces: 1 }] },
+  { id: 'offer-9', lines: [{ typeId: 'тип-2', pieces: 6 }] },
+  { id: 'offer-5', lines: [{ typeId: 'тип-3', pieces: 1 }] },
+  { id: 'offer-6', lines: [{ typeId: 'тип-3', pieces: 4 }] },
 ];
 
 export function priceOf(catalog: readonly PricePosition[], typeId: string): PricePosition {
@@ -190,8 +202,21 @@ export function penaltyOf(payment: number): number {
   return Math.round((payment * 3) / 5);
 }
 
+/** Номер в id сравнивается как число, чтобы offer-10 шёл после offer-9. Прочие id — как строки. */
+function offerKey(id: string): string {
+  const match = /^offer-(\d+)$/.exec(id);
+  if (match === null || match[1] === undefined) {
+    return id;
+  }
+  return `offer-${match[1].padStart(4, '0')}`;
+}
+
 export function presentedOffers(offers: readonly GameOffer[]): readonly GameOffer[] {
-  return [...offers].sort((left, right) => (left.id < right.id ? -1 : left.id > right.id ? 1 : 0));
+  return [...offers].sort((left, right) => {
+    const a = offerKey(left.id);
+    const b = offerKey(right.id);
+    return a < b ? -1 : a > b ? 1 : 0;
+  });
 }
 
 export function isTermKind(value: string): value is TermKind {

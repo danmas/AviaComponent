@@ -105,6 +105,32 @@ test('заказы предлагаются по id, а не по порядку
   ];
   assert.deepEqual(presentedOffers(shuffled).map((offer) => offer.id), ['offer-a', 'offer-b']);
   assert.deepEqual(openGame({ offers: shuffled }).offers.map((offer) => offer.id), ['offer-a', 'offer-b']);
+  const numbered: GameOffer[] = [
+    { id: 'offer-10', lines: [{ typeId: 'тип-2', pieces: 1 }] },
+    { id: 'offer-2', lines: [{ typeId: 'тип-2', pieces: 1 }] },
+  ];
+  assert.deepEqual(presentedOffers(numbered).map((offer) => offer.id), ['offer-2', 'offer-10']);
+});
+
+test('во входящих десять заказов разного состава', () => {
+  assert.equal(GAME_OFFERS.length, 10);
+  const shown = presentedOffers(GAME_OFFERS);
+  assert.deepEqual(shown.map((offer) => offer.id), [
+    'offer-1', 'offer-2', 'offer-3', 'offer-4', 'offer-5',
+    'offer-6', 'offer-7', 'offer-8', 'offer-9', 'offer-10',
+  ]);
+  assert.deepEqual(shown.find((offer) => offer.id === 'offer-1')?.lines, [{ typeId: 'тип-1', pieces: 2 }]);
+  assert.deepEqual(shown.find((offer) => offer.id === 'offer-2')?.lines, [{ typeId: 'тип-2', pieces: 2 }]);
+  const signatures = shown.map((offer) => offer.lines.map((line) => `${line.typeId}×${line.pieces}`).join('+'));
+  assert.equal(new Set(signatures).size, shown.length);
+  const counts = shown.map((offer) => offer.lines.reduce((sum, line) => sum + line.pieces, 0));
+  const materials = shown.map((offer) => materialCost(offer.lines, PRICE_CATALOG));
+  const smallest = Math.min(...counts);
+  const largest = Math.max(...counts);
+  const cheap = Math.min(...materials);
+  const dear = Math.max(...materials);
+  assert.ok(smallest < largest, `число деталей ${smallest} и ${largest}`);
+  assert.ok(cheap < dear, `материал ${cheap} и ${dear}`);
 });
 
 test('взятие создаёт заявку с ценой и сроком, отклонение денег не тратит', () => {
@@ -363,7 +389,10 @@ test('кабинет по HTTP не отдаёт цех и принимает в
     };
     assert.equal(body.layer, 'office');
     assert.deepEqual(bannedKeys(body, 'office'), []);
-    assert.deepEqual(body.offers.map((offer) => offer.id), ['offer-1', 'offer-2']);
+    assert.deepEqual(body.offers.map((offer) => offer.id), [
+      'offer-1', 'offer-2', 'offer-3', 'offer-4', 'offer-5',
+      'offer-6', 'offer-7', 'offer-8', 'offer-9', 'offer-10',
+    ]);
     const short = body.offers[0]?.terms.find((term) => term.kind === 'short');
     const long = body.offers[0]?.terms.find((term) => term.kind === 'long');
     assert.ok(short && long);
