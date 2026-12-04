@@ -495,6 +495,8 @@ function view(session: Session, shift?: number): SessionView {
     summary: slice.summary,
     decisionJournal: session.decisionJournal.map((row) => ({
       at: row.at,
+      kind: row.kind,
+      subject: row.subject,
       action: row.action,
       basisMetric: row.basisMetric,
       basisValue: row.basisValue,
@@ -707,6 +709,8 @@ export function createSessionStore(): SessionStore {
       const risk = seen.summary.metrics.scheduleRisk;
       const journal = recordDecision({
         at: instant(appliedAt),
+        kind: 'priority',
+        subject: batchId,
         action: `приоритет партии ${batchId}: ранг ${rank}`,
         basisMetric: 'scheduleRisk',
         basisValue: JSON.stringify(risk.value),

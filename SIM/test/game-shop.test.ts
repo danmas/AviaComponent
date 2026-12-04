@@ -46,9 +46,17 @@ test('незапущенный заказ не в кадре, запущенны
   const batches = trace.events.filter((event) => event.type === 'batch-appeared');
   assert.ok(batches.length > 0);
   assert.ok(batches.every((event) => event.at === 500));
-  assert.equal(trace.events.some((event) => 'batchId' in event && event.batchId.startsWith('offer-2') && event.at < 500), false);
   const atLaunch = trace.events.filter((event) => event.type === 'batch-appeared' && event.at === 500);
   assert.ok(atLaunch.length > 0);
+  // Воздействие «взял заказ» законно стоит на минуте взятия и тоже называет
+  // заказ, поэтому проверяем события партии, а не любое упоминание batchId.
+  const batchEvents = trace.events.filter(
+    (event) => event.type === 'batch-appeared' || event.type === 'operation-ready' || event.type === 'part-appeared',
+  );
+  assert.equal(
+    batchEvents.some((event) => 'batchId' in event && event.batchId.startsWith('offer-2') && event.at < 500),
+    false,
+  );
 });
 
 test('след цеха из запусков, партии и лишние станки стенда не входят', () => {

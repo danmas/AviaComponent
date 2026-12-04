@@ -345,8 +345,21 @@ function slicePart(part: {
 }
 
 function decisionAction(event: { readonly decisionType?: string; readonly batchId?: string }): string {
-  if (event.decisionType === 'priority' && event.batchId !== undefined) {
+  const kind = event.decisionType;
+  if (kind === 'priority' && event.batchId !== undefined) {
     return `приоритет партии ${event.batchId}`;
   }
-  return event.decisionType ?? '';
+  if (kind === 'take-order') {
+    return `взял заказ ${event.batchId ?? ''}`.trim();
+  }
+  if (kind === 'reject-order') {
+    return `отклонил заказ ${event.batchId ?? ''}`.trim();
+  }
+  if (kind === 'launch-order') {
+    return `запустил заказ ${event.batchId ?? ''}`.trim();
+  }
+  if (kind === 'buy-machine') {
+    return `купил станок ${event.batchId ?? ''}`.trim();
+  }
+  return kind ?? '';
 }

@@ -83,7 +83,14 @@ export interface TraceCompletedEvent {
 export interface TraceDecisionEvent {
   readonly at: number;
   readonly type: 'decision-applied';
-  readonly decisionType: 'priority' | 'accept-order' | 'defer-order';
+  readonly decisionType:
+    | 'priority'
+    | 'accept-order'
+    | 'defer-order'
+    | 'take-order'
+    | 'reject-order'
+    | 'launch-order'
+    | 'buy-machine';
   readonly batchId: string;
   readonly appliedAt: number;
   readonly rank: number | null;
@@ -195,6 +202,22 @@ export type TraceDecision =
   | {
       readonly type: 'accept-order' | 'defer-order';
       readonly orderId: string;
+      readonly appliedAt: number;
+    }
+  /**
+   * Воздействие руководителя в игре: взятие, отклонение, запуск, покупка станка.
+   * Несёт вид и предмет, чтобы запись не разбирала текст действия.
+   */
+  | {
+      readonly type: 'game-decision';
+      readonly kind:
+        | 'take-order'
+        | 'reject-order'
+        | 'launch-order'
+        | 'buy-machine'
+        | 'priority';
+      readonly subject: string;
+      readonly action: string;
       readonly appliedAt: number;
     };
 
@@ -572,6 +595,22 @@ export function buildTrace(input: TraceBuildInput): Trace {
   }
 
   for (const decision of input.decisions) {
+    if (decision.type === 'game-decision') {
+      // Воздействие руководителя. Стоит после готовности операций (group 3),
+      // чтобы причина была раньше следствия, но раньше событий деталей (group 4).
+      push(
+        { at: decision.appliedAt, group: 3, id: decision.subject, phase: 3 },
+        {
+          at: decision.appliedAt,
+          type: 'decision-applied',
+          decisionType: decision.kind,
+          batchId: decision.subject,
+          appliedAt: decision.appliedAt,
+          rank: null,
+        },
+      );
+      continue;
+    }
     if (decision.type === 'priority') {
       push(
         { at: decision.appliedAt, group: 2, id: decision.batchId, phase: 2 },

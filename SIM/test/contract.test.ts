@@ -175,6 +175,8 @@ test('журнал фиксирует основание и не содержи�
   assert.equal(noScore, true);
   const decision = recordDecision({
     at: instant(15),
+    kind: 'priority',
+    subject: 'batch-3',
     action: 'обещать срок заказчику',
     basisMetric: 'scheduleRisk',
     basisValue: 'overdue=1',
@@ -189,6 +191,8 @@ test('журнал фиксирует основание и не содержи�
 test('журнал отказывает при пустом действии и покрытии вне доли', () => {
   const base = {
     at: instant(15),
+    kind: 'priority' as const,
+    subject: 'batch-3',
     action: 'приоритет партии batch-3: ранг 0',
     basisMetric: 'scheduleRisk' as const,
     basisValue: 'overdue=1',

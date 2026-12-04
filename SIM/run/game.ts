@@ -24,7 +24,7 @@ import { createShopFrom, type PlantState, type Resource } from '../plant/state.t
 import { spend, receive, openAccount, type Account, type SpendReason } from '../system/account.ts';
 import { emptyRecords } from '../system/types.ts';
 import { fourMetrics } from '../system/metrics.ts';
-import { recordDecision, type DecisionRecord } from '../system/journal.ts';
+import { isImpact, recordDecision, type DecisionKind, type DecisionRecord } from '../system/journal.ts';
 import {
   GAME_OFFERS,
   PRICE_CATALOG,
@@ -273,9 +273,19 @@ function atMinute(at: number): number {
   return at;
 }
 
-function note(state: GameState, at: number, action: string, consequence: string, basisValue: string): GameState {
+function note(
+  state: GameState,
+  at: number,
+  kind: DecisionKind,
+  subject: string,
+  action: string,
+  consequence: string,
+  basisValue: string,
+): GameState {
   const row = recordDecision({
     at: instant(at),
+    kind,
+    subject,
     action,
     basisMetric: 'scheduleRisk',
     basisValue,
@@ -300,6 +310,8 @@ function postSpend(state: GameState, amount: number, reason: SpendReason, at: nu
   return note(
     { ...state, account },
     at,
+    'money',
+    ref,
     `списание ${amount}: ${reasonWord(reason)}`,
     `${reasonWord(reason)} ${ref}`,
     String(account.balance),
@@ -311,6 +323,8 @@ function postPay(state: GameState, amount: number, at: number, ref: string): Gam
   return note(
     { ...state, account },
     at,
+    'money',
+    ref,
     `зачисление ${amount}: оплата`,
     `оплата ${ref}`,
     String(account.balance),
@@ -357,6 +371,8 @@ export function take(state: GameState, offerId: string, term: TermKind, at: numb
   const next = note(
     { ...state, orders: [...state.orders, order] },
     moment,
+    'take-order',
+    offer.id,
     `взять заказ ${offer.id}, срок ${shifts} смен`,
     risky ? 'срок короче расчётного и помечен как рискованный' : 'срок не короче расчётного',
     String(payment),
@@ -370,6 +386,8 @@ export function reject(state: GameState, offerId: string, at: number): GameState
   return note(
     { ...state, rejected: [...state.rejected, offerId].sort() },
     moment,
+    'reject-order',
+    offerId,
     `отклонить заказ ${offerId}`,
     'заявки и партий нет, деньги не тратятся',
     String(state.account.balance),
@@ -406,7 +424,16 @@ export function buy(state: GameState, areaId: string, typeId: string, at: number
     typeId,
     availableFrom: nextShiftStart(instant(moment)),
   };
-  const spent = postSpend(state, price, 'purchase', moment, id);
+  const bought = note(
+    state,
+    moment,
+    'buy-machine',
+    id,
+    `купить станок ${typeId} на участке ${area.areaName}`,
+    'станок встанет в работу с начала следующей смены',
+    String(price),
+  );
+  const spent = postSpend(bought, price, 'purchase', moment, id);
   return { ...spent, owned: [...spent.owned, owned] };
 }
 
@@ -486,7 +513,16 @@ export function launch(state: GameState, orderId: string, at: number): GameState
     throw new Error(refusal);
   }
   const cost = materialCost(order.lines, state.catalog);
-  const spent = cost === 0 ? state : postSpend(state, cost, 'material', moment, orderId);
+  const launched = note(
+    state,
+    moment,
+    'launch-order',
+    orderId,
+    `запустить заказ ${orderId} в цех`,
+    'партии заказа встают в цех с этой минуты',
+    String(cost),
+  );
+  const spent = cost === 0 ? launched : postSpend(launched, cost, 'material', moment, orderId);
   return {
     ...spent,
     orders: spent.orders.map((item) => (
@@ -754,7 +790,16 @@ export function gameTrace(state: GameState, level: LevelName, overlay: OverlayNa
     parts: driven.shop.parts,
     starts: driven.starts,
     completions: driven.completions,
-    decisions: [],
+    // Воздействия руководителя: журнал игры без денежных следствий.
+    decisions: state.journal
+      .filter(isImpact)
+      .map((row) => ({
+        type: 'game-decision' as const,
+        kind: row.kind,
+        subject: row.subject,
+        action: row.action,
+        appliedAt: row.at as number,
+      })),
     frames,
   });
 }
