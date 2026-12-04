@@ -22,7 +22,8 @@ interface ShopBody {
 
 function boundaryMessage(): string {
   try {
-    shopAt(openGame(), 100);
+    // Минута внутри горизонта больше не отказ; за горизонтом — отказ.
+    shopAt(openGame(), 99999);
   } catch (error) {
     return error instanceof Error ? error.message : '';
   }
@@ -30,7 +31,8 @@ function boundaryMessage(): string {
 }
 
 test('пустая партия даёт пустой цех, запуск игрока не приносит стенд', async () => {
-  assert.equal(boundaryMessage(), 'Срез цеха игры снимается на границе смены.');
+  // Правило «только граница смены» снято в sim-shop-realtime: срез идёт на любой минуте.
+  assert.equal(boundaryMessage(), 'Срез цеха игры вне горизонта.');
   const app = await buildApp();
   try {
     const created = await app.inject({
@@ -47,7 +49,11 @@ test('пустая партия даёт пустой цех, запуск иг�
     assert.ok(emptyBody.reality.areas.length > 0);
     assert.ok(emptyBody.reality.resources.length > 0);
 
-    const refused = await app.inject({ method: 'GET', url: pathV1(`/sessions/${id}/game-shop?minute=100`) });
+    // Минута внутри горизонта больше не отказ: срез снимается на любой минуте.
+    const middle = await app.inject({ method: 'GET', url: pathV1(`/sessions/${id}/game-shop?minute=100`) });
+    assert.equal(middle.statusCode, 200);
+    // Отказ остался только за горизонтом.
+    const refused = await app.inject({ method: 'GET', url: pathV1(`/sessions/${id}/game-shop?minute=99999`) });
     assert.equal(refused.statusCode, 400);
     assert.equal((refused.json() as { error: string }).error, boundaryMessage());
 

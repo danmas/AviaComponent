@@ -8,6 +8,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { shopMinute, shopMinuteLabel, shiftOfMinute } from '../src/lib/shop-minute.ts';
 import { areaTallies } from '../src/lib/shop.ts';
 
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src');
@@ -42,23 +43,22 @@ test('карточка считает работу, очередь, негото
   assert.deepEqual(mill, { id: 'area-mill', name: 'Фрезерная', running: 0, queue: 0, notReady: 0, closed: 0, idle: 0 });
 });
 
-test('цех запрашивает срез смены и не читает след', () => {
-  const shop = read('screens/ShopScreen.tsx');
-  const sheet = shop.slice(shop.indexOf('data-screen="shop"'), shop.indexOf('data-screen="stand"'));
-  assert.ok(shop.includes('client.gameShop'));
-  assert.equal(shop.includes('client.movement'), false);
-  assert.equal(sheet.includes('ScrubBar'), false);
-  assert.equal(sheet.includes('data-ribbon'), false);
-  assert.equal(sheet.includes('RoutePictureView'), false);
-  assert.equal(sheet.includes('минута'), false);
-  assert.ok(sheet.includes('>Цех<'));
-  assert.ok(sheet.includes('смена'));
-  assert.ok(sheet.includes('data-step="shift"'));
-  assert.ok(sheet.includes('data-count="running"'));
-  assert.ok(sheet.includes('data-count="queue"'));
-  assert.ok(sheet.includes('data-count="not-ready"'));
-  assert.ok(sheet.includes('data-count="done"'));
-  assert.ok(sheet.includes('data-count="idle"'));
+test('минута цеха идёт вперёд и не откатывается', () => {
+  // Поведение, а не текст экрана: тест, читающий .tsx, запрещён AGENTS.md.
+  assert.equal(shopMinute(725, 12), 725, 'минута на середине смены');
+  assert.equal(shopMinute(725, 12, 800), 800, 'назад не откатывается');
+  assert.equal(shopMinute(900, 12, 725), 900, 'вперёд идёт');
+  assert.equal(shopMinute(-50, 12), 0, 'отрицательная минута — ноль');
+  assert.equal(shopMinute(99999, 12), 12 * 720 - 1, 'за горизонт не выходит');
+  assert.equal(shopMinute(724.7, 12), 724, 'минута целая');
+});
+
+test('подпись цеха — минута и смена, без ползунка', () => {
+  assert.equal(shopMinuteLabel(0), 'минута 0 · смена 0');
+  assert.equal(shopMinuteLabel(725), 'минута 725 · смена 1');
+  assert.equal(shopMinuteLabel(1440), 'минута 1440 · смена 2');
+  assert.equal(shiftOfMinute(719), 0);
+  assert.equal(shiftOfMinute(720), 1);
 });
 
 test('движение читает след, подписывает минуту и ставит метки на связи', () => {

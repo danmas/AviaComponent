@@ -665,33 +665,54 @@ function drive(state: GameState, horizonShifts: number): {
 }
 
 export function shopAt(state: GameState, minute: number): PlantState {
-  if (minute === 0) {
-    let shop = createShopFrom(state.fleet);
-    for (const order of state.orders) {
-      if (order.launchedAt !== 0) {
-        continue;
-      }
-      order.lines.forEach((line, index) => {
-        shop = launchBatch(shop, {
-          id: gameBatchId(order.id, index),
-          orderId: order.id,
-          typeId: line.typeId,
-          qty: pieces(line.pieces),
-          materialReady: true,
-          designDocReady: true,
-        });
-      });
-    }
-    return shop;
+  if (!Number.isInteger(minute) || minute < 0) {
+    throw new Error('Срез цеха игры снимается на целой минуте от нуля.');
   }
-  if (!Number.isInteger(minute) || minute % SHIFT_MINUTES !== 0) {
-    throw new Error('Срез цеха игры снимается на границе смены.');
-  }
-  const shifts = minute / SHIFT_MINUTES;
-  if (shifts < 1 || shifts > state.horizonShifts) {
+  const horizonEnd = state.horizonShifts * SHIFT_MINUTES;
+  if (minute > horizonEnd) {
     throw new Error('Срез цеха игры вне горизонта.');
   }
-  return drive(state, shifts).shop;
+  // Прогон считается сменой вверх, а срез фильтруется по минуте: контракт
+  // `runShop` про целое число смен не трогается, стенд на нём держится.
+  const shifts = Math.max(1, Math.ceil(minute / SHIFT_MINUTES));
+  const shop = drive(state, shifts).shop;
+  // Станки, купленные позже среза, в срез не входят. Ресурс своей даты не
+  // хранит — она есть только у владения, поэтому фильтр идёт снаружи.
+  const lateResources = state.owned
+    .filter((machine) => machine.availableFrom > minute)
+    .map((machine) => machine.id);
+  return sliceAt(shop, minute, lateResources);
+}
+
+/**
+ * Срез цеха на минуту: партии и операции, чьи события случились не позже неё.
+ * Операция, начавшаяся после среза, показывается в состоянии до запуска.
+ */
+function sliceAt(shop: PlantState, minute: number, lateResources: readonly string[]): PlantState {
+  const absent = new Set(lateResources);
+  const resources = absent.size === 0
+    ? shop.resources
+    : shop.resources.filter((resource) => !absent.has(resource.id));
+  const started = shop.operations.filter(
+    (operation) => operation.startedAt !== null && (operation.startedAt as number) > minute,
+  );
+  if (started.length === 0 && absent.size === 0) {
+    return shop;
+  }
+  const late = new Set(started.map((operation) => operation.id));
+  const touchedParts = new Set(started.map((operation) => operation.partId));
+  return {
+    ...shop,
+    resources,
+    operations: shop.operations.map((operation) => (
+      late.has(operation.id)
+        ? { ...operation, status: 'ready', startedAt: null, resourceId: null, done: pieces(0) }
+        : operation
+    )),
+    parts: shop.parts.map((part) => (
+      touchedParts.has(part.id) ? { ...part, status: 'ready' } : part
+    )),
+  };
 }
 
 function finishedAtOf(order: GameOrder, completions: readonly ShopCompletion[]): number | null {

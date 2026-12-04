@@ -17,6 +17,7 @@ import { viewMode } from '../lib/mode.ts';
 import { pictureFromMinute } from '../lib/route-picture.ts';
 import { densityOf, frameAt } from '../lib/scrub.ts';
 import { useTravel } from '../lib/use-scrub.ts';
+import { shopMinute, shopMinuteLabel } from '../lib/shop-minute.ts';
 import { cardsFromMinute, machineRows } from '../lib/area-cards.ts';
 import { areaTallies, areasOf, arrivalText, machinesOf, movementBetween, progressText, statusCounts, tracksOf } from '../lib/shop.ts';
 import { downtimeText, missingLine, STATUS_TEXT } from '../lib/missing.ts';
@@ -101,12 +102,12 @@ export function ShopScreen(props: {
   const [trace, setTrace] = useState<TraceResponse | null>(null);
   const [minute, setMinute] = useState<number | null>(params.minute);
   const [gameShop, setGameShop] = useState<GameShopResponse | null>(null);
+  // Показанная минута помнится: время в цехе не идёт вспять.
+  const shownMinute = useRef<number | null>(null);
   const [gameError, setGameError] = useState<string | null>(null);
   const game = props.variant === 'game';
-  const gameShift = Math.min(
-    Math.floor(Math.max(0, Math.round(play.minute)) / 720),
-    Math.max(play.shiftCount - 1, 0),
-  );
+  // Время в цехе идёт само и вперёд: минута партии, без откатов назад.
+  const gameMinute = shopMinute(play.minute, play.shiftCount, shownMinute.current);
 
   useEffect(() => {
     if (game) {
@@ -199,8 +200,9 @@ export function ShopScreen(props: {
     let alive = true;
     void (async () => {
       try {
-        const loaded = await client.gameShop(play.sessionId, gameShift);
+        const loaded = await client.gameShop(play.sessionId, gameMinute);
         if (alive) {
+          shownMinute.current = gameMinute;
           setGameShop(loaded);
           setGameError(null);
         }
@@ -213,7 +215,7 @@ export function ShopScreen(props: {
     return () => {
       alive = false;
     };
-  }, [game, gameShift, play.sessionId]);
+  }, [game, gameMinute, play.sessionId]);
 
   async function step(): Promise<void> {
     nav.current = 'step';
@@ -299,20 +301,16 @@ export function ShopScreen(props: {
 
   if (game) {
     return (
-      <div className="sheet" data-screen="shop" data-mode={viewMode('shop')} data-shift={gameShift} data-ready={gameShop !== null && gameError === null ? 'true' : 'false'}>
+      <div className="sheet" data-screen="shop" data-mode={viewMode('shop')} data-minute={gameMinute} data-ready={gameShop !== null && gameError === null ? 'true' : 'false'}>
         <header className="sheet-head">
           <div>
             <ScreenTabs screen="shop" onScreen={props.onScreen} />
             <h1>Цех</h1>
-            <p className="sub">смена {gameShift}</p>
+            <p className="sub" data-block="minute">{shopMinuteLabel(gameMinute)}</p>
           </div>
           <div className="controls">
-            <button type="button" data-step="shift" onClick={() => props.onMinute?.(Math.max(gameShift - 1, 0) * 720)} disabled={gameShift <= 0}>
-              смена −1
-            </button>
-            <button type="button" data-step="shift" onClick={() => props.onMinute?.((gameShift + 1) * 720)} disabled={gameShift >= play.shiftCount - 1}>
-              смена +1
-            </button>
+            {/* Ползунка и отката назад нет: временем в цехе не управляют.
+                «Пауза» останавливает показ, но не возвращает время. */}
             {props.onPlay !== undefined && props.onPause !== undefined ? (
               <PlayControls playing={play.playing} onPlay={props.onPlay} onPause={props.onPause} />
             ) : null}
