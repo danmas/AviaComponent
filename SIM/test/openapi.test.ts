@@ -115,6 +115,7 @@ test('описание содержит маршруты версии 1, вкл�
     pathV1('/sessions/{id}'),
     pathV1('/sessions/{id}/advance'),
     pathV1('/sessions/{id}/decisions'),
+    pathV1('/sessions/{id}/game-shop'),
     pathV1('/sessions/{id}/movement'),
     pathV1('/sessions/{id}/office'),
     pathV1('/sessions/{id}/playback'),
@@ -166,6 +167,38 @@ test('схема цеха совпадает с фактическим отве�
     const problems: string[] = [];
     compare('ShopResponse', body, schema, problems);
     assert.deepEqual(problems, [], problems.join('; '));
+  } finally {
+    await app.close();
+  }
+});
+
+test('схема игрового цеха совпадает с фактическим ответом', async () => {
+  const api = readOpenApi();
+  const schema = schemaNamed(api, 'GameShopResponse');
+  const app = await buildApp();
+  try {
+    const created = await app.inject({
+      method: 'POST',
+      url: pathV1('/sessions'),
+      payload: { seed: 42, level: 'clean', overlay: 'none' },
+    });
+    const id = (created.json() as { id: string }).id;
+    await app.inject({
+      method: 'POST',
+      url: pathV1(`/sessions/${id}/office`),
+      payload: { type: 'take', offerId: 'offer-3', term: 'long', at: 0 },
+    });
+    await app.inject({
+      method: 'POST',
+      url: pathV1(`/sessions/${id}/office`),
+      payload: { type: 'launch', orderId: 'offer-3', at: 0 },
+    });
+    for (const shift of [0, 1]) {
+      const body = (await app.inject({ method: 'GET', url: pathV1(`/sessions/${id}/game-shop?shift=${shift}`) })).json();
+      const problems: string[] = [];
+      compare('GameShopResponse', body, schema, problems);
+      assert.deepEqual(problems, [], problems.join('; '));
+    }
   } finally {
     await app.close();
   }

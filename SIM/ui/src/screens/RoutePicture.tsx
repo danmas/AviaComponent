@@ -182,6 +182,35 @@ export function RoutePictureView(props: {
             </g>
           );
         })}
+        {marks.map((mark) => {
+          const from = areas.findIndex((area) => area.id === mark.fromAreaId);
+          const to = areas.findIndex((area) => area.id === mark.toAreaId);
+          if (from < 0 || to < 0) {
+            return null;
+          }
+          const moving = travel.some((item) => item.partId === mark.partId
+            && item.fromAreaId === mark.fromAreaId
+            && item.toAreaId === mark.toAreaId);
+          if (moving) {
+            return null;
+          }
+          const x = (columnX(from) + NODE + columnX(to) + NODE) / 2;
+          return (
+            <circle
+              key={`${mark.partId}:${mark.fromAreaId}:${mark.toAreaId}`}
+              className="route-mark"
+              data-mark="link"
+              data-part={mark.partId}
+              data-from={mark.fromAreaId}
+              data-to={mark.toAreaId}
+              cx={x}
+              cy={TOP + NODE / 2}
+              r={4}
+            >
+              <title>{mark.partId}</title>
+            </circle>
+          );
+        })}
         {travel.map((item) => (
           <TravelMark key={`${item.partId}:${item.fromAreaId}:${item.toAreaId}`} travel={item} areas={areas} />
         ))}

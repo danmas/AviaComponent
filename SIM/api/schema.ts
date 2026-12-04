@@ -277,6 +277,28 @@ async function main(): Promise<void> {
     });
     record('TraceResponse', (await app.inject({ method: 'GET', url: pathV1(`/sessions/${playedId}/movement`) })).json());
 
+    // Игровой цех: пустая партия и запущенный заказ на двух границах смены.
+    // Смена 0 держит startedAt пустым, смена 1 — числом. Оба нужны схеме.
+    const gameShopSession = await app.inject({
+      method: 'POST',
+      url: pathV1('/sessions'),
+      payload: { seed: SEED, level: 'clean', overlay: 'none' },
+    });
+    const gameShopId = (gameShopSession.json() as { id: string }).id;
+    record('GameShopResponse', (await app.inject({ method: 'GET', url: pathV1(`/sessions/${gameShopId}/game-shop?shift=0`) })).json());
+    await app.inject({
+      method: 'POST',
+      url: pathV1(`/sessions/${gameShopId}/office`),
+      payload: { type: 'take', offerId: 'offer-3', term: 'long', at: 0 },
+    });
+    await app.inject({
+      method: 'POST',
+      url: pathV1(`/sessions/${gameShopId}/office`),
+      payload: { type: 'launch', orderId: 'offer-3', at: 0 },
+    });
+    record('GameShopResponse', (await app.inject({ method: 'GET', url: pathV1(`/sessions/${gameShopId}/game-shop?shift=0`) })).json());
+    record('GameShopResponse', (await app.inject({ method: 'GET', url: pathV1(`/sessions/${gameShopId}/game-shop?shift=1`) })).json());
+
     const openapi = {
       x_generated: true,
       'x-generated-by': 'node --experimental-strip-types api/schema.ts',
@@ -334,6 +356,21 @@ async function main(): Promise<void> {
             parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
             responses: {
               200: { description: 'Слой shop', content: { 'application/json': { schema: { $ref: '#/components/schemas/ShopResponse' } } } },
+            },
+          },
+        },
+        [pathV1('/sessions/{id}/game-shop')]: {
+          get: {
+            summary: 'Срез игрового цеха на границе смены',
+            parameters: [
+              { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+              { name: 'shift', in: 'query', required: false, schema: { type: 'integer', minimum: 0 } },
+              { name: 'minute', in: 'query', required: false, schema: { type: 'integer', minimum: 0 } },
+            ],
+            responses: {
+              200: { description: 'Срез игрока', content: { 'application/json': { schema: { $ref: '#/components/schemas/GameShopResponse' } } } },
+              400: { description: 'Минута не на границе смены', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+              404: { description: 'Сессия не найдена', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
             },
           },
         },

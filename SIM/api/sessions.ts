@@ -8,7 +8,7 @@ import type { PriorityOrder } from '../plant/engine.ts';
 import { shopSlice } from '../plant/state.ts';
 import type { PlantState } from '../plant/state.ts';
 import { ordersFor } from '../run/catalog.ts';
-import { gameTrace, officeAt, replay, type GameCommand, type OfficeBody } from '../run/game.ts';
+import { gameTrace, officeAt, replay, shopAt, type GameCommand, type OfficeBody } from '../run/game.ts';
 import { readRecord, recordOf, type GameRecord } from '../run/record.ts';
 import { EXPECTED, LEVEL_NAMES, OVERLAY_NAMES, type LevelName, type OverlayName } from '../run/levels.ts';
 import { type OrderChoice } from '../run/run.ts';
@@ -71,6 +71,13 @@ export interface SummaryBody {
 
 export interface ShopBody extends ShopSlice<PlantState> {
   readonly shift: number;
+}
+
+/** Срез завода игрока. Партии стенда сюда не входят. */
+export interface GameShopBody {
+  readonly layer: 'game-shop';
+  readonly shift: number;
+  readonly reality: PlantState;
 }
 
 export type RoleRow =
@@ -506,6 +513,7 @@ export interface SessionStore {
   create(input: CreateSessionInput): SessionView;
   view(id: string, shift?: number): SessionView;
   shop(id: string, shift?: number): ShopBody;
+  gameShop(id: string, shift?: number, minute?: number): GameShopBody;
   roles(id: string, shift?: number): RolesBody;
   decide(id: string, input: DecisionInput): { decision: DecisionRow; journal: DecisionRecord; event: SessionEvent };
   advance(id: string): { currentShift: number; summary: SummaryBody; events: readonly SessionEvent[] };
@@ -609,6 +617,22 @@ export function createSessionStore(): SessionStore {
 
     shop(id, shift) {
       return issuedFor(take(id), shift).shop;
+    },
+
+    gameShop(id, shift, minute) {
+      const session = take(id);
+      const state = replay(session.gameCommands, {
+        seed: session.seed,
+        horizonShifts: session.horizonShifts,
+      });
+      const at = minute ?? (shift ?? 0) * SHIFT_MINUTES;
+      try {
+        const reality = shopAt(state, at);
+        return { layer: 'game-shop', shift: at / SHIFT_MINUTES, reality };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Срез цеха игры недоступен.';
+        throw new ApiError(400, message);
+      }
     },
 
     roles(id, shift) {

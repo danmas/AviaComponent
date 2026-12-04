@@ -188,6 +188,13 @@ export async function buildApp(
     return versioned(store.shop(id, readShift(request.query)));
   });
 
+  app.get(pathV1('/sessions/:id/game-shop'), {
+    schema: { response: { 200: anyObject, 400: errorBody, 404: errorBody } },
+  }, async (request) => {
+    const { id } = request.params as { id: string };
+    return versioned(store.gameShop(id, readShift(request.query), readMinute(request.query)));
+  });
+
   app.get(pathV1('/sessions/:id/roles'), {
     schema: { response: { 200: anyObject, 400: errorBody, 404: errorBody } },
   }, async (request) => {

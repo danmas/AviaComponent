@@ -656,5 +656,85 @@ export type RecordResponse = {
   };
 };
 
+/** Схема `GameShopResponse` из openapi.json. */
+export type GameShopResponse = {
+  readonly apiVersion: string;
+  readonly layer: string;
+  readonly shift: number;
+  readonly reality: {
+    readonly now: number;
+    readonly areas: readonly {
+      readonly id: string;
+      readonly name: string;
+      readonly role: {
+        readonly role: string;
+        readonly machineClass?: string;
+        readonly schedule?: string;
+      };
+      readonly evidence: string;
+      readonly evidenceNote: string;
+    }[];
+    readonly resources: readonly {
+      readonly id: string;
+      readonly areaId: string;
+      readonly machineClass: string;
+      readonly typeId: string;
+      readonly typeName: string;
+      readonly speed: number;
+      readonly chargePieces: number | null;
+    }[];
+    readonly batches: readonly {
+      readonly id: string;
+      readonly orderId: string;
+      readonly typeId: string;
+      readonly qty: number;
+      readonly partIds: readonly string[];
+      readonly parentId: null;
+      readonly tearOff: null;
+      readonly countsApart: boolean;
+      readonly materialReady: boolean;
+      readonly designDocReady: boolean;
+      readonly appearedAt: number;
+    }[];
+    readonly operations: readonly {
+      readonly id: string;
+      readonly partId: string;
+      readonly batchId: string;
+      readonly areaId: string;
+      readonly sequence: number;
+      readonly status: string;
+      readonly missing: readonly string[];
+      readonly readyAt: number | null;
+      readonly startedAt: number | null;
+      readonly planned: number;
+      readonly done: number;
+      readonly scrap: number;
+      readonly effort: {
+        readonly kind: string;
+        readonly amount: number;
+      } | null;
+      readonly resourceId: string | null;
+    }[];
+    readonly parts: readonly {
+      readonly id: string;
+      readonly typeId: string;
+      readonly batchId: string;
+      readonly status: string;
+      readonly sequence: number;
+      readonly areaId: string;
+      readonly readyAt: number;
+      readonly startedAt: null;
+      readonly history: readonly {
+        readonly at: number;
+        readonly type: string;
+        readonly areaId: string;
+        readonly sequence: number;
+        readonly note: string;
+      }[];
+    }[];
+    readonly downtimes: readonly unknown[];
+  };
+};
+
 /** Схема `EventTypes` из openapi.json. */
 export type EventTypes = "shift-started" | "shift-completed" | "metrics-updated" | "decision-applied" | "session-finished";

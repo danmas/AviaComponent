@@ -206,6 +206,44 @@ export function progressText(done: number, planned: number, scrap: number): stri
   return `сделано ${done} из ${planned}, годное ${done - scrap}`;
 }
 
+export interface AreaTally {
+  readonly id: string;
+  readonly name: string;
+  readonly running: number;
+  readonly queue: number;
+  readonly notReady: number;
+  readonly closed: number;
+  /** Готова к работе и ещё не начата. В очередь тоже входит. */
+  readonly idle: number;
+}
+
+/**
+ * Разбор участка по срезу: работа, очередь, неготовые, закрытые и простой.
+ * Простой — готовая операция без старта. Она остаётся в очереди.
+ */
+export function areaTallies(shop: {
+  readonly areas: readonly { readonly id: string; readonly name: string }[];
+  readonly operations: readonly {
+    readonly areaId: string;
+    readonly status: string;
+    readonly startedAt?: number | null;
+  }[];
+}): readonly AreaTally[] {
+  return shop.areas.map((area) => {
+    const operations = shop.operations.filter((operation) => operation.areaId === area.id);
+    const queue = operations.filter((operation) => operation.status === 'ready');
+    return {
+      id: area.id,
+      name: area.name,
+      running: operations.filter((operation) => operation.status === 'running').length,
+      queue: queue.length,
+      notReady: operations.filter((operation) => operation.status === 'not-ready').length,
+      closed: operations.filter((operation) => operation.status === 'done').length,
+      idle: queue.filter((operation) => operation.startedAt === null || operation.startedAt === undefined).length,
+    };
+  });
+}
+
 /** Сколько операций в каждом статусе — для счётчика на экране. */
 export function statusCounts(shop: Shop): Record<OperationStatus, number> {
   const counts: Record<OperationStatus, number> = { 'not-ready': 0, ready: 0, running: 0, done: 0 };

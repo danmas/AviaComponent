@@ -14,6 +14,7 @@ import type {
   RolesResponse,
   SessionResponse,
   ShopResponse,
+  GameShopResponse,
   OfficeResponse,
   TraceResponse,
 } from './types.ts';
@@ -129,6 +130,8 @@ export interface Client {
   createSession(body: CreateSessionBody): Promise<SessionResponse>;
   session(id: string, shift?: number): Promise<SessionResponse>;
   shop(id: string, shift?: number): Promise<ShopResponse>;
+  /** Срез завода игрока на границе смены. Стендовый /shop не вызывает. */
+  gameShop(id: string, shift?: number): Promise<GameShopResponse>;
   roles(id: string, shift?: number): Promise<RolesResponse>;
   decide(id: string, body: DecisionBody): Promise<DecisionResponse>;
   office(id: string, minute?: number): Promise<OfficeResponse>;
@@ -191,6 +194,9 @@ export function createClient(options: ClientOptions): Client {
     },
     shop(id, shift) {
       return call<ShopResponse>(url(`/sessions/${id}/shop`, shift));
+    },
+    gameShop(id, shift) {
+      return call<GameShopResponse>(url(`/sessions/${id}/game-shop`, shift));
     },
     roles(id, shift) {
       return call<RolesResponse>(url(`/sessions/${id}/roles`, shift));

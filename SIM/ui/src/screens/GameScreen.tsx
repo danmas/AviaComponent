@@ -60,16 +60,6 @@ function partLabel(partId: string): string {
   return match === null ? partId : `п${match[1]!.replace('batch-', '')}·${match[2]}`;
 }
 
-function clock(minute: number): string {
-  const total = Math.max(0, Math.round(minute));
-  const shiftMinutes = 720;
-  const shift = Math.floor(total / shiftMinutes);
-  const inside = total - shift * shiftMinutes;
-  const hours = Math.floor(inside / 60);
-  const minutes = inside % 60;
-  return `смена ${shift} · ${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
-}
-
 export function GameScreen(props: {
   readonly play: PlayState;
   readonly onScreen: (screen: ScreenId) => void;
@@ -183,8 +173,8 @@ export function GameScreen(props: {
     <div className="sheet game-sheet" data-screen="game" data-mode={viewMode('game')} data-ready="true">
       <header className="sheet-head">
         <div>
-          <h1>Производство в движении</h1>
-          <div className="sub">{clock(state.minute)} · событий пройдено {state.eventsSeen} из {trace.events.length}</div>
+          <h1>Движение</h1>
+          <div className="sub">минута {state.minute} · событий пройдено {state.eventsSeen} из {trace.events.length}</div>
         </div>
         <ScreenTabs screen="game" onScreen={props.onScreen} />
       </header>
@@ -331,7 +321,7 @@ export function GameScreen(props: {
 
       <footer className="game-foot">
         <span className="ink-faint">
-          Времена модельные. Смена — {span.shiftMinutes} минут. Цех показан как движение по следу; правда смены открывается в разборе.
+          Времена модельные. Смена — {span.shiftMinutes} минут. Кадр собран из следа; правда смены открывается в разборе.
         </span>
       </footer>
     </div>

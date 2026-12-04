@@ -154,6 +154,71 @@
         }
       }
     },
+    "/v1/sessions/{id}/game-shop": {
+      "get": {
+        "summary": "Срез игрового цеха на границе смены",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "shift",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "minute",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Срез игрока",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameShopResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Минута не на границе смены",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Сессия не найдена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/sessions/{id}/roles": {
       "get": {
         "summary": "Записи ролей, слой roles",
@@ -3147,6 +3212,348 @@
           "apiVersion",
           "commands",
           "outcome"
+        ]
+      },
+      "GameShopResponse": {
+        "type": "object",
+        "properties": {
+          "apiVersion": {
+            "type": "string"
+          },
+          "layer": {
+            "type": "string"
+          },
+          "shift": {
+            "type": "integer"
+          },
+          "reality": {
+            "type": "object",
+            "properties": {
+              "now": {
+                "type": "integer"
+              },
+              "areas": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "role": {
+                      "type": "object",
+                      "properties": {
+                        "role": {
+                          "type": "string"
+                        },
+                        "machineClass": {
+                          "type": "string"
+                        },
+                        "schedule": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "role"
+                      ]
+                    },
+                    "evidence": {
+                      "type": "string"
+                    },
+                    "evidenceNote": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "evidence",
+                    "evidenceNote",
+                    "id",
+                    "name",
+                    "role"
+                  ]
+                }
+              },
+              "resources": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "areaId": {
+                      "type": "string"
+                    },
+                    "machineClass": {
+                      "type": "string"
+                    },
+                    "typeId": {
+                      "type": "string"
+                    },
+                    "typeName": {
+                      "type": "string"
+                    },
+                    "speed": {
+                      "type": "integer"
+                    },
+                    "chargePieces": {
+                      "type": "integer",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "areaId",
+                    "chargePieces",
+                    "id",
+                    "machineClass",
+                    "speed",
+                    "typeId",
+                    "typeName"
+                  ]
+                }
+              },
+              "batches": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "orderId": {
+                      "type": "string"
+                    },
+                    "typeId": {
+                      "type": "string"
+                    },
+                    "qty": {
+                      "type": "integer"
+                    },
+                    "partIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "parentId": {
+                      "type": "null",
+                      "nullable": true
+                    },
+                    "tearOff": {
+                      "type": "null",
+                      "nullable": true
+                    },
+                    "countsApart": {
+                      "type": "boolean"
+                    },
+                    "materialReady": {
+                      "type": "boolean"
+                    },
+                    "designDocReady": {
+                      "type": "boolean"
+                    },
+                    "appearedAt": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "appearedAt",
+                    "countsApart",
+                    "designDocReady",
+                    "id",
+                    "materialReady",
+                    "orderId",
+                    "parentId",
+                    "partIds",
+                    "qty",
+                    "tearOff",
+                    "typeId"
+                  ]
+                }
+              },
+              "operations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "partId": {
+                      "type": "string"
+                    },
+                    "batchId": {
+                      "type": "string"
+                    },
+                    "areaId": {
+                      "type": "string"
+                    },
+                    "sequence": {
+                      "type": "integer"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "missing": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "readyAt": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "startedAt": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "planned": {
+                      "type": "integer"
+                    },
+                    "done": {
+                      "type": "integer"
+                    },
+                    "scrap": {
+                      "type": "integer"
+                    },
+                    "effort": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string"
+                        },
+                        "amount": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "amount",
+                        "kind"
+                      ],
+                      "nullable": true
+                    },
+                    "resourceId": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "areaId",
+                    "batchId",
+                    "done",
+                    "effort",
+                    "id",
+                    "missing",
+                    "partId",
+                    "planned",
+                    "readyAt",
+                    "resourceId",
+                    "scrap",
+                    "sequence",
+                    "startedAt",
+                    "status"
+                  ]
+                }
+              },
+              "parts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "typeId": {
+                      "type": "string"
+                    },
+                    "batchId": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "sequence": {
+                      "type": "integer"
+                    },
+                    "areaId": {
+                      "type": "string"
+                    },
+                    "readyAt": {
+                      "type": "integer"
+                    },
+                    "startedAt": {
+                      "type": "null",
+                      "nullable": true
+                    },
+                    "history": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "at": {
+                            "type": "integer"
+                          },
+                          "type": {
+                            "type": "string"
+                          },
+                          "areaId": {
+                            "type": "string"
+                          },
+                          "sequence": {
+                            "type": "integer"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "areaId",
+                          "at",
+                          "note",
+                          "sequence",
+                          "type"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "areaId",
+                    "batchId",
+                    "history",
+                    "id",
+                    "readyAt",
+                    "sequence",
+                    "startedAt",
+                    "status",
+                    "typeId"
+                  ]
+                }
+              },
+              "downtimes": {
+                "type": "array",
+                "items": {}
+              }
+            },
+            "required": [
+              "areas",
+              "batches",
+              "downtimes",
+              "now",
+              "operations",
+              "parts",
+              "resources"
+            ]
+          }
+        },
+        "required": [
+          "apiVersion",
+          "layer",
+          "reality",
+          "shift"
         ]
       },
       "EventTypes": {

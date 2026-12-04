@@ -1,24 +1,32 @@
 /**
- * Переезд метки при смене минуты. Таймера нет: минуту задаёт ползунок.
+ * Переезд метки при смене кадра. Внутри кадра метка стоит:
+ * через 300 мс переезд заканчивается и остаётся статичная метка на связи.
  */
 import { useEffect, useRef, useState } from 'react';
 
-import { replaceTravel, travelsBetween, type MinuteFrame, type Travel } from './scrub.ts';
+import { TRAVEL_MS, replaceTravel, travelsBetween, type MinuteFrame, type Travel } from './scrub.ts';
 
 export function useTravel(frame: MinuteFrame | null): readonly Travel[] {
   const prev = useRef<MinuteFrame | null>(null);
   const [motion, setMotion] = useState<readonly Travel[]>([]);
   useEffect(() => {
     if (frame === null) {
-      return;
+      return undefined;
     }
     const before = prev.current;
     prev.current = frame;
     if (before === null) {
-      return;
+      return undefined;
     }
     const next = travelsBetween(before, frame);
-    setMotion((current) => replaceTravel(current, next));
+    setMotion(replaceTravel([], next));
+    if (next.length === 0) {
+      return undefined;
+    }
+    const timer = globalThis.setTimeout(() => setMotion([]), TRAVEL_MS);
+    return () => {
+      globalThis.clearTimeout(timer);
+    };
   }, [frame]);
   return motion;
 }
