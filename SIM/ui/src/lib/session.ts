@@ -2,7 +2,7 @@
  * Состояние прогона общее для цеха, свода и разбора.
  * Переключение экрана не меняет сессию и смену и не создаёт новый прогон.
  */
-export type ScreenId = 'shop' | 'dashboard' | 'review' | 'game' | 'work' | 'office' | 'stand';
+export type ScreenId = 'shop' | 'dashboard' | 'review' | 'game' | 'work' | 'office' | 'stand' | 'types';
 
 export interface PlayState {
   readonly sessionId: string;
@@ -36,6 +36,7 @@ export const SCREEN_TABS = [
   { id: 'dashboard', label: 'свод' },
   { id: 'review', label: 'разбор' },
   { id: 'work', label: 'места' },
+  { id: 'types', label: 'типы' },
 ] as const;
 
 /** Пуск есть только у цеха и движения. Стенд его не получает. */

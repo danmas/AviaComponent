@@ -7,6 +7,8 @@ import type { UnitKind } from '../contract/units.ts';
 import type { PriorityOrder } from '../plant/engine.ts';
 import { shopSlice } from '../plant/state.ts';
 import type { PlantState } from '../plant/state.ts';
+import { readCatalog } from '../plant/catalog.ts';
+import type { PartType } from '../plant/stand.ts';
 import { ordersFor } from '../run/catalog.ts';
 import { gameTrace, officeAt, replay, shopAt, type GameCommand, type OfficeBody } from '../run/game.ts';
 import { readRecord, recordOf, type GameRecord } from '../run/record.ts';
@@ -260,6 +262,14 @@ interface Session {
   readonly events: SessionEvent[];
   readonly decisionJournal: DecisionRecord[];
   readonly gameCommands: GameCommand[];
+  /**
+   * Каталог типов, с которым открыта партия.
+   *
+   * Фиксируется при создании и не перечитывается: иначе правка нормы задним
+   * числом меняла бы уже обещанную оплату взятого заказа. Новая партия берёт
+   * каталог с диска заново.
+   */
+  readonly partTypes: readonly PartType[];
   /** Снимок записи. Пока просмотр не открыт, поле пустое и исход считается заново. */
   record: GameRecord | null;
   /** Просмотр записи: новые решения не принимаются. */
@@ -376,6 +386,7 @@ function roleRows(records: SystemRecords): RoleRow[] {
  */
 function gameSlice(session: Session): IssuedSlice {
   const state = replay(session.gameCommands, {
+    partTypes: session.partTypes,
     seed: session.seed,
     horizonShifts: session.horizonShifts,
   });
@@ -669,6 +680,7 @@ export function createSessionStore(): SessionStore {
         events: [],
         decisionJournal: [],
         gameCommands: [],
+        partTypes: readCatalog().types,
         record: null,
         playback: false,
         nextSeq: 1,
@@ -690,6 +702,7 @@ export function createSessionStore(): SessionStore {
     gameShop(id, shift, minute) {
       const session = take(id);
       const state = replay(session.gameCommands, {
+        partTypes: session.partTypes,
         seed: session.seed,
         horizonShifts: session.horizonShifts,
       });
@@ -808,6 +821,7 @@ export function createSessionStore(): SessionStore {
         }
         const index = Math.min(Math.floor(minute / SHIFT_MINUTES), session.horizonShifts - 1);
         return officeAt(session.gameCommands, {
+          partTypes: session.partTypes,
           seed: session.seed,
           horizonShifts: session.horizonShifts,
           shift: index,
@@ -820,6 +834,7 @@ export function createSessionStore(): SessionStore {
         throw new ApiError(400, 'Номер смены кабинета — уже выданная смена.');
       }
       return officeAt(session.gameCommands, {
+          partTypes: session.partTypes,
         seed: session.seed,
         horizonShifts: session.horizonShifts,
         shift: index,
@@ -847,6 +862,7 @@ export function createSessionStore(): SessionStore {
       const command = officeCommand(input, at);
       try {
         replay([...session.gameCommands, command], {
+          partTypes: session.partTypes,
           seed: session.seed,
           horizonShifts: session.horizonShifts,
         });
@@ -857,6 +873,7 @@ export function createSessionStore(): SessionStore {
       session.gameCommands.push(command);
       const index = Math.min(Math.floor(at / SHIFT_MINUTES), session.horizonShifts - 1);
       return officeAt(session.gameCommands, {
+          partTypes: session.partTypes,
         seed: session.seed,
         horizonShifts: session.horizonShifts,
         shift: index,
@@ -867,6 +884,7 @@ export function createSessionStore(): SessionStore {
     movement(id) {
       const session = take(id);
       const state = replay(session.gameCommands, {
+        partTypes: session.partTypes,
         seed: session.seed,
         horizonShifts: session.horizonShifts,
       });

@@ -10,3 +10,4 @@ import { createClient } from '../../../api-client/client.ts';
 const API_BASE = globalThis.location?.origin ?? 'http://127.0.0.1:3477';
 
 export const client = createClient({ baseUrl: API_BASE });
+

@@ -755,3 +755,26 @@ export type GameShopResponse = {
 
 /** Схема `EventTypes` из openapi.json. */
 export type EventTypes = "shift-started" | "shift-completed" | "metrics-updated" | "decision-applied" | "session-finished";
+
+/** Шаг маршрута типа. Маршрут принадлежит типу, отдельного списка нет. */
+export interface PartTypeStep {
+  readonly areaId: string;
+  readonly machineClass: string | null;
+  readonly baseMinutes: number;
+  readonly spread: number;
+  readonly effort: { readonly kind: string; readonly amount: number } | null;
+}
+
+/** Тип детали. */
+export interface PartTypeRow {
+  readonly id: string;
+  readonly name: string;
+  readonly route: readonly PartTypeStep[];
+}
+
+/** Каталог типов: откуда взят и какие типы. */
+export interface PartTypesResponse {
+  readonly apiVersion: string;
+  readonly source: 'file' | 'default';
+  readonly types: readonly PartTypeRow[];
+}

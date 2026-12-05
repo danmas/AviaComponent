@@ -8,6 +8,7 @@ import { createRng } from '../contract/rng.ts';
 import { CONTRACT_STAND } from '../contract/stand.ts';
 import { instant, nextShiftStart, SHIFT_MINUTES, shiftWindow } from '../contract/time.ts';
 import { launchBatch } from '../plant/batch.ts';
+import { typeOf } from '../plant/catalog.ts';
 import { runShop, type ScheduledArrival, type ScheduledLaunch, type ShopCompletion, type ShopPickup, type ShopShipment, type ShopStart } from '../plant/engine.ts';
 import {
   AREAS,
@@ -19,6 +20,7 @@ import {
   routeStepOf,
   type MachineClass,
   type MachinePassport,
+  type PartType,
 } from '../plant/stand.ts';
 import { createShopFrom, type PlantState, type Resource } from '../plant/state.ts';
 import { spend, receive, openAccount, type Account, type SpendReason } from '../system/account.ts';
@@ -36,6 +38,7 @@ import {
   paymentOf,
   penaltyOf,
   presentedOffers,
+  priceCatalogOf,
   priceOf,
   termLength,
   type GameOffer,
@@ -111,6 +114,8 @@ export interface GameState {
   readonly seed: number;
   readonly horizonShifts: number;
   readonly catalog: readonly PricePosition[];
+  /** Типы деталей, по которым идут партии этой партии. Маршрут живёт в типе. */
+  readonly partTypes: readonly PartType[];
   readonly offers: readonly GameOffer[];
   readonly rejected: readonly string[];
   readonly orders: readonly GameOrder[];
@@ -127,6 +132,11 @@ export interface GameOptions {
   readonly offers?: readonly GameOffer[];
   readonly fleet?: readonly MachinePassport[];
   readonly catalog?: readonly PricePosition[];
+  /**
+   * Каталог типов деталей. Не передан — берётся константа стенда: так тесты и
+   * прогон стенда не зависят от редактируемого файла.
+   */
+  readonly partTypes?: readonly PartType[];
 }
 
 export type GameCommand =
@@ -250,13 +260,16 @@ export function gameBatchId(orderId: string, index: number): string {
 }
 
 /** Расчётный срок изготовления: маршрут типа, садка один раз, остальное — на каждую деталь. */
-export function manufacturingShifts(lines: readonly OfferLine[]): number {
+export function manufacturingShifts(
+  lines: readonly OfferLine[],
+  types: readonly PartType[] = PART_TYPES,
+): number {
   let minutes = 0;
   for (const line of lines) {
     if (!Number.isInteger(line.pieces) || line.pieces < 1) {
       throw new Error('В строке заказа штуки — целое число от одной.');
     }
-    for (const step of partTypeById(line.typeId).route) {
+    for (const step of typeOf(types, line.typeId).route) {
       if (step.machineClass === null) {
         continue;
       }
@@ -275,10 +288,14 @@ export function openGame(options: GameOptions = {}): GameState {
   if (!Number.isInteger(seed)) {
     throw new Error('Seed игры — целое число.');
   }
+  const partTypes = options.partTypes ?? PART_TYPES;
   return {
     seed,
     horizonShifts,
-    catalog: options.catalog ?? PRICE_CATALOG,
+    partTypes,
+    // Цена выводится из тех же маршрутов, по которым пойдут детали: иначе
+    // редактор каталога менял бы путь, а оплата оставалась прежней.
+    catalog: options.catalog ?? priceCatalogOf(partTypes),
     offers: presentedOffers(options.offers ?? GAME_OFFERS),
     rejected: [],
     orders: [],
@@ -493,10 +510,15 @@ function gateMachines(state: GameState): readonly GateMachine[] {
 }
 
 /** null — запуск открыт. Иначе текст отказа с именем участка. Персонал не проверяется. */
-export function launchBlock(lines: readonly OfferLine[], machines: readonly GateMachine[], at: number): string | null {
+export function launchBlock(
+  lines: readonly OfferLine[],
+  machines: readonly GateMachine[],
+  at: number,
+  types: readonly PartType[] = PART_TYPES,
+): string | null {
   const seen = new Set<string>();
   for (const line of lines) {
-    for (const step of partTypeById(line.typeId).route) {
+    for (const step of typeOf(types, line.typeId).route) {
       if (step.machineClass === null || step.machineClass === 'personnel') {
         continue;
       }
@@ -970,8 +992,8 @@ export function outcomeSnapshot(state: GameState): {
 }
 
 /** Типы, которые станок участка открывает: маршрут проходит участок и это не персонал. */
-export function typesOpenedBy(areaId: string): readonly string[] {
-  return PART_TYPES
+export function typesOpenedBy(areaId: string, types: readonly PartType[] = PART_TYPES): readonly string[] {
+  return types
     .filter((type) => type.route.some((step) => (
       step.areaId === areaId && step.machineClass !== null && step.machineClass !== 'personnel'
     )))
@@ -1145,6 +1167,8 @@ export function officeAt(
     readonly minute?: number;
     /** Считать итог горизонта. По умолчанию нет: партия продолжается. */
     readonly settled?: boolean;
+    /** Каталог типов партии. Не передан — константа стенда. */
+    readonly partTypes?: readonly PartType[];
   },
 ): OfficeBody {
   const until = input.minute ?? input.shift * SHIFT_MINUTES;
@@ -1152,7 +1176,11 @@ export function officeAt(
   // Экран считает по тому же состоянию, что и команды: оплаты, пришедшие до
   // этой минуты, уже на счёте.
   let state = collectPayments(
-    replay(visible, { seed: input.seed, horizonShifts: input.horizonShifts }),
+    replay(visible, {
+      seed: input.seed,
+      horizonShifts: input.horizonShifts,
+      ...(input.partTypes === undefined ? {} : { partTypes: input.partTypes }),
+    }),
     until,
   );
   let warehouse: OfficeWarehouse = { capacity: CONTRACT_STAND.warehouseCapacity, stored: 0, filled: 0, orders: [] };

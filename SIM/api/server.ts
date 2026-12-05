@@ -15,6 +15,7 @@ import {
   type SessionStore,
 } from './sessions.ts';
 import { replayWithinWindow, trimToWindow, type WindowExceeded } from './stream.ts';
+import { readCatalog, writeCatalog } from '../plant/catalog.ts';
 import { SUPPORTED_VERSIONS, VERSION_PREFIX, pathV1, unknownVersionBody, versioned } from './version.ts';
 
 /**
@@ -191,6 +192,50 @@ export async function buildApp(
       ? store.create(input)
       : store.create({ ...input, horizonShifts: body.horizonShifts });
     return reply.status(201).send(versioned(created));
+  });
+
+  // Каталог типов: маршрут принадлежит типу, отдельного списка маршрутов нет.
+  app.get(pathV1('/part-types'), {
+    schema: { response: { 200: anyObject, 400: errorBody } },
+  }, async (_request, reply) => {
+    const catalog = readCatalog();
+    return reply.send(versioned({
+      source: catalog.source,
+      types: catalog.types.map((type) => ({
+        id: type.id,
+        name: type.name,
+        route: type.route.map((step) => ({
+          areaId: step.areaId,
+          machineClass: step.machineClass,
+          baseMinutes: step.baseMinutes,
+          spread: step.spread,
+          effort: step.effort === null ? null : { kind: step.effort.kind, amount: step.effort.amount },
+        })),
+      })),
+    }));
+  });
+
+  app.put(pathV1('/part-types'), {
+    schema: {
+      body: {
+        type: 'object',
+        required: ['types'],
+        additionalProperties: false,
+        properties: { types: { type: 'array' } },
+      },
+      response: { 200: anyObject, 400: errorBody },
+    },
+  }, async (request, reply) => {
+    const body = request.body as { types: unknown };
+    try {
+      writeCatalog(body.types as never);
+    } catch (caught: unknown) {
+      return reply.status(400).send(versioned({
+        error: caught instanceof Error ? caught.message : 'Каталог отклонён.',
+      }));
+    }
+    const saved = readCatalog();
+    return reply.send(versioned({ source: saved.source, types: saved.types.length, saved: true }));
   });
 
   app.get(pathV1('/sessions/:id'), {

@@ -10,6 +10,8 @@
  */
 import type {
   AdvanceResponse,
+  PartTypeRow,
+  PartTypesResponse,
   DecisionResponse,
   RolesResponse,
   SessionResponse,
@@ -147,6 +149,10 @@ export interface Client {
   /** След игрового цеха. Путь не читает прогон стенда. */
   movement(id: string): Promise<TraceResponse>;
   record(id: string): Promise<GameRecordBody>;
+  /** Каталог типов деталей: маршрут живёт внутри типа. */
+  partTypes(): Promise<PartTypesResponse>;
+  /** Сохранение каталога. Отказ приходит с причиной — её и показывать. */
+  savePartTypes(types: readonly PartTypeRow[]): Promise<PartTypesResponse>;
   playback(id: string): Promise<GameRecordBody>;
   streamUrl(id: string, lastSeq?: number): string;
 }
@@ -237,6 +243,16 @@ export function createClient(options: ClientOptions): Client {
     record(id) {
       return call<GameRecordBody>(url(`/sessions/${id}/record`));
     },
+    partTypes() {
+      return call<PartTypesResponse>(url('/part-types'));
+    },
+    savePartTypes(types) {
+      return call<PartTypesResponse>(url('/part-types'), {
+        method: 'PUT',
+        body: JSON.stringify({ types }),
+      });
+    },
+    
     playback(id) {
       return call<GameRecordBody>(url(`/sessions/${id}/playback`), { method: 'POST' });
     },

@@ -9,6 +9,7 @@ import { nextMinute } from './lib/clock.ts';
 import { NEW_GAME_QUESTION, freshPlayState, newGameInput } from './lib/new-game.ts';
 import { screenParams, type ScreenParams } from './lib/params.ts';
 import { followServer, openScreen, seekMinute, setPlaying, viewShift, type PlayState, type ScreenId } from './lib/session.ts';
+import { TypesScreen } from './screens/TypesScreen.tsx';
 import { DashboardScreen } from './screens/DashboardScreen.tsx';
 import { GameScreen } from './screens/GameScreen.tsx';
 import { ReviewScreen } from './screens/ReviewScreen.tsx';
@@ -189,6 +190,9 @@ export function App(): JSX.Element {
   }
   if (play.screen === 'stand') {
     return <ShopScreen {...shared} variant="stand" />;
+  }
+  if (play.screen === 'types') {
+    return <TypesScreen play={play} params={params} onScreen={select} />;
   }
   return <ShopScreen {...shared} variant="game" onMinute={seek} onPlay={playOn} onPause={playOff} />;
 }

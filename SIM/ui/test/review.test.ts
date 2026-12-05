@@ -86,8 +86,8 @@ test('закладка «разбор» не сбрасывает сессию �
   assert.equal(next.shiftCount, play.shiftCount);
   assert.equal(next.screen, 'review');
   const tabs = tabsOf('review');
-  assert.deepEqual(tabs.map((tab) => tab.label), ['кабинет', 'цех', 'Стенд', 'движение', 'свод', 'разбор', 'места']);
-  assert.equal(tabs.length, 7);
+  assert.deepEqual(tabs.map((tab) => tab.label), ['кабинет', 'цех', 'Стенд', 'движение', 'свод', 'разбор', 'места', 'типы']);
+  assert.equal(tabs.length, 8);
   const review = tabs.find((tab) => tab.id === 'review');
   const shop = tabs.find((tab) => tab.id === 'shop');
   assert.ok(review);

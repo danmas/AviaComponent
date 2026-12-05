@@ -28,32 +28,44 @@ const CHARGE_DAY_HOURS = 12;
 const HEAT_MARKUP = 13 / 10;
 const MATERIAL_SHARE = 55;
 
-interface RouteCost {
-  readonly typeId: string;
-  /** Минуты по шагам: [класс, минуты]. */
-  readonly steps: readonly (readonly [string, number])[];
+/**
+ * Норма шага, какой её видит расчёт цены. Маршрут приходит снаружи: своего
+ * каталога маршрутов здесь нет.
+ *
+ * Почему не константа: раньше в этом файле лежала копия маршрутов стенда,
+ * потому что граница миров запрещает импорт из `plant/`. Копия расходилась с
+ * каталогом при первой же правке: редактор менял норму, цена оставалась
+ * прежней. Теперь каталог передаётся параметром — граница соблюдена, копии нет.
+ */
+export interface PriceRouteStep {
+  readonly machineClass: string | null;
+  readonly baseMinutes: number;
 }
 
-const ROUTE_COST: readonly RouteCost[] = [
-  { typeId: 'тип-1', steps: [['discrete', 60], ['discrete', 60], ['charge', 1440], ['personnel', 90], ['personnel', 60], ['personnel', 30]] },
-  { typeId: 'тип-2', steps: [['discrete', 60], ['discrete', 60], ['personnel', 90], ['personnel', 60], ['personnel', 30]] },
-  { typeId: 'тип-3', steps: [['discrete', 90], ['charge', 1440], ['personnel', 90], ['personnel', 30]] },
-];
+/** Тип для расчёта цены: id и его маршрут. */
+export interface PriceRoute {
+  readonly id: string;
+  readonly route: readonly PriceRouteStep[];
+}
 
-function priceOfType(typeId: string): number {
-  const row = ROUTE_COST.find((item) => item.typeId === typeId);
-  if (row === undefined) {
-    throw new Error(`В каталоге цен нет типа «${typeId}».`);
-  }
+/**
+ * Цена одной детали типа по его маршруту.
+ *
+ * Сумма станко-часов; у шага садки минуты делятся на ёмкость печи, потому что
+ * один час печи обслуживает восемь деталей сразу. Типы с печью получают
+ * наценку: без неё прибыль по всем заказам почти равна и выбор «жирный или
+ * тощий» исчезает.
+ */
+export function priceOfRoute(route: readonly PriceRouteStep[]): number {
   let sum = 0;
   let hasCharge = false;
-  for (const [kind, minutes] of row.steps) {
-    if (kind === 'charge') {
+  for (const step of route) {
+    if (step.machineClass === 'charge') {
       hasCharge = true;
       // Смена садки = 12 часов и 8 деталей: минуты делятся на ёмкость.
-      sum += (minutes / 60) * (STAND_HOUR_PRICE * CHARGE_DAY_HOURS) / 8;
+      sum += (step.baseMinutes / 60) * (STAND_HOUR_PRICE * CHARGE_DAY_HOURS) / 8;
     } else {
-      sum += (minutes / 60) * STAND_HOUR_PRICE;
+      sum += (step.baseMinutes / 60) * STAND_HOUR_PRICE;
     }
   }
   const raw = hasCharge ? sum * HEAT_MARKUP : sum;
@@ -61,14 +73,50 @@ function priceOfType(typeId: string): number {
   return Math.ceil(raw / 4) * 4;
 }
 
-export const PRICE_CATALOG: readonly PricePosition[] = ROUTE_COST.map((row) => {
-  const price = priceOfType(row.typeId);
-  return {
-    typeId: row.typeId,
-    pricePerPiece: price,
-    materialPerPiece: Math.ceil((price * MATERIAL_SHARE) / 100 / 4) * 4,
-  };
-});
+/** Каталог цен по переданным типам. */
+export function priceCatalogOf(types: readonly PriceRoute[]): readonly PricePosition[] {
+  return types.map((type) => {
+    const price = priceOfRoute(type.route);
+    return {
+      typeId: type.id,
+      pricePerPiece: price,
+      materialPerPiece: Math.ceil((price * MATERIAL_SHARE) / 100 / 4) * 4,
+    };
+  });
+}
+
+/**
+ * Маршруты стенда — только как значение по умолчанию.
+ *
+ * Стенд цен не использует, но тесты и прогон игры вызывают каталог без
+ * параметров. Эти строки повторяют `PART_TYPES` и держатся синхронными
+ * проверкой `test/catalog.test.ts`: расхождение с константой стенда — отказ.
+ */
+export const STAND_PRICE_ROUTES: readonly PriceRoute[] = [
+  { id: 'тип-1', route: [
+    { machineClass: 'discrete', baseMinutes: 60 },
+    { machineClass: 'discrete', baseMinutes: 60 },
+    { machineClass: 'charge', baseMinutes: 1440 },
+    { machineClass: 'personnel', baseMinutes: 90 },
+    { machineClass: 'personnel', baseMinutes: 60 },
+    { machineClass: 'personnel', baseMinutes: 30 },
+  ] },
+  { id: 'тип-2', route: [
+    { machineClass: 'discrete', baseMinutes: 60 },
+    { machineClass: 'discrete', baseMinutes: 60 },
+    { machineClass: 'personnel', baseMinutes: 90 },
+    { machineClass: 'personnel', baseMinutes: 60 },
+    { machineClass: 'personnel', baseMinutes: 30 },
+  ] },
+  { id: 'тип-3', route: [
+    { machineClass: 'discrete', baseMinutes: 90 },
+    { machineClass: 'charge', baseMinutes: 1440 },
+    { machineClass: 'personnel', baseMinutes: 90 },
+    { machineClass: 'personnel', baseMinutes: 30 },
+  ] },
+];
+
+export const PRICE_CATALOG: readonly PricePosition[] = priceCatalogOf(STAND_PRICE_ROUTES);
 
 export const TERM_KINDS = ['short', 'mid', 'long'] as const;
 
