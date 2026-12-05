@@ -351,6 +351,14 @@ export function ShopScreen(props: {
           </div>
         </header>
         {gameError !== null ? <p className="error">{gameError}</p> : null}
+        {gameShop !== null && gameShop.reality.parts.length === 0 ? (
+          // Пустой цех — не сбой: работа начинается с взятого заказа.
+          // Без этой строки экран выглядит сломанным.
+          <p className="hint" data-block="shop-empty">
+            В цехе пока нет деталей: работу начинает заказ из кабинета.
+            Возьмите заказ и запустите его — партии пойдут по маршруту.
+          </p>
+        ) : null}
         {gameShop === null ? <p>Считаем срез…</p> : (
           <>
           {gamePicture !== null ? (
