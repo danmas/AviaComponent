@@ -45,7 +45,9 @@ export function OfficeScreen(props: ShellProps): JSX.Element {
     let alive = true;
     void (async () => {
       try {
-        const next = await loadOffice(client, play.sessionId, at);
+        // Кабинет читает по смене: это его единица. Минута — только для
+        // команд, чтобы решение попало на ту же минуту, что видит экран.
+        const next = await loadOffice(client, play.sessionId, play.viewShift);
         if (alive) {
           setLoad(next);
           setError(null);
@@ -59,7 +61,7 @@ export function OfficeScreen(props: ShellProps): JSX.Element {
     return () => {
       alive = false;
     };
-  }, [play.sessionId, play.serverShift, play.playing, at]);
+  }, [play.sessionId, play.serverShift, play.viewShift, play.playing]);
 
   async function act(body: Parameters<typeof client.officeAct>[1]): Promise<void> {
     setPending(true);
@@ -167,6 +169,35 @@ export function OfficeScreen(props: ShellProps): JSX.Element {
               ))}
             </section>
           ) : null}
+          <section className="office-block" data-block="warehouse">
+            <h2>Склад готовой продукции</h2>
+            <div className="warehouse">
+              <div className="warehouse-meter">
+                <div
+                  className="warehouse-fill"
+                  data-filled={Math.round(load.warehouse.filled * 100)}
+                  style={{ width: `${Math.max(1, Math.round(load.warehouse.filled * 100))}%` }}
+                />
+              </div>
+              <p className="sub" data-stored={load.warehouse.stored}>
+                занято {load.warehouse.stored} из {load.warehouse.capacity} деталей
+              </p>
+              {load.warehouse.orders.length === 0 ? (
+                <p className="ink-faint">Склад пуст: заказы уходят сразу, как их забирает заказчик.</p>
+              ) : (
+                <ul className="warehouse-list">
+                  {load.warehouse.orders.map((row) => (
+                    <li key={row.orderId} data-waiting={row.orderId}>
+                      <span>{row.orderId}</span>
+                      <span className="ink-faint">{row.pieces} дет</span>
+                      <span className="wait-note">заказчик через {row.waiting} мин</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </section>
+
           <section className="office-block" data-block="orders">
             <h2>Заказы</h2>
             {load.orders.length === 0 ? <p className="ink-faint">Пока ничего не взято.</p> : (
@@ -185,6 +216,9 @@ export function OfficeScreen(props: ShellProps): JSX.Element {
                       ) : null}
                       <p>{order.termLabel}{order.risky ? ', рискованный' : ''}</p>
                       <p>{order.phaseLabel}</p>
+                      {order.paid > 0 ? (
+                        <p className="income" data-paid={order.paid}>оплачено {money(order.paid)}</p>
+                      ) : null}
                       <p className="ink-faint">материал {money(order.material)}</p>
                       {gate.closed ? (
                         <div className="risk" data-launch-blocked="true">

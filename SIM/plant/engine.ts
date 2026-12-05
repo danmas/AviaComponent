@@ -42,6 +42,24 @@ export interface ShopCompletion {
   readonly warehouse: boolean;
 }
 
+/** Забор партии заказчиком: место на складе готовой продукции освободилось. */
+export interface ShopShipment {
+  readonly batchId: string;
+  readonly at: number;
+}
+
+/**
+ * Ожидание заказчика: заказ собран, лежит на складе и занимает место до
+ * приезда. Экран показывает это как «на складе, ждёт заказчика».
+ */
+export interface ShopPickup {
+  readonly batchId: string;
+  /** Минута, когда заказ собран и встал на склад. */
+  readonly stockedAt: number;
+  /** Минута, на которую назначен приезд. */
+  readonly pickupAt: number;
+}
+
 export interface ReadySnap {
   readonly index: number;
   readonly operationIds: readonly string[];
@@ -56,6 +74,10 @@ export interface ShopRun {
   readonly shop: PlantState;
   readonly starts: readonly ShopStart[];
   readonly completions: readonly ShopCompletion[];
+  /** Заборы со склада готовой продукции: партия ушла заказчику. */
+  readonly shipments: readonly ShopShipment[];
+  /** Ожидания заказчика: сколько заказ лежал на складе до приезда. */
+  readonly pickups: readonly ShopPickup[];
   readonly readyAtShift: readonly ReadySnap[];
   readonly failureBusyMinute: readonly FailureDraw[];
 }
@@ -107,6 +129,21 @@ export interface ShopRunInput {
    * Ничего не возвращает и поведения не меняет.
    */
   readonly onShift?: (shift: number, shop: PlantState) => void;
+  /**
+   * Ёмкость склада готовой продукции, деталей. Пусто — склад не ограничен:
+   * стенд ёмкости не знает, его отчёт не должен от неё зависеть.
+   */
+  readonly warehouseCapacity?: number;
+  /**
+   * Отгружать заказ, как только все его детали приняты на склад: заказчик
+   * забирает сразу и место освобождается. Правило игры; стенд его не включает.
+   */
+  readonly shipOnCompletion?: boolean;
+  /**
+   * Минут между приёмкой заказа на склад и его забором заказчиком. Это время
+   * заказ стоит на нашем складе и занимает место. Ноль — забирает сразу.
+   */
+  readonly pickupDelay?: number;
   /** Решения о приоритете. Пустой список — очередь сортируется как до этого изменения. */
   readonly priority?: readonly PriorityOrder[];
   /** Запуски после нулевой минуты. Нулевые партии передаются уже созданными. */
@@ -182,6 +219,13 @@ export function runShop(input: ShopRunInput): ShopRun {
   const readyAtShift: ReadySnap[] = [];
   const seenShift = new Set<number>();
   const snapshots = input.onShift === undefined ? null : input.onShift;
+  const capacity = input.warehouseCapacity === undefined ? null : input.warehouseCapacity;
+  const shipFull = input.shipOnCompletion === true;
+  const pickupDelay = Math.max(0, Math.trunc(input.pickupDelay ?? 0));
+  /** Партия → минута, на которую приедет заказчик. */
+  const pickups = new Map<string, number>();
+  const pickupLog: ShopPickup[] = [];
+  const shipments: ShopShipment[] = [];
 
   const machines = orderedResources(shop.resources).filter((resource) => resource.machineClass === 'discrete');
   const failureBusyMinute: FailureDraw[] = machines.map((resource) => ({
@@ -431,12 +475,25 @@ export function runShop(input: ShopRunInput): ShopRun {
       if (!next) {
         return;
       }
+      // Склад конечен: сверх ёмкости деталь остаётся готовой на последней
+      // операции и ждёт, пока место освободится. Без ёмкости (стенд) правило
+      // прежнее — принимается всё.
+      if (capacity !== null) {
+        const stored = shop.parts.filter((part) => part.status === 'stock').length;
+        const portion = next.planned - next.done;
+        if (stored + portion > capacity) {
+          return;
+        }
+      }
       const portion = next.planned - next.done;
       const upstream = shop.operations.find(
         (item) => item.batchId === next.batchId && item.sequence === next.sequence - 1,
       );
       shop = receiveToWarehouse(shop, next.id);
       const accepted = requireOperation(next.id);
+      if (shipFull) {
+        markCollected(next.batchId, now);
+      }
       completions.push({
         operationId: next.id,
         batchId: next.batchId,
@@ -454,6 +511,69 @@ export function runShop(input: ShopRunInput): ShopRun {
       if (guard > shop.operations.length) {
         throw new Error('Приёмка на склад зациклилась.');
       }
+    }
+  }
+
+  /**
+   * Заказ собран целиком — назначаем приезд заказчика. Заказ стоит на складе
+   * и занимает место до этой минуты: без задержки склад был бы проходным
+   * двором, а требование про конечную ёмкость не имело бы смысла.
+   */
+  function markCollected(batchId: string, now: number): void {
+    if (pickups.has(batchId)) {
+      return;
+    }
+    const batch = shop.batches.find((item) => item.id === batchId);
+    const orderId = batch?.orderId;
+    if (orderId === undefined) {
+      return;
+    }
+    const siblings = shop.batches.filter((item) => item.orderId === orderId);
+    if (siblings.some((item) => pickups.has(item.id))) {
+      return;
+    }
+    const collected = siblings.every((item) => {
+      const parts = shop.parts.filter((part) => part.batchId === item.id);
+      return parts.length > 0 && parts.every((part) => part.status === 'stock' || part.status === 'scrap');
+    });
+    if (!collected) {
+      return;
+    }
+    for (const item of siblings) {
+      pickups.set(item.id, now + pickupDelay);
+      pickupLog.push({ batchId: item.id, stockedAt: now, pickupAt: now + pickupDelay });
+    }
+  }
+
+  /** Забор: детали уходят с нашего склада, место освобождается. */
+  function shipDue(now: number): void {
+    for (const [batchId, due] of [...pickups]) {
+      if (due > now) {
+        continue;
+      }
+      pickups.delete(batchId);
+      shop = {
+        ...shop,
+        parts: shop.parts.map((part) =>
+          part.batchId === batchId && part.status === 'stock'
+            ? {
+                ...part,
+                status: 'shipped' as const,
+                history: [
+                  ...part.history,
+                  {
+                    at: instant(now),
+                    type: 'shipped' as const,
+                    areaId: part.areaId,
+                    sequence: part.sequence,
+                    note: 'забрал заказчик',
+                  },
+                ],
+              }
+            : part,
+        ),
+      };
+      shipments.push({ batchId, at: now });
     }
   }
 
@@ -612,6 +732,9 @@ export function runShop(input: ShopRunInput): ShopRun {
     launchArrived(now);
     completeDue(now);
     receiveWarehouses(now);
+    // Забор идёт сразу после приёмки: собранный в эту минуту заказ получил
+    // время приезда, и если оно уже наступило, склад освобождается.
+    shipDue(now);
     snap(now);
     if (allowStart) {
       startResources(now);
@@ -642,6 +765,15 @@ export function runShop(input: ShopRunInput): ShopRun {
     if (boundary > now && boundary < next) {
       next = boundary;
     }
+    // Забор — не операция и не простой, поэтому сам в список событий не
+    // попадает. Без этой точки он ждал бы границы смены, и заданная задержка
+    // превращалась бы в «до конца смены».
+    for (const due of pickups.values()) {
+      if (due > now && due < next) {
+        next = due;
+      }
+    }
+
     // Снимок смены отдаётся здесь: это та же точка, где прогон и так
     // останавливается, поэтому лишних шагов не появляется.
     if (snapshots !== null && boundary > now && boundary <= next) {
@@ -678,7 +810,7 @@ export function runShop(input: ShopRunInput): ShopRun {
     tick(now, stopAt === undefined ? now < horizonEnd : now <= stopAt);
   }
 
-  return { shop, starts, completions, readyAtShift, failureBusyMinute };
+  return { shop, starts, completions, shipments, pickups: pickupLog, readyAtShift, failureBusyMinute };
 }
 
 export function shiftEnd(at: SimInstant): number {

@@ -275,7 +275,12 @@ export async function buildApp(
     schema: { response: { 200: anyObject, 400: errorBody, 404: errorBody } },
   }, async (request) => {
     const { id } = request.params as { id: string };
-    return versioned(store.office(id, readShift(request.query), readMinute(request.query)));
+    // Итог горизонта спрашивается явно: `settled=1`. Без него партия идёт и
+    // итога нет — иначе он появлялся бы сам на последней смене.
+    const settled = String((request.query as { settled?: string }).settled ?? '') === '1';
+    return versioned(
+      store.office(id, readShift(request.query), readMinute(request.query), settled),
+    );
   });
 
   app.post(pathV1('/sessions/:id/office'), {

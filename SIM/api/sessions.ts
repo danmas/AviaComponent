@@ -585,7 +585,7 @@ export interface SessionStore {
   decide(id: string, input: DecisionInput): { decision: DecisionRow; journal: DecisionRecord; event: SessionEvent };
   advance(id: string): { currentShift: number; summary: SummaryBody; events: readonly SessionEvent[] };
   trace(id: string): Trace;
-  office(id: string, shift?: number, minute?: number): OfficeBody;
+  office(id: string, shift?: number, minute?: number, settled?: boolean): OfficeBody;
   officeAct(id: string, input: OfficeActInput): OfficeBody;
   movement(id: string): Trace;
   record(id: string): GameRecord;
@@ -794,14 +794,16 @@ export function createSessionStore(): SessionStore {
       return { decision, journal, event };
     },
 
-    office(id, shift, minute) {
+    office(id, shift, minute, settled = false) {
       const session = take(id);
       if (minute !== undefined) {
         if (!Number.isInteger(minute) || minute < 0) {
           throw new ApiError(400, 'Минута — целое число от нуля.');
         }
-        const horizonEnd = session.horizonShifts * SHIFT_MINUTES;
-        if (minute > horizonEnd) {
+        const limit = session.endless
+          ? (session.currentShift + SHIFT_WINDOW) * SHIFT_MINUTES
+          : session.horizonShifts * SHIFT_MINUTES;
+        if (minute > limit) {
           throw new ApiError(400, 'Минута за горизонтом сессии.');
         }
         const index = Math.min(Math.floor(minute / SHIFT_MINUTES), session.horizonShifts - 1);
@@ -810,6 +812,7 @@ export function createSessionStore(): SessionStore {
           horizonShifts: session.horizonShifts,
           shift: index,
           minute,
+          ...(settled ? { settled } : {}),
         });
       }
       const index = shift ?? session.currentShift;
@@ -820,6 +823,7 @@ export function createSessionStore(): SessionStore {
         seed: session.seed,
         horizonShifts: session.horizonShifts,
         shift: index,
+        ...(settled ? { settled } : {}),
       });
     },
 

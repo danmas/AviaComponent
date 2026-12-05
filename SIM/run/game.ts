@@ -8,7 +8,7 @@ import { createRng } from '../contract/rng.ts';
 import { CONTRACT_STAND } from '../contract/stand.ts';
 import { instant, nextShiftStart, SHIFT_MINUTES, shiftWindow } from '../contract/time.ts';
 import { launchBatch } from '../plant/batch.ts';
-import { runShop, type ScheduledArrival, type ScheduledLaunch, type ShopCompletion, type ShopStart } from '../plant/engine.ts';
+import { runShop, type ScheduledArrival, type ScheduledLaunch, type ShopCompletion, type ShopPickup, type ShopShipment, type ShopStart } from '../plant/engine.ts';
 import {
   AREAS,
   MACHINES,
@@ -174,7 +174,9 @@ export interface OfficeOrder {
   readonly payment: number;
   readonly due: number;
   readonly result: number;
-  /** Цена материала: та же сумма, которую спишет запуск. */
+  /** Сколько зачислено за заказ. Ноль, пока заказ не принят на склад. */
+  readonly paid: number;
+  /** Цена материала: та же сумма, которую списал запуск. */
   readonly material: number;
   /** Причина, по которой запуск закрыт. null — запуск открыт. */
   readonly launchBlocked: string | null;
@@ -213,6 +215,27 @@ export interface OfficeBody {
   readonly areas: readonly OfficeArea[];
   readonly outcome: OfficeOutcome | null;
   readonly journal: readonly OfficeJournalLine[];
+  /** Склад готовой продукции: сколько занято и кто ждёт заказчика. */
+  readonly warehouse: OfficeWarehouse;
+}
+
+/** Один заказ на складе: собран и ждёт приезда заказчика. */
+export interface OfficeWarehouseOrder {
+  readonly orderId: string;
+  readonly stockedAt: number;
+  readonly pickupAt: number;
+  /** Через сколько минут заказчик приедет. Ноль — уже приехал. */
+  readonly waiting: number;
+  readonly pieces: number;
+}
+
+export interface OfficeWarehouse {
+  readonly capacity: number;
+  /** Занято деталями, штук. */
+  readonly stored: number;
+  /** Доля занятого места, 0..1. */
+  readonly filled: number;
+  readonly orders: readonly OfficeWarehouseOrder[];
 }
 
 /** Стартовый парк: все станки без садки и ровно одна печь, если она есть в источнике. */
@@ -544,6 +567,33 @@ export function launch(state: GameState, orderId: string, at: number): GameState
   };
 }
 
+/**
+ * Оплаты по приёмке: заказ оплачивается в минуту, когда последняя его деталь
+ * принята на склад готовой продукции. Раньше оплата жила только в settle(),
+ * который перестал вызываться, и деньги не приходили вовсе.
+ */
+function collectPayments(state: GameState, until: number): GameState {
+  if (state.orders.every((order) => order.phase !== 'launched')) {
+    return state;
+  }
+  let next = state;
+  // Прогон до минуты, в которую упирается команда: приёмки после неё ещё не
+  // случились и денег не дают.
+  const driven = drive(state, Math.max(1, Math.ceil(until / SHIFT_MINUTES)), until);
+  for (const order of state.orders) {
+    if (order.phase !== 'launched') {
+      continue;
+    }
+    const finishedAt = pickedUpAtOf(order, driven.shipments);
+    if (finishedAt === null || finishedAt > until) {
+      continue;
+    }
+    next = postPay(next, order.payment, finishedAt, order.id);
+    next = replaceOrder(next, { ...order, phase: 'paid', paid: order.payment, finishedAt, penalty: 0 });
+  }
+  return next;
+}
+
 export function applyCommand(state: GameState, command: GameCommand): GameState {
   switch (command.type) {
     case 'take':
@@ -609,6 +659,9 @@ export function replay(commands: readonly GameCommand[], options: GameOptions = 
   });
   let state = openGame(options);
   for (const command of ordered) {
+    // Деньги за уже выполненные заказы приходят до решения, которое тратит:
+    // иначе запуск отказывал бы при деньгах, которые уже заработаны.
+    state = collectPayments(state, command.at);
     state = applyCommand(state, command);
   }
   return state;
@@ -636,6 +689,8 @@ function drive(
   shop: PlantState;
   completions: readonly ShopCompletion[];
   starts: readonly ShopStart[];
+  shipments: readonly ShopShipment[];
+  pickups: readonly ShopPickup[];
 } {
   let shop = createShopFrom(state.fleet);
   const dueByBatch = new Map<string, number | null>();
@@ -674,12 +729,17 @@ function drive(
     controlRng: createRng(state.seed),
     controlEnabled: false,
     horizonShifts,
+    // Склад игры конечен, и заказчик приезжает не сразу: собранный заказ
+    // стоит на складе заданное время. Стенд ничего из этого не передаёт.
+    warehouseCapacity: CONTRACT_STAND.warehouseCapacity,
+    shipOnCompletion: true,
+    pickupDelay: CONTRACT_STAND.pickupDelayMinutes,
     ...(stopAt === undefined ? {} : { stopAt }),
     ...(onShift === undefined ? {} : { onShift }),
     ...(launches.length === 0 ? {} : { launches }),
     ...(arrivals.length === 0 ? {} : { arrivals }),
   });
-  return { shop: run.shop, completions: run.completions, starts: run.starts };
+  return { shop: run.shop, completions: run.completions, starts: run.starts, shipments: run.shipments, pickups: run.pickups };
 }
 
 export function shopAt(state: GameState, minute: number): PlantState {
@@ -706,21 +766,22 @@ export function shopAt(state: GameState, minute: number): PlantState {
   return { ...shop, resources: shop.resources.filter((resource) => !absent.has(resource.id)) };
 }
 
-function finishedAtOf(order: GameOrder, completions: readonly ShopCompletion[]): number | null {
+/**
+ * Момент, когда заказ забрал заказчик. Деньги приходят именно тогда: пока
+ * заказ лежит на складе, он ещё не продан, а склад занят.
+ */
+function pickedUpAtOf(order: GameOrder, shipments: readonly ShopShipment[]): number | null {
   const batches = new Set(order.lines.map((_, index) => gameBatchId(order.id, index)));
-  let arrived = 0;
-  let at = 0;
-  for (const row of completions) {
-    if (!row.warehouse || !batches.has(row.batchId)) {
+  let at: number | null = null;
+  for (const row of shipments) {
+    if (!batches.has(row.batchId)) {
       continue;
     }
-    arrived += row.done;
-    if (row.at > at) {
+    if (at === null || row.at > at) {
       at = row.at;
     }
   }
-  const expected = order.lines.reduce((sum, line) => sum + line.pieces, 0);
-  return arrived >= expected ? at : null;
+  return at;
 }
 
 function replaceOrder(state: GameState, order: GameOrder): GameState {
@@ -739,7 +800,7 @@ export function settle(state: GameState): GameState {
     if (order.phase !== 'taken' && order.phase !== 'launched') {
       continue;
     }
-    const finishedAt = finishedAtOf(order, driven.completions);
+    const finishedAt = pickedUpAtOf(order, driven.shipments);
     if (finishedAt !== null && finishedAt <= order.due) {
       next = postPay(next, order.payment, finishedAt, order.id);
       next = replaceOrder(next, { ...order, phase: 'paid', paid: order.payment, finishedAt, penalty: 0 });
@@ -988,6 +1049,9 @@ export function officeOf(state: GameState, shift: number, finished: boolean): Of
   return {
     layer: 'office',
     shift,
+    // Склад заполняет officeAt: у него есть минута. Здесь — пустой, чтобы
+    // прямой вызов officeOf не требовал прогона цеха.
+    warehouse: { capacity: CONTRACT_STAND.warehouseCapacity, stored: 0, filled: 0, orders: [] },
     money: {
       balance: state.account.balance,
       income: state.account.income,
@@ -1004,6 +1068,9 @@ export function officeOf(state: GameState, shift: number, finished: boolean): Of
       risky: order.risky,
       payment: order.payment,
       due: order.due,
+      // Оплачено показывается по фактическому зачислению: у оплаченного
+      // заказа это вся сумма, у остальных — ноль.
+      paid: order.paid,
       result: order.paid - order.materialSpent - order.penalty,
       material: materialCost(order.lines, state.catalog),
       // Запуск закрыт по причине, которую знает сам запуск: та же проверка,
@@ -1017,6 +1084,54 @@ export function officeOf(state: GameState, shift: number, finished: boolean): Of
       action: row.action,
       consequence: row.consequence,
     })),
+  };
+}
+
+/**
+ * Склад готовой продукции на минуте: что уже лежит и когда приедет заказчик.
+ * Считается тем же прогоном, что и срез цеха, поэтому экран и деньги видят
+ * одно состояние.
+ */
+function warehouseAt(state: GameState, minute: number): OfficeWarehouse {
+  const capacity = CONTRACT_STAND.warehouseCapacity;
+  const launched = state.orders.filter((order) => order.launchedAt !== null);
+  if (launched.length === 0) {
+    return { capacity, stored: 0, filled: 0, orders: [] };
+  }
+  const driven = drive(state, Math.max(1, Math.ceil(minute / SHIFT_MINUTES)), minute);
+  // Что лежит на складе на эту минуту: собрано, но ещё не забрано.
+  const batchesOf = new Map<string, readonly string[]>();
+  for (const order of launched) {
+    batchesOf.set(order.id, order.lines.map((_, index) => gameBatchId(order.id, index)));
+  }
+  const stored = driven.shop.parts.filter((part) => part.status === 'stock').length;
+  const rows: OfficeWarehouseOrder[] = [];
+  const seen = new Set<string>();
+  for (const pickup of driven.pickups) {
+    if (pickup.pickupAt <= minute) {
+      continue;
+    }
+    const orderId = launched.find((order) => batchesOf.get(order.id)?.includes(pickup.batchId))?.id;
+    if (orderId === undefined || seen.has(orderId)) {
+      continue;
+    }
+    seen.add(orderId);
+    const pieces = launched
+      .find((order) => order.id === orderId)
+      ?.lines.reduce((sum, line) => sum + line.pieces, 0) ?? 0;
+    rows.push({
+      orderId,
+      stockedAt: pickup.stockedAt,
+      pickupAt: pickup.pickupAt,
+      waiting: Math.max(0, pickup.pickupAt - minute),
+      pieces,
+    });
+  }
+  return {
+    capacity,
+    stored,
+    filled: Math.min(1, stored / capacity),
+    orders: rows,
   };
 }
 
@@ -1034,14 +1149,21 @@ export function officeAt(
 ): OfficeBody {
   const until = input.minute ?? input.shift * SHIFT_MINUTES;
   const visible = commands.filter((command) => command.at <= until);
-  let state = replay(visible, { seed: input.seed, horizonShifts: input.horizonShifts });
+  // Экран считает по тому же состоянию, что и команды: оплаты, пришедшие до
+  // этой минуты, уже на счёте.
+  let state = collectPayments(
+    replay(visible, { seed: input.seed, horizonShifts: input.horizonShifts }),
+    until,
+  );
+  let warehouse: OfficeWarehouse = { capacity: CONTRACT_STAND.warehouseCapacity, stored: 0, filled: 0, orders: [] };
   const shift = input.minute === undefined
     ? input.shift
     : Math.min(Math.floor(until / SHIFT_MINUTES), Math.max(0, input.horizonShifts - 1));
+  warehouse = warehouseAt(state, until);
   // Итог не наступает сам: партия идёт, пока играет руководитель. Раньше на
   // последней смене вызывался settle, и он гасил только что взятые заказы
   // штрафом — «взял, а запустить нельзя».
-  return officeOf(state, shift, input.settled === true);
+  return { ...officeOf(state, shift, input.settled === true), warehouse };
 }
 
 export function orderResult(order: GameOrder): number {

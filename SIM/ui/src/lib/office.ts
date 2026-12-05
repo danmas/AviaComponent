@@ -7,7 +7,7 @@ import type { Client } from '../../../api-client/client.ts';
 export async function loadOffice(
   api: Pick<Client, 'office'>,
   sessionId: string,
-  minute?: number,
+  shift?: number,
 ): Promise<OfficeResponse> {
-  return minute === undefined ? api.office(sessionId) : api.office(sessionId, minute);
+  return shift === undefined ? api.office(sessionId) : api.office(sessionId, shift);
 }

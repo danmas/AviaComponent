@@ -18,13 +18,15 @@ export type PartStatus =
   | 'scrap'
   /** Дошла до склада ГП. */
   | 'stock'
+  /** Заказчик забрал со склада: деталь покинула завод. */
+  | 'shipped'
   /** Перенесена отрывом в отрывную карту. */
   | 'apart';
 
 /** Одно событие истории детали. История — часть модели, а не только след. */
 export interface PartEvent {
   readonly at: SimInstant;
-  readonly type: 'appeared' | 'ready' | 'started' | 'closed' | 'scrap' | 'stock' | 'apart';
+  readonly type: 'appeared' | 'ready' | 'started' | 'closed' | 'scrap' | 'stock' | 'shipped' | 'apart';
   readonly areaId: string | null;
   /**
    * Шаг маршрута на момент события.

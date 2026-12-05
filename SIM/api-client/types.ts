@@ -103,6 +103,8 @@ export type SessionResponse = {
   };
   readonly decisionJournal: readonly {
     readonly at: number;
+    readonly kind: string;
+    readonly subject: string;
     readonly action: string;
     readonly basisMetric: string;
     readonly basisValue: string;
@@ -434,6 +436,8 @@ export type DecisionResponse = {
   };
   readonly journal: {
     readonly at: number;
+    readonly kind: string;
+    readonly subject: string;
     readonly action: string;
     readonly basisMetric: string;
     readonly basisValue: string;
@@ -570,6 +574,18 @@ export type OfficeResponse = {
   readonly apiVersion: string;
   readonly layer: string;
   readonly shift: number;
+  readonly warehouse: {
+    readonly capacity: number;
+    readonly stored: number;
+    readonly filled: number;
+    readonly orders: readonly {
+      readonly orderId: string;
+      readonly stockedAt: number;
+      readonly pickupAt: number;
+      readonly waiting: number;
+      readonly pieces: number;
+    }[];
+  };
   readonly money: {
     readonly balance: number;
     readonly income: number;
@@ -610,6 +626,7 @@ export type OfficeResponse = {
     readonly risky: boolean;
     readonly payment: number;
     readonly due: number;
+    readonly paid: number;
     readonly result: number;
     readonly material: number;
     readonly launchBlocked: string | null;
@@ -723,7 +740,7 @@ export type GameShopResponse = {
       readonly sequence: number;
       readonly areaId: string;
       readonly readyAt: number;
-      readonly startedAt: null;
+      readonly startedAt: number | null;
       readonly history: readonly {
         readonly at: number;
         readonly type: string;

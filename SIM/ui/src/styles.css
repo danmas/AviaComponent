@@ -862,6 +862,52 @@ td[data-record='true'] > span {
   border-style: dashed;
 }
 
+/* Склад готовой продукции: полоса занятого места и ожидание заказчика. */
+.warehouse-meter {
+  height: 10px;
+  background: #16202e;
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+  overflow: hidden;
+  margin: 0.4rem 0;
+}
+
+.warehouse-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #3d7ea6, #6cbf8a);
+  transition: width 300ms ease;
+}
+
+.warehouse-list {
+  list-style: none;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.9em;
+}
+
+.warehouse-list li {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  border-bottom: 1px dotted var(--rule);
+  padding-bottom: 0.2rem;
+}
+
+.wait-note {
+  margin-left: auto;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Оплата заказа: доход, а не расход. Отличается от прочих строк цветом. */
+.income {
+  color: #6cbf8a;
+  font-variant-numeric: tabular-nums;
+}
+
 .game-sheet .st-scrap { color: #c08a7a; }
 .game-sheet .st-stock { color: #8aa88a; }
 .game-sheet .st-apart { color: #9a8ab0; }

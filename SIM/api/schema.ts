@@ -238,6 +238,9 @@ async function main(): Promise<void> {
         })
       ).json(),
     );
+    // Итог горизонта теперь по требованию: раньше он появлялся сам на последней
+    // смене, и схема ловила непустой outcome. Теперь его надо спросить явно,
+    // иначе поле в схеме остаётся null и UI-типы теряют весь итог.
     for (;;) {
       const current = (await app.inject({ method: 'GET', url: pathV1(`/sessions/${cabinetId}`) })).json() as { currentShift: number; horizonShifts: number };
       if (current.currentShift >= current.horizonShifts - 1) {
@@ -246,6 +249,34 @@ async function main(): Promise<void> {
       await app.inject({ method: 'POST', url: pathV1(`/sessions/${cabinetId}/advance`) });
     }
     record('OfficeResponse', (await app.inject({ method: 'GET', url: pathV1(`/sessions/${cabinetId}/office`) })).json());
+    // Склад с ожиданием заказчика: в остальных примерах он пуст, и схема
+    // потеряла бы и список заказов, и дробное заполнение.
+    const waiting = await app.inject({
+      method: 'POST',
+      url: pathV1('/sessions'),
+      payload: { seed: SEED, level: 'clean', overlay: 'none', endless: true },
+    });
+    const waitingId = (waiting.json() as { id: string }).id;
+    await app.inject({
+      method: 'POST',
+      url: pathV1(`/sessions/${waitingId}/office`),
+      payload: { type: 'take', offerId: 'offer-1', term: 'long', at: 0 },
+    });
+    await app.inject({
+      method: 'POST',
+      url: pathV1(`/sessions/${waitingId}/office`),
+      payload: { type: 'launch', orderId: 'offer-1', at: 0 },
+    });
+    // Минута, на которой заказ уже собран, а заказчик ещё не приехал.
+    record('OfficeResponse', (await app.inject({
+      method: 'GET',
+      url: pathV1(`/sessions/${waitingId}/office?minute=2000`),
+    })).json());
+    const finalShift = ((await app.inject({ method: 'GET', url: pathV1(`/sessions/${cabinetId}`) })).json() as { currentShift: number }).currentShift;
+    record('OfficeResponse', (await app.inject({
+      method: 'GET',
+      url: pathV1(`/sessions/${cabinetId}/office?settled=1&shift=${finalShift}`),
+    })).json());
 
     const played = await app.inject({
       method: 'POST',

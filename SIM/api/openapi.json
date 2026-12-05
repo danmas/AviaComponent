@@ -966,6 +966,12 @@
                 "at": {
                   "type": "integer"
                 },
+                "kind": {
+                  "type": "string"
+                },
+                "subject": {
+                  "type": "string"
+                },
                 "action": {
                   "type": "string"
                 },
@@ -988,7 +994,9 @@
                 "basisMetric",
                 "basisValue",
                 "consequence",
-                "coverage"
+                "coverage",
+                "kind",
+                "subject"
               ]
             }
           },
@@ -2340,6 +2348,12 @@
               "at": {
                 "type": "integer"
               },
+              "kind": {
+                "type": "string"
+              },
+              "subject": {
+                "type": "string"
+              },
               "action": {
                 "type": "string"
               },
@@ -2362,7 +2376,9 @@
               "basisMetric",
               "basisValue",
               "consequence",
-              "coverage"
+              "coverage",
+              "kind",
+              "subject"
             ]
           },
           "event": {
@@ -2855,6 +2871,56 @@
           "shift": {
             "type": "integer"
           },
+          "warehouse": {
+            "type": "object",
+            "properties": {
+              "capacity": {
+                "type": "integer"
+              },
+              "stored": {
+                "type": "integer"
+              },
+              "filled": {
+                "type": "integer"
+              },
+              "orders": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "orderId": {
+                      "type": "string"
+                    },
+                    "stockedAt": {
+                      "type": "integer"
+                    },
+                    "pickupAt": {
+                      "type": "integer"
+                    },
+                    "waiting": {
+                      "type": "integer"
+                    },
+                    "pieces": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "orderId",
+                    "pickupAt",
+                    "pieces",
+                    "stockedAt",
+                    "waiting"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "capacity",
+              "filled",
+              "orders",
+              "stored"
+            ]
+          },
           "money": {
             "type": "object",
             "properties": {
@@ -3021,6 +3087,9 @@
                 "due": {
                   "type": "integer"
                 },
+                "paid": {
+                  "type": "integer"
+                },
                 "result": {
                   "type": "integer"
                 },
@@ -3037,6 +3106,7 @@
                 "id",
                 "launchBlocked",
                 "material",
+                "paid",
                 "payment",
                 "phase",
                 "phaseLabel",
@@ -3142,7 +3212,8 @@
           "orders",
           "outcome",
           "purchases",
-          "shift"
+          "shift",
+          "warehouse"
         ]
       },
       "RecordResponse": {
@@ -3486,7 +3557,7 @@
                       "type": "integer"
                     },
                     "startedAt": {
-                      "type": "null",
+                      "type": "integer",
                       "nullable": true
                     },
                     "history": {

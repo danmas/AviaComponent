@@ -136,7 +136,11 @@ export interface Client {
   gameShop(id: string, minute?: number): Promise<GameShopResponse>;
   roles(id: string, shift?: number): Promise<RolesResponse>;
   decide(id: string, body: DecisionBody): Promise<DecisionResponse>;
-  office(id: string, minute?: number): Promise<OfficeResponse>;
+  /**
+   * Кабинет живёт по сменам, а не по минутам: `shift` — его единица.
+   * `minute` оставлен для точных срезов внутри смены (движение, проверки).
+   */
+  office(id: string, shift?: number, minute?: number): Promise<OfficeResponse>;
   officeAct(id: string, body: OfficeActBody): Promise<OfficeResponse>;
   advance(id: string): Promise<AdvanceResponse>;
   trace(id: string): Promise<TraceResponse>;
@@ -207,9 +211,16 @@ export function createClient(options: ClientOptions): Client {
     decide(id, body) {
       return call<DecisionResponse>(url(`/sessions/${id}/decisions`), { method: 'POST', body: JSON.stringify(body) });
     },
-    office(id, minute) {
-      const query = minute === undefined ? '' : `?minute=${minute}`;
-      return call<OfficeResponse>(`${url(`/sessions/${id}/office`)}${query}`);
+    office(id, shift, minute) {
+      const query = new URLSearchParams();
+      if (shift !== undefined) {
+        query.set('shift', String(shift));
+      }
+      if (minute !== undefined) {
+        query.set('minute', String(minute));
+      }
+      const suffix = query.toString();
+      return call<OfficeResponse>(`${url(`/sessions/${id}/office`)}${suffix ? `?${suffix}` : ''}`);
     },
     officeAct(id, body) {
       return call<OfficeResponse>(url(`/sessions/${id}/office`), { method: 'POST', body: JSON.stringify(body) });
