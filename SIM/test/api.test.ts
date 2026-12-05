@@ -7,7 +7,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { buildApp, DEFAULT_PORT, portFromEnv, PortBusyError, startApi } from '../api/server.ts';
+import { buildApp, DEFAULT_PORT, DEV_PROXY_PORT, portFromEnv, PortBusyError, startApi } from '../api/server.ts';
 import type { SessionEvent, SessionView, ShopBody, SummaryBody } from '../api/sessions.ts';
 import { importViolation, scanBoundary } from '../contract/boundary.ts';
 import { CONTRACT_STAND } from '../contract/stand.ts';
@@ -137,10 +137,15 @@ function spawnApi(envPort: string): ChildProcess {
   });
 }
 
-test('порт по умолчанию 3400, переменная его заменяет', () => {
-  assert.equal(DEFAULT_PORT, 3400);
-  assert.equal(portFromEnv({}), 3400);
+test('порт один и тот же везде: 3477', () => {
+  // Один порт локально и на сервере: 3477. В разработке Vite занимает его,
+  // а API садится на DEV_PROXY_PORT рядом — наружу это не выходит.
+  assert.equal(DEFAULT_PORT, 3477);
+  assert.equal(portFromEnv({}), 3477);
+  assert.equal(DEV_PROXY_PORT, 3478);
+  assert.equal(portFromEnv({}, DEV_PROXY_PORT), 3478, 'в разработке API рядом');
   assert.equal(portFromEnv({ SIM_API_PORT: '3407' }), 3407);
+  assert.equal(portFromEnv({ SIM_API_PORT: '3407' }, DEV_PROXY_PORT), 3407, 'явный порт главнее');
   assert.throws(() => portFromEnv({ SIM_API_PORT: 'abc' }), /SIM_API_PORT/);
 });
 

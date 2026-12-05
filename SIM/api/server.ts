@@ -17,7 +17,17 @@ import {
 import { replayWithinWindow, trimToWindow, type WindowExceeded } from './stream.ts';
 import { SUPPORTED_VERSIONS, VERSION_PREFIX, pathV1, unknownVersionBody, versioned } from './version.ts';
 
-export const DEFAULT_PORT = 3400;
+/**
+ * Порт один и тот же везде: локально, в собранной версии, на сервере.
+ * Меняется только переменной SIM_API_PORT, если порт занят.
+ */
+export const DEFAULT_PORT = 3477;
+
+/**
+ * Порт, на который Vite проксирует запросы в разработке. Наружу он не
+ * выходит: в браузере всегда 3477, и там же живёт API в собранной версии.
+ */
+export const DEV_PROXY_PORT = 3478;
 
 export class PortBusyError extends Error {
   readonly port: number;
@@ -29,10 +39,10 @@ export class PortBusyError extends Error {
   }
 }
 
-export function portFromEnv(env: NodeJS.ProcessEnv = process.env): number {
+export function portFromEnv(env: NodeJS.ProcessEnv = process.env, fallback: number = DEFAULT_PORT): number {
   const raw = env.SIM_API_PORT;
   if (raw === undefined || raw.trim() === '') {
-    return DEFAULT_PORT;
+    return fallback;
   }
   if (!/^[0-9]+$/.test(raw)) {
     throw new Error(`SIM_API_PORT должен быть целым номером порта, получено «${raw}».`);

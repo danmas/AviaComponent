@@ -3,8 +3,10 @@
  */
 import { createClient } from '../../../api-client/client.ts';
 
-// В сборке экран и API живут на одном хосте. В разработке Vite на 5173, сервер на 3400.
-const API_BASE = import.meta.env['VITE_API_BASE']
-  ?? (import.meta.env.DEV ? 'http://127.0.0.1:3400' : (globalThis.location?.origin ?? 'http://127.0.0.1:3400'));
+// Адрес API — всегда тот же origin, что и у экрана: 3477 и локально,
+// и на сервере. В разработке Vite проксирует `/v1` на API (3478), в
+// собранной версии API отдаёт тот же процесс. Отдельного адреса нет,
+// поэтому перепутать порт негде.
+const API_BASE = globalThis.location?.origin ?? 'http://127.0.0.1:3477';
 
 export const client = createClient({ baseUrl: API_BASE });

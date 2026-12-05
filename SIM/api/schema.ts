@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { buildApp } from './server.ts';
+import { DEFAULT_PORT, buildApp } from './server.ts';
 import { pathV1 } from './version.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -342,7 +342,7 @@ async function main(): Promise<void> {
           'Схемы выведены из фактических ответов сервера на фиксированном прогоне. ' +
           'Ручная правка файла запрещена: изменение типа в ядре обязано менять описание.',
       },
-      servers: [{ url: 'http://127.0.0.1:3400' }],
+      servers: [{ url: `http://127.0.0.1:${DEFAULT_PORT}` }],
       paths: {
         [pathV1('/sessions')]: {
           post: {

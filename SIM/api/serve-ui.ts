@@ -1,23 +1,23 @@
 /**
- * Запуск сервера для UI: тот же сервер, но с разрешёнными источниками Vite.
+ * Запуск сервера для UI в разработке: тот же сервер, но на отдельном порту.
  *
- * Список источников не задаётся через переменную окружения в npm-скрипте:
- * на Windows `VAR=x cmd` не работает без отдельной обёртки. Поэтому список
- * задаётся здесь — это единственное отличие от `npm run api`.
+ * Почему отдельный порт: в разработке 3477 занят Vite — на нём открыт экран.
+ * API садится рядом на 3478, а Vite проксирует `/v1` на него. В браузере
+ * всегда один адрес `http://127.0.0.1:3477`, кросс-доменного запроса нет,
+ * и список разрешённых источников не нужен.
+ *
+ * В собранной версии (`api:dist`) экран и API живут на 3477 вместе.
  */
-import { startApi } from './server.ts';
-import { portFromEnv } from './server.ts';
-import { parseOrigins } from './cors.ts';
-
-const UI_ORIGINS = ['http://127.0.0.1:5173', 'http://localhost:5173'];
+import { startApi, portFromEnv, DEV_PROXY_PORT } from './server.ts';
 
 async function main(): Promise<void> {
-  const port = portFromEnv();
-  const cors = parseOrigins(process.env['SIM_API_ORIGINS'] ?? UI_ORIGINS.join(','));
-  const app = await startApi({ port, cors });
+  const port = portFromEnv(process.env, DEV_PROXY_PORT);
+  // Источники не нужны: запросы идут через прокси Vite с того же адреса.
+  const app = await startApi({ port, cors: { origins: [] } });
   const address = app.server.address();
   const shown = typeof address === 'object' && address !== null ? address.port : port;
-  process.stdout.write(`Сервер слушает 127.0.0.1:${shown}, источники: ${cors.origins.join(', ')}\n`);
+  process.stdout.write(`API для разработки: http://127.0.0.1:${shown}/v1\n`);
+  process.stdout.write(`Экран: http://127.0.0.1:${port === DEV_PROXY_PORT ? 3477 : port}/ (Vite проксирует /v1 сюда)\n`);
 }
 
 main().catch((error: unknown) => {

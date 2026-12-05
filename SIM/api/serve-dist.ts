@@ -6,14 +6,14 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { startApi } from './server.ts';
+import { portFromEnv, startApi } from './server.ts';
 import { parseOrigins } from './cors.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.resolve(HERE, '..', 'ui', 'dist');
 
 async function main(): Promise<void> {
-  const port = Number(process.env['SIM_API_PORT'] ?? 3477);
+  const port = portFromEnv();
   // Хост: по умолчанию только локальный. Для размещения на сервере задаётся
   // SIM_API_HOST — иначе снаружи экран не открыть.
   const host = process.env['SIM_API_HOST'] ?? '127.0.0.1';
