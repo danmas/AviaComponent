@@ -20,8 +20,24 @@ import { useTravel } from '../lib/use-scrub.ts';
 import { shopMinute, shopMinuteLabel } from '../lib/shop-minute.ts';
 import { frameFromSlice } from '../lib/frame-from-slice.ts';
 
-/** Шаг обновления среза цеха, минуты игры. 2 минуты при сглаживании 300 мс. */
-const SHOP_STEP_MINUTES = 2;
+/**
+ * Шаг обновления среза цеха, минуты игры. Выводится из темпа, а не задан
+ * числом: кадр должен приходить примерно раз в секунду реального времени.
+ *
+ * При темпе 60 минут в секунду шаг был бы 60 — но час модели проскакивает за
+ * секунду, и кадр всё равно не частит. При реальном темпе 0.2 минуты в секунду
+ * шаг упирается в одну минуту: срез отдаётся по целым минутам, мельче некуда.
+ * Одна минута при этом темпе — пять секунд экрана, и метка переезжает, а не
+ * стоит.
+ */
+const SHOP_FRAME_SECONDS = 1;
+
+function shopStepMinutes(minutesPerSecond: number): number {
+  if (!Number.isFinite(minutesPerSecond) || minutesPerSecond <= 0) {
+    return 1;
+  }
+  return Math.max(1, Math.round(minutesPerSecond * SHOP_FRAME_SECONDS));
+}
 import { cardsFromMinute, machineRows } from '../lib/area-cards.ts';
 import { areaTallies, areasOf, arrivalText, machinesOf, movementBetween, progressText, statusCounts, tracksOf } from '../lib/shop.ts';
 import { downtimeText, missingLine, STATUS_TEXT } from '../lib/missing.ts';
@@ -112,8 +128,9 @@ export function ShopScreen(props: {
   const game = props.variant === 'game';
   // Время в цехе идёт само и вперёд: минута партии, без откатов назад.
   const gameMinute = shopMinute(play.minute, play.shiftCount, shownMinute.current);
-  // Шаг среза цеха: 2 минуты игры. Чаще — лишние запросы, реже — рывки метки.
-  const stepMinute = Math.floor(gameMinute / SHOP_STEP_MINUTES) * SHOP_STEP_MINUTES;
+  // Шаг среза следует за темпом: кадр примерно раз в секунду реального времени.
+  const stepSize = shopStepMinutes(play.minutesPerSecond);
+  const stepMinute = Math.floor(gameMinute / stepSize) * stepSize;
   // Тот же путь, что в «Движении»: кадр → pictureFromMinute → RoutePictureView.
   // Источник кадра другой (срез, а не запись), картина — общая.
   const gameFrame = useMemo(

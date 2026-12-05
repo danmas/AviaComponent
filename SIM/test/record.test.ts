@@ -22,12 +22,11 @@ import {
 } from '../run/game.ts';
 import { readRecord, recordOf } from '../run/record.ts';
 
-test('скорость одна и лежит в контракте, смена короче часа', () => {
+test('скорость одна и лежит в контракте: смена идёт ровно час', () => {
   assert.equal(typeof CONTRACT_STAND.minutesPerSecond, 'number');
-  assert.equal(CONTRACT_STAND.minutesPerSecond, 60);
+  // Реальное время: смена 720 минут длится час. 720 / 3600 = 0.2.
   const shiftSeconds = SHIFT_MINUTES / CONTRACT_STAND.minutesPerSecond;
-  assert.equal(shiftSeconds, 12);
-  assert.ok(shiftSeconds < 60 * 60);
+  assert.equal(shiftSeconds, 60 * 60, 'смена идёт час, а не 12 секунд');
 });
 
 test('минута 500 записывается как 500, без минуты отказ', async () => {
