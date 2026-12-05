@@ -32,6 +32,8 @@ export function App(): JSX.Element {
           seed: params.seed,
           level: params.level,
           overlay: params.overlay,
+          // Партия игры: смена не бывает последней, горизонт — окно вперёд.
+          endless: true,
         });
         let shift = 0;
         for (let step = 0; step < params.shift; step += 1) {
@@ -50,6 +52,7 @@ export function App(): JSX.Element {
           viewShift: shift,
           serverShift: shift,
           shiftCount: created.horizonShifts,
+          endless: true,
           screen: params.view,
           minute: params.minute ?? 0,
           playing: false,
@@ -80,6 +83,11 @@ export function App(): JSX.Element {
       setPlay((current) => {
         if (current === null || !current.playing) {
           return current;
+        }
+        // В бесконечной партии время не упирается в горизонт: окно едет за
+        // партией, и упор останавливал бы показ на последней смене окна.
+        if (current.endless) {
+          return { ...current, minute: nextMinute(current.minute, elapsed, speed, true) };
         }
         const horizon = current.shiftCount * 720;
         const next = Math.min(horizon, nextMinute(current.minute, elapsed, speed, true));

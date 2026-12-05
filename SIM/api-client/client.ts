@@ -63,6 +63,8 @@ export interface CreateSessionBody {
   readonly level: string;
   readonly overlay: string;
   readonly horizonShifts?: number;
+  /** Партия игры: горизонт окно, смена не бывает последней. */
+  readonly endless?: boolean;
 }
 
 export interface DecisionBody {

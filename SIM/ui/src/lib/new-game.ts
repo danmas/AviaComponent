@@ -32,6 +32,7 @@ export function freshPlayState(created: NewGameSession): PlayState {
     viewShift: 0,
     serverShift: 0,
     shiftCount: created.horizonShifts,
+    endless: true,
     screen: 'office',
     minute: 0,
     playing: false,
@@ -42,13 +43,14 @@ export function freshPlayState(created: NewGameSession): PlayState {
   };
 }
 
-/** Какие параметры уходят в новую сессию. */
-export function newGameInput(params: NewGameParams): NewGameParams {
+/** Какие параметры уходят в новую сессию. Партия всегда бесконечная. */
+export function newGameInput(params: NewGameParams): NewGameParams & { readonly endless: true } {
   return {
     seed: params.seed,
     level: params.level,
     overlay: params.overlay,
     horizonShifts: params.horizonShifts,
+    endless: true,
   };
 }
 

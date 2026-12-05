@@ -20,7 +20,7 @@ import {
   type DueLine,
   type ReviewLoad,
 } from '../lib/review.ts';
-import type { PlayState, ScreenId } from '../lib/session.ts';
+import { shiftCaption, type PlayState, type ScreenId } from '../lib/session.ts';
 import { ScreenTabs } from './ScreenTabs.tsx';
 
 interface ShellProps {
@@ -80,11 +80,11 @@ export function ReviewScreen(props: ShellProps): JSX.Element {
         <div>
           <ScreenTabs screen="review" onScreen={props.onScreen} />
           <h1>Разбор</h1>
-          <p className="sub">смена {play.viewShift} из {play.shiftCount - 1}</p>
+          <p className="sub">{shiftCaption(play)}</p>
           <p className="sub">уровень {params.level} · помеха {params.overlay} · seed {params.seed}</p>
         </div>
         <div className="controls">
-          <button type="button" onClick={() => void props.onStep()} disabled={play.serverShift >= play.shiftCount - 1}>
+          <button type="button" onClick={() => void props.onStep()} disabled={!play.endless && play.serverShift >= play.shiftCount - 1}>
             следующая смена
           </button>
           {play.viewShift > 0 ? (

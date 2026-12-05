@@ -48,6 +48,7 @@ test('переключение экрана меняет режим и не со
     viewShift: 4,
     serverShift: 4,
     shiftCount: 12,
+    endless: false,
     screen: 'dashboard',
     minute: 0,
     playing: false,

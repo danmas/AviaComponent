@@ -8,7 +8,13 @@ export interface PlayState {
   readonly sessionId: string;
   readonly viewShift: number;
   readonly serverShift: number;
+  /**
+   * Смен в окне горизонта. В партии игры это не предел: окно едет за партией,
+   * поэтому экран не гасит шаг смены по этому числу.
+   */
   readonly shiftCount: number;
+  /** Партия игры: смена не бывает последней. */
+  readonly endless: boolean;
   readonly screen: ScreenId;
   /** Одна минута сессии: кабинет, запуск, покупка и цех. */
   readonly minute: number;
@@ -60,6 +66,21 @@ export function viewShift(state: PlayState, shift: number): PlayState {
 }
 
 /** После шага смены смотрим ту смену, на которой теперь сервер. */
+/**
+ * Подпись смены. В бесконечной партии «из N» было бы ложью: окно горизонта
+ * едет, и сыгранных смен всегда столько же, сколько пройдено.
+ */
+export function shiftCaption(state: PlayState): string {
+  return state.endless
+    ? `смена ${state.viewShift} · сыграно ${state.serverShift}`
+    : `смена ${state.viewShift} из ${state.shiftCount - 1}`;
+}
+
 export function followServer(state: PlayState, serverShift: number): PlayState {
-  return { ...state, serverShift, viewShift: serverShift };
+  // В бесконечной партии окно горизонта едет за сервером: иначе экран считал бы
+  // прежнюю смену последней и гасил шаг.
+  const shiftCount = state.endless
+    ? Math.max(state.shiftCount, serverShift + 1)
+    : state.shiftCount;
+  return { ...state, shiftCount, serverShift, viewShift: serverShift };
 }

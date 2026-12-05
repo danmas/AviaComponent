@@ -101,6 +101,12 @@ export interface ShopRunInput {
    * Нужна цеху игры: срез на середине смены берётся из остановленного прогона.
    */
   readonly stopAt?: number;
+  /**
+   * Приёмник снимков цеха на границах смен. Нужен следу: он собирает кадры
+   * из одного прогона, а не прогоняет цех заново на каждую смену.
+   * Ничего не возвращает и поведения не меняет.
+   */
+  readonly onShift?: (shift: number, shop: PlantState) => void;
   /** Решения о приоритете. Пустой список — очередь сортируется как до этого изменения. */
   readonly priority?: readonly PriorityOrder[];
   /** Запуски после нулевой минуты. Нулевые партии передаются уже созданными. */
@@ -175,6 +181,7 @@ export function runShop(input: ShopRunInput): ShopRun {
   const completions: ShopCompletion[] = [];
   const readyAtShift: ReadySnap[] = [];
   const seenShift = new Set<number>();
+  const snapshots = input.onShift === undefined ? null : input.onShift;
 
   const machines = orderedResources(shop.resources).filter((resource) => resource.machineClass === 'discrete');
   const failureBusyMinute: FailureDraw[] = machines.map((resource) => ({
@@ -634,6 +641,11 @@ export function runShop(input: ShopRunInput): ShopRun {
     const boundary = (Math.floor(now / SHIFT_MINUTES) + 1) * SHIFT_MINUTES;
     if (boundary > now && boundary < next) {
       next = boundary;
+    }
+    // Снимок смены отдаётся здесь: это та же точка, где прогон и так
+    // останавливается, поэтому лишних шагов не появляется.
+    if (snapshots !== null && boundary > now && boundary <= next) {
+      snapshots(boundary / SHIFT_MINUTES - 1, at(shop, instant(boundary)));
     }
     for (const launch of pendingLaunches) {
       if (launch.at > now && launch.at < next) {

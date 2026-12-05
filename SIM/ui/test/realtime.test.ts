@@ -22,6 +22,7 @@ const play: PlayState = {
   viewShift: 0,
   serverShift: 0,
   shiftCount: 12,
+  endless: false,
   screen: 'shop',
   minute: 500,
   playing: false,

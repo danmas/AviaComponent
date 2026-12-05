@@ -21,7 +21,7 @@ import { pendingOrders } from '../lib/orders.ts';
 import { viewMode } from '../lib/mode.ts';
 import { screenSearch, type ScreenParams } from '../lib/params.ts';
 import { preparationRows } from '../lib/preparation.ts';
-import type { PlayState, ScreenId } from '../lib/session.ts';
+import { shiftCaption, type PlayState, type ScreenId } from '../lib/session.ts';
 import { DecisionPanel } from './DecisionPanel.tsx';
 import { ScreenTabs } from './ScreenTabs.tsx';
 
@@ -146,13 +146,13 @@ export function DashboardScreen(props: ShellProps): JSX.Element {
         <div>
           <ScreenTabs screen="dashboard" onScreen={props.onScreen} />
           <h1>Свод</h1>
-          <p className="sub">смена {play.viewShift} из {play.shiftCount - 1}</p>
+          <p className="sub">{shiftCaption(play)}</p>
           <p className="sub">уровень {params.level} · помеха {params.overlay} · seed {params.seed}</p>
         </div>
         <div className="controls">
           <a className="alt-link" href={screenSearch(params, 'work')}>рабочие места</a>
           <a className="alt-link" href={screenSearch(params, 'office')}>кабинет</a>
-          <button type="button" onClick={() => void props.onStep()} disabled={play.serverShift >= play.shiftCount - 1}>
+          <button type="button" onClick={() => void props.onStep()} disabled={!play.endless && play.serverShift >= play.shiftCount - 1}>
             следующая смена
           </button>
           {play.viewShift > 0 ? (

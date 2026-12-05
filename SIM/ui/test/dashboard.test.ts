@@ -121,7 +121,7 @@ test('вес покрытия: границы 0.9, 0.6 и 0.3 входят в б
 });
 
 test('переключение экрана не меняет сессию и смену', () => {
-  const play = { sessionId: 's1', viewShift: 4, serverShift: 4, shiftCount: 12, screen: 'shop' as const, minute: 0, playing: false, minutesPerSecond: 60, playback: false };
+  const play = { sessionId: 's1', viewShift: 4, serverShift: 4, shiftCount: 12, endless: false, screen: 'shop' as const, minute: 0, playing: false, minutesPerSecond: 60, playback: false };
   const next = openScreen(play, 'dashboard');
   assert.equal(next.sessionId, 's1');
   assert.equal(next.viewShift, 4);
@@ -451,7 +451,7 @@ test('счётчик берётся из журнала: три решения �
   assert.match(note, /Четвёртое действие недоступно/);
   assert.equal(limitNote(2), null);
   const moved = followServer(
-    { sessionId: 's1', viewShift: 4, serverShift: 4, shiftCount: 12, screen: 'dashboard', minute: 0, playing: false, minutesPerSecond: 60, playback: false },
+    { sessionId: 's1', viewShift: 4, serverShift: 4, shiftCount: 12, endless: false, screen: 'dashboard', minute: 0, playing: false, minutesPerSecond: 60, playback: false },
     5,
   );
   assert.equal(moved.sessionId, 's1');

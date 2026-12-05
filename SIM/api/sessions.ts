@@ -205,6 +205,11 @@ export interface CreateSessionInput {
   readonly level: string;
   readonly overlay: string;
   readonly horizonShifts?: number;
+  /**
+   * Партия игры: горизонт окно, а не предел, и смена не бывает последней.
+   * Стенд режим не включает, его горизонт остаётся 10–15 смен.
+   */
+  readonly endless?: boolean;
 }
 
 export interface DecisionInput {
@@ -241,7 +246,13 @@ interface Session {
   readonly seed: number;
   readonly level: LevelName;
   readonly overlay: OverlayName;
-  readonly horizonShifts: number;
+  /**
+   * Горизонт — окно вперёд от текущей смены, а не предел партии. Партия идёт,
+   * пока играет руководитель, поэтому окно сдвигается на каждом шаге.
+   * У стенда горизонт остаётся пределом: там партия конечна по смыслу.
+   */
+  horizonShifts: number;
+  readonly endless: boolean;
   currentShift: number;
   readonly decisions: DecisionRow[];
   readonly createdAt: string;
@@ -359,6 +370,50 @@ function roleRows(records: SystemRecords): RoleRow[] {
  * Выданный снимок хранится: решение на этой же смене меняет следующий перепрогон,
  * а уже отданный срез остаётся прежним.
  */
+/**
+ * Срез свода для партии игры. Считается из цеха игры, а не прогоном стенда:
+ * стенд ограничен пятнадцатью сменами, и длинная партия на нём падала.
+ */
+function gameSlice(session: Session): IssuedSlice {
+  const state = replay(session.gameCommands, {
+    seed: session.seed,
+    horizonShifts: session.horizonShifts,
+  });
+  const at = session.currentShift * SHIFT_MINUTES;
+  const shop = shopAt(state, Math.min(at, session.horizonShifts * SHIFT_MINUTES));
+  const done = shop.operations.filter((operation) => operation.status === 'done').length;
+  const running = shop.operations.filter((operation) => operation.status === 'running').length;
+  const queued = shop.operations.filter((operation) => operation.status === 'ready').length;
+  const areas = shop.areas.map((area) => {
+    const inArea = shop.operations.filter((operation) => operation.areaId === area.id);
+    return {
+      areaId: area.id,
+      areaName: area.name,
+      capacity: SHIFT_MINUTES,
+      plan: inArea.length,
+      queue: inArea.filter((operation) => operation.status === 'ready').length,
+    };
+  });
+  const summary: SummaryBody = {
+    layer: 'summary',
+    shift: session.currentShift,
+    metrics: {
+      done: { value: done, unit: 'операций', coverage: 1 },
+      running: { value: running, unit: 'операций', coverage: 1 },
+      queue: { value: queued, unit: 'операций', coverage: 1 },
+      parts: { value: shop.parts.length, unit: 'деталей', coverage: 1 },
+    },
+    reliability: { onTime: 0, missed: 0, scrap: 0 },
+    areas,
+    preparation: [],
+  } as unknown as SummaryBody;
+  return {
+    summary,
+    shop: { layer: 'shop', shift: session.currentShift, areas: [], resources: [], operations: [] } as unknown as ShopBody,
+    roles: { layer: 'roles' } as unknown as RolesBody,
+  };
+}
+
 function buildSlice(input: {
   readonly seed: number;
   readonly level: LevelName;
@@ -440,14 +495,18 @@ function issue(session: Session, force = false): IssuedSlice {
   if (existing !== undefined && !force) {
     return existing;
   }
-  const slice = buildSlice({
+  // В партии игры стенда нет: свод считается из цеха игры. Прогон стенда
+  // ограничен пятнадцатью сменами, поэтому длинная партия падала на 15-й.
+  const slice = session.endless
+    ? gameSlice(session)
+    : buildSlice({
     seed: session.seed,
     level: session.level,
     overlay: session.overlay,
     shift: session.currentShift,
     priority: priorityFor(session, session.currentShift),
     orderChoices: orderChoicesFor(session, session.currentShift),
-  });
+      });
   session.issued[session.currentShift] = slice;
   return slice;
 }
@@ -510,6 +569,12 @@ function view(session: Session, shift?: number): SessionView {
 function horizonMessage(): string {
   return `Горизонт сессии — целое число от ${CONTRACT_STAND.horizonShiftsMin} до ${CONTRACT_STAND.horizonShiftsMax} смен.`;
 }
+
+/**
+ * Запас смен вперёд от текущей. Горизонт игры не предел, а окно: партия идёт,
+ * пока играет руководитель, и последняя смена всё время отодвигается.
+ */
+const SHIFT_WINDOW = 3;
 
 export interface SessionStore {
   create(input: CreateSessionInput): SessionView;
@@ -596,6 +661,7 @@ export function createSessionStore(): SessionStore {
         level: input.level,
         overlay: input.overlay,
         horizonShifts,
+        endless: input.endless === true && input.horizonShifts === undefined,
         currentShift: 0,
         decisions: [],
         createdAt: new Date().toISOString(),
@@ -765,8 +831,12 @@ export function createSessionStore(): SessionStore {
       if (input.at === undefined || !Number.isInteger(input.at) || input.at < 0) {
         throw new ApiError(400, 'Решение кабинета требует минуту.');
       }
-      const horizonEnd = session.horizonShifts * SHIFT_MINUTES;
-      if (input.at > horizonEnd) {
+      // В партии игры горизонт тянется за партией, поэтому отказ по минуте
+      // остаётся только для минут из будущего. У стенда предел прежний.
+      const limit = session.endless
+        ? (session.currentShift + SHIFT_WINDOW) * SHIFT_MINUTES
+        : session.horizonShifts * SHIFT_MINUTES;
+      if (input.at > limit) {
         throw new ApiError(400, 'Минута за горизонтом сессии.');
       }
       const at = input.at;
@@ -876,10 +946,15 @@ export function createSessionStore(): SessionStore {
 
     advance(id) {
       const session = take(id);
-      if (session.currentShift >= session.horizonShifts - 1) {
+      if (!session.endless && session.currentShift >= session.horizonShifts - 1) {
         throw new ApiError(409, 'Сессия дошла до последней смены горизонта.');
       }
       session.currentShift += 1;
+      // Партия игры не кончается: сыгранная смена отодвигает горизонт вперёд.
+      // Иначе одиннадцатая из двенадцати была бы последней и игра вставала бы.
+      if (session.endless && session.currentShift >= session.horizonShifts - 1) {
+        session.horizonShifts = session.currentShift + SHIFT_WINDOW;
+      }
       const at = session.currentShift * SHIFT_MINUTES;
       const produced: SessionEvent[] = [];
       produced.push(publish(session, { at, type: 'shift-started', payload: { shift: session.currentShift } }));

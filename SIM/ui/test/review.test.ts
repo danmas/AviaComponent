@@ -78,7 +78,7 @@ function verdictsByAction(rows: readonly DecisionReview[]): Map<string, VerdictT
 }
 
 test('закладка «разбор» не сбрасывает сессию и смену', () => {
-  const play = { sessionId: 's1', viewShift: 4, serverShift: 4, shiftCount: 12, screen: 'dashboard' as const, minute: 0, playing: false, minutesPerSecond: 60, playback: false };
+  const play = { sessionId: 's1', viewShift: 4, serverShift: 4, shiftCount: 12, endless: false, screen: 'dashboard' as const, minute: 0, playing: false, minutesPerSecond: 60, playback: false };
   const next = openScreen(play, 'review');
   assert.equal(next.sessionId, play.sessionId);
   assert.equal(next.viewShift, play.viewShift);

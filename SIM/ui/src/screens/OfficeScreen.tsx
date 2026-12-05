@@ -13,7 +13,7 @@ import { ScreenTabs } from './ScreenTabs.tsx';
 import { launchState, shortfall, spendRows, stampsOf, stampFor } from '../lib/office-view.ts';
 import type { ScreenParams } from '../lib/params.ts';
 import { screenSearch } from '../lib/params.ts';
-import type { PlayState, ScreenId } from '../lib/session.ts';
+import { shiftCaption, type PlayState, type ScreenId } from '../lib/session.ts';
 
 interface ShellProps {
   readonly play: PlayState;
@@ -84,12 +84,19 @@ export function OfficeScreen(props: ShellProps): JSX.Element {
         <div>
           <ScreenTabs screen="office" onScreen={props.onScreen} />
           <h1>Кабинет</h1>
-          <p className="sub">смена {play.viewShift} из {play.shiftCount - 1}</p>
+          <p className="sub">{shiftCaption(play)}</p>
           <p className="sub">уровень {params.level} · помеха {params.overlay} · seed {params.seed}</p>
         </div>
         <div className="controls">
           <a className="alt-link" href={screenSearch(params, 'dashboard')}>свод</a>
-          <button type="button" className="act" onClick={() => void props.onStep()} disabled={play.serverShift >= play.shiftCount - 1}>следующая смена</button>
+          <button
+            type="button"
+            className="act"
+            onClick={() => void props.onStep()}
+            disabled={!play.endless && play.serverShift >= play.shiftCount - 1}
+          >
+            следующая смена
+          </button>
         </div>
       </header>
       {/* Сброс партии — отдельной группой: нажатие по ошибке здесь стоит всей

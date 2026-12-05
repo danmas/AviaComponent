@@ -161,13 +161,19 @@ export async function buildApp(
           level: { type: 'string' },
           overlay: { type: 'string' },
           horizonShifts: { type: 'integer' },
+          endless: { type: 'boolean' },
         },
       },
       response: { 201: anyObject, 400: errorBody },
     },
   }, async (request, reply) => {
     const body = request.body as CreateSessionInput;
-    const input: CreateSessionInput = { seed: body.seed, level: body.level, overlay: body.overlay };
+    const input: CreateSessionInput = {
+      seed: body.seed,
+      level: body.level,
+      overlay: body.overlay,
+      ...(body.endless === undefined ? {} : { endless: body.endless }),
+    };
     const created = body.horizonShifts === undefined
       ? store.create(input)
       : store.create({ ...input, horizonShifts: body.horizonShifts });

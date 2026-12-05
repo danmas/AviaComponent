@@ -331,8 +331,19 @@ function postPay(state: GameState, amount: number, at: number, ref: string): Gam
   );
 }
 
+/**
+ * Входящие, которые видит руководитель: нерешённые из базового набора, а когда
+ * они кончились — следующая порция. Порция выводится из уже известных номеров,
+ * поэтому она детерминирована и команда по ней проходит при повторе.
+ */
+export function visibleOffers(state: GameState): readonly GameOffer[] {
+  const taken = new Set([...state.orders.map((order) => order.id), ...state.rejected]);
+  const pending = state.offers.filter((offer) => !taken.has(offer.id));
+  return pending.length > 0 ? pending : nextPortion(state, taken);
+}
+
 function offerById(state: GameState, offerId: string): GameOffer {
-  const offer = state.offers.find((item) => item.id === offerId);
+  const offer = visibleOffers(state).find((item) => item.id === offerId);
   if (offer === undefined) {
     throw new Error(`Заказа «${offerId}» нет.`);
   }
@@ -616,7 +627,12 @@ function resourceOf(machine: OwnedMachine): Resource {
   };
 }
 
-function drive(state: GameState, horizonShifts: number, stopAt?: number): {
+function drive(
+  state: GameState,
+  horizonShifts: number,
+  stopAt?: number,
+  onShift?: (shift: number, shop: PlantState) => void,
+): {
   shop: PlantState;
   completions: readonly ShopCompletion[];
   starts: readonly ShopStart[];
@@ -659,6 +675,7 @@ function drive(state: GameState, horizonShifts: number, stopAt?: number): {
     controlEnabled: false,
     horizonShifts,
     ...(stopAt === undefined ? {} : { stopAt }),
+    ...(onShift === undefined ? {} : { onShift }),
     ...(launches.length === 0 ? {} : { launches }),
     ...(arrivals.length === 0 ? {} : { arrivals }),
   });
@@ -750,11 +767,11 @@ export function settle(state: GameState): GameState {
  * `runStand` не вызывается: каталог стенда в кадр не входит.
  */
 export function gameTrace(state: GameState, level: LevelName, overlay: OverlayName): Trace {
-  const driven = drive(state, state.horizonShifts);
-  const launched = state.orders.filter((order) => order.launchedAt !== null);
+  // Кадры смен собираются из одного прогона: цех останавливается на каждой
+  // границе и отдаёт снимок. Раньше на каждую смену прогонялся весь цех
+  // заново, и след дорожал квадратично — на 500 сменах это 388 мс.
   const frames: TraceFrameSource[] = [];
-  for (let shift = 0; shift < state.horizonShifts; shift += 1) {
-    const slice = shift === state.horizonShifts - 1 ? driven.shop : drive(state, shift + 1).shop;
+  const driven = drive(state, state.horizonShifts, undefined, (shift, slice) => {
     frames.push({
       shift,
       metrics: fourMetrics(
@@ -767,7 +784,8 @@ export function gameTrace(state: GameState, level: LevelName, overlay: OverlayNa
       parts: slice.parts,
       resources: slice.resources,
     });
-  }
+  });
+  const launched = state.orders.filter((order) => order.launchedAt !== null);
   return buildTrace({
     seed: state.seed,
     level,
@@ -908,10 +926,28 @@ function blockedAreaName(lines: readonly OfferLine[], machines: readonly GateMac
   return match?.[1] ?? null;
 }
 
+/**
+ * Следующая порция входящих. Номера идут дальше уже известных, состав — из
+ * набора рынка: бесконечная партия не должна менять баланс наугад.
+ */
+export function nextPortion(state: GameState, taken: ReadonlySet<string>): readonly GameOffer[] {
+  const known = [...state.offers.map((offer) => offer.id), ...taken];
+  let top = 0;
+  for (const id of known) {
+    const match = /^offer-(\d+)$/.exec(id);
+    if (match !== null && match[1] !== undefined) {
+      top = Math.max(top, Number(match[1]));
+    }
+  }
+  return GAME_OFFERS.map((offer, index) => ({ ...offer, id: `offer-${top + index + 1}` }));
+}
+
 export function officeOf(state: GameState, shift: number, finished: boolean): OfficeBody {
   const openIds = new Set([...state.orders.map((order) => order.id), ...state.rejected]);
   const moment = shift * SHIFT_MINUTES;
-  const offers = state.offers.filter((offer) => !openIds.has(offer.id)).map((offer) => {
+  // Входящие не кончаются: когда все решены, подвозится следующая порция.
+  // Иначе бесконечная партия упирается в пустой кабинет.
+  const offers = visibleOffers(state).map((offer) => {
     const calculated = manufacturingShifts(offer.lines);
     const base = basePayment(offer.lines, state.catalog);
     const material = materialCost(offer.lines, state.catalog);
@@ -992,6 +1028,8 @@ export function officeAt(
     readonly shift: number;
     /** Минута клиента. Без неё кабинет смотрит на границу смены, как раньше. */
     readonly minute?: number;
+    /** Считать итог горизонта. По умолчанию нет: партия продолжается. */
+    readonly settled?: boolean;
   },
 ): OfficeBody {
   const until = input.minute ?? input.shift * SHIFT_MINUTES;
@@ -1000,11 +1038,10 @@ export function officeAt(
   const shift = input.minute === undefined
     ? input.shift
     : Math.min(Math.floor(until / SHIFT_MINUTES), Math.max(0, input.horizonShifts - 1));
-  const finished = shift >= input.horizonShifts - 1;
-  if (finished) {
-    state = settle(state);
-  }
-  return officeOf(state, shift, finished);
+  // Итог не наступает сам: партия идёт, пока играет руководитель. Раньше на
+  // последней смене вызывался settle, и он гасил только что взятые заказы
+  // штрафом — «взял, а запустить нельзя».
+  return officeOf(state, shift, input.settled === true);
 }
 
 export function orderResult(order: GameOrder): number {
