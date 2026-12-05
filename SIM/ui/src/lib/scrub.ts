@@ -34,6 +34,8 @@ export interface WorkPart {
 
 export interface ScrubMachine {
   readonly id: string;
+  /** Человеческое имя типа станка. Пусто у следа: там имени нет. */
+  readonly name?: string;
   readonly partIds: readonly string[];
   readonly free: boolean;
 }

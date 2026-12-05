@@ -616,7 +616,7 @@ function resourceOf(machine: OwnedMachine): Resource {
   };
 }
 
-function drive(state: GameState, horizonShifts: number): {
+function drive(state: GameState, horizonShifts: number, stopAt?: number): {
   shop: PlantState;
   completions: readonly ShopCompletion[];
   starts: readonly ShopStart[];
@@ -658,6 +658,7 @@ function drive(state: GameState, horizonShifts: number): {
     controlRng: createRng(state.seed),
     controlEnabled: false,
     horizonShifts,
+    ...(stopAt === undefined ? {} : { stopAt }),
     ...(launches.length === 0 ? {} : { launches }),
     ...(arrivals.length === 0 ? {} : { arrivals }),
   });
@@ -672,47 +673,20 @@ export function shopAt(state: GameState, minute: number): PlantState {
   if (minute > horizonEnd) {
     throw new Error('Срез цеха игры вне горизонта.');
   }
-  // Прогон считается сменой вверх, а срез фильтруется по минуте: контракт
-  // `runShop` про целое число смен не трогается, стенд на нём держится.
+  // Прогон останавливается на минуте: события после неё не случаются вовсе.
+  // Фильтрация готового прогона показывала бы будущее — закрытые операции,
+  // которых к этой минуте ещё не было.
   const shifts = Math.max(1, Math.ceil(minute / SHIFT_MINUTES));
-  const shop = drive(state, shifts).shop;
-  // Станки, купленные позже среза, в срез не входят. Ресурс своей даты не
-  // хранит — она есть только у владения, поэтому фильтр идёт снаружи.
-  const lateResources = state.owned
-    .filter((machine) => machine.availableFrom > minute)
-    .map((machine) => machine.id);
-  return sliceAt(shop, minute, lateResources);
-}
-
-/**
- * Срез цеха на минуту: партии и операции, чьи события случились не позже неё.
- * Операция, начавшаяся после среза, показывается в состоянии до запуска.
- */
-function sliceAt(shop: PlantState, minute: number, lateResources: readonly string[]): PlantState {
-  const absent = new Set(lateResources);
-  const resources = absent.size === 0
-    ? shop.resources
-    : shop.resources.filter((resource) => !absent.has(resource.id));
-  const started = shop.operations.filter(
-    (operation) => operation.startedAt !== null && (operation.startedAt as number) > minute,
+  const shop = drive(state, shifts, minute).shop;
+  // Станки, купленные позже среза, в срез не входят: ресурс своей даты не
+  // хранит, она есть только у владения.
+  const absent = new Set(
+    state.owned.filter((machine) => machine.availableFrom > minute).map((machine) => machine.id),
   );
-  if (started.length === 0 && absent.size === 0) {
+  if (absent.size === 0) {
     return shop;
   }
-  const late = new Set(started.map((operation) => operation.id));
-  const touchedParts = new Set(started.map((operation) => operation.partId));
-  return {
-    ...shop,
-    resources,
-    operations: shop.operations.map((operation) => (
-      late.has(operation.id)
-        ? { ...operation, status: 'ready', startedAt: null, resourceId: null, done: pieces(0) }
-        : operation
-    )),
-    parts: shop.parts.map((part) => (
-      touchedParts.has(part.id) ? { ...part, status: 'ready' } : part
-    )),
-  };
+  return { ...shop, resources: shop.resources.filter((resource) => !absent.has(resource.id)) };
 }
 
 function finishedAtOf(order: GameOrder, completions: readonly ShopCompletion[]): number | null {

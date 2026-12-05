@@ -213,13 +213,19 @@ export interface AreaTally {
   readonly queue: number;
   readonly notReady: number;
   readonly closed: number;
-  /** Готова к работе и ещё не начата. В очередь тоже входит. */
+  /**
+   * Сколько станков участка стоят без работы. Не путать с очередью: деталь
+   * может ждать, а станок при этом работать. Участок без станков (склад)
+   * простоя не имеет — там ноль.
+   */
   readonly idle: number;
 }
 
 /**
  * Разбор участка по срезу: работа, очередь, неготовые, закрытые и простой.
- * Простой — готовая операция без старта. Она остаётся в очереди.
+ * Простой считается по станкам: свободен тот, на котором ничего не идёт.
+ * Раньше он считался по ждущим деталям и потому всегда повторял очередь —
+ * на экране выходило «очередь 1, простой 1» при работающем участке.
  */
 export function areaTallies(shop: {
   readonly areas: readonly { readonly id: string; readonly name: string }[];
@@ -227,19 +233,26 @@ export function areaTallies(shop: {
     readonly areaId: string;
     readonly status: string;
     readonly startedAt?: number | null;
+    readonly resourceId?: string | null;
   }[];
+  readonly resources?: readonly { readonly id: string; readonly areaId: string }[];
 }): readonly AreaTally[] {
   return shop.areas.map((area) => {
     const operations = shop.operations.filter((operation) => operation.areaId === area.id);
-    const queue = operations.filter((operation) => operation.status === 'ready');
+    const resources = (shop.resources ?? []).filter((resource) => resource.areaId === area.id);
+    const busy = new Set(
+      operations
+        .filter((operation) => operation.status === 'running' && operation.resourceId != null)
+        .map((operation) => operation.resourceId),
+    );
     return {
       id: area.id,
       name: area.name,
       running: operations.filter((operation) => operation.status === 'running').length,
-      queue: queue.length,
+      queue: operations.filter((operation) => operation.status === 'ready').length,
       notReady: operations.filter((operation) => operation.status === 'not-ready').length,
       closed: operations.filter((operation) => operation.status === 'done').length,
-      idle: queue.filter((operation) => operation.startedAt === null || operation.startedAt === undefined).length,
+      idle: resources.filter((resource) => !busy.has(resource.id)).length,
     };
   });
 }

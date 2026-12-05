@@ -96,6 +96,11 @@ export interface ShopRunInput {
   /** Помеха брака. Без неё контроль брак не назначает и генератор не расходует. */
   readonly controlEnabled: boolean;
   readonly horizonShifts: number;
+  /**
+   * Минута остановки прогона. Пусто — прогон идёт до конца горизонта.
+   * Нужна цеху игры: срез на середине смены берётся из остановленного прогона.
+   */
+  readonly stopAt?: number;
   /** Решения о приоритете. Пустой список — очередь сортируется как до этого изменения. */
   readonly priority?: readonly PriorityOrder[];
   /** Запуски после нулевой минуты. Нулевые партии передаются уже созданными. */
@@ -609,8 +614,13 @@ export function runShop(input: ShopRunInput): ShopRun {
   tick(0, true);
   let now = 0;
   let steps = 0;
-  while (now < horizonEnd) {
-    let next = horizonEnd;
+  // Прогон можно остановить на минуте: срез цеха игры берётся тогда из середины
+  // прогона, а не фильтрацией готового результата. Иначе события после минуты
+  // уже случились, и срез показывает будущее.
+  const stopAt = input.stopAt;
+  const limit = Math.min(horizonEnd, stopAt ?? horizonEnd);
+  while (now < limit) {
+    let next = limit;
     for (const job of jobs) {
       if (job.finishAt > now && job.finishAt < next) {
         next = job.finishAt;
@@ -648,7 +658,12 @@ export function runShop(input: ShopRunInput): ShopRun {
     if (steps > horizonEnd) {
       throw new Error('Слишком много шагов прогона.');
     }
-    tick(now, now < horizonEnd);
+    // На минуте остановки старты ещё разрешены — иначе срез отстаёт на шаг и
+    // показывает операцию, которая к этой минуте уже началась. За пределом
+    // остановки стартов нет: прогон кончился.
+    // Без остановки (стенд) правило прежнее: на последней минуте горизонта
+    // стартов нет, эталоны стенда держатся на этом.
+    tick(now, stopAt === undefined ? now < horizonEnd : now <= stopAt);
   }
 
   return { shop, starts, completions, readyAtShift, failureBusyMinute };

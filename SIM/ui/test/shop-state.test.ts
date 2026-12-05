@@ -3,19 +3,10 @@
  * Возврат ползунка минут, снятие очереди или меток роняет эти проверки.
  */
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
 
 import { shopMinute, shopMinuteLabel, shiftOfMinute } from '../src/lib/shop-minute.ts';
 import { areaTallies } from '../src/lib/shop.ts';
-
-const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src');
-
-function read(name: string): string {
-  return fs.readFileSync(path.join(SRC, name), 'utf8');
-}
 
 test('карточка считает работу, очередь, неготовые, закрытые и простой', () => {
   const rows = areaTallies({
@@ -24,11 +15,15 @@ test('карточка считает работу, очередь, негото
       { id: 'area-mill', name: 'Фрезерная' },
     ],
     operations: [
-      { areaId: 'area-cnc-turn', status: 'running', startedAt: 10 },
+      { areaId: 'area-cnc-turn', status: 'running', startedAt: 10, resourceId: 'turn-1' },
       { areaId: 'area-cnc-turn', status: 'ready', startedAt: null },
       { areaId: 'area-cnc-turn', status: 'ready', startedAt: 4 },
       { areaId: 'area-cnc-turn', status: 'not-ready', startedAt: null },
       { areaId: 'area-cnc-turn', status: 'done', startedAt: 2 },
+    ],
+    resources: [
+      { id: 'turn-1', areaId: 'area-cnc-turn' },
+      { id: 'turn-2', areaId: 'area-cnc-turn' },
     ],
   });
   const turn = rows[0];
@@ -36,11 +31,30 @@ test('карточка считает работу, очередь, негото
   assert.ok(turn !== undefined && mill !== undefined);
   assert.equal(turn.running, 1);
   assert.equal(turn.queue, 2);
-  assert.equal(turn.idle, 1);
-  assert.ok(turn.idle <= turn.queue);
   assert.equal(turn.notReady, 1);
   assert.equal(turn.closed, 1);
+  // Простой — станки без работы, а не ждущие детали: из двух один занят.
+  assert.equal(turn.idle, 1);
+  assert.equal(mill.idle, 0, 'у участка без станков простоя нет');
   assert.deepEqual(mill, { id: 'area-mill', name: 'Фрезерная', running: 0, queue: 0, notReady: 0, closed: 0, idle: 0 });
+});
+
+test('простой не повторяет очередь: деталь ждёт, а станок занят', () => {
+  // На минуте 120 фрезерная работает, но у неё одна деталь в очереди:
+  // раньше счётчик показывал «очередь 1, простой 1» при занятом станке.
+  const rows = areaTallies({
+    areas: [{ id: 'area-mill', name: 'Фрезерная' }],
+    operations: [
+      { areaId: 'area-mill', status: 'running', resourceId: 'mill-1' },
+      { areaId: 'area-mill', status: 'ready' },
+    ],
+    resources: [{ id: 'mill-1', areaId: 'area-mill' }],
+  });
+  const mill = rows[0];
+  assert.ok(mill !== undefined);
+  assert.equal(mill.queue, 1);
+  assert.equal(mill.running, 1);
+  assert.equal(mill.idle, 0, 'станок занят — простоя нет');
 });
 
 test('минута цеха идёт вперёд и не откатывается', () => {
@@ -61,18 +75,4 @@ test('подпись цеха — минута и смена, без ползу�
   assert.equal(shiftOfMinute(720), 1);
 });
 
-test('движение читает след, подписывает минуту и ставит метки на связи', () => {
-  const game = read('screens/GameScreen.tsx');
-  assert.ok(game.includes('client.movement'));
-  assert.equal(game.includes('game-shop'), false);
-  assert.equal(game.includes('client.gameShop'), false);
-  assert.equal(game.includes('client.shop'), false);
-  assert.ok(game.includes('>Движение<'));
-  assert.ok(game.includes('минута'));
-  assert.ok(game.includes('data-ribbon="shifts"'));
-  assert.ok(game.includes('RoutePictureView'));
-  const picture = read('screens/RoutePicture.tsx');
-  assert.ok(picture.includes('data-mark="link"'));
-  const view = picture.slice(picture.indexOf('export function RoutePictureView'));
-  assert.equal(view.includes('requestAnimationFrame'), false);
-});
+

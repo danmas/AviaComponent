@@ -209,7 +209,7 @@ export function pictureFromMinute(
       .filter((machine) => areaOfResource(machine.id, areas) === area.id)
       .map((machine) => ({
         id: machine.id,
-        name: machine.free ? 'свободен' : machine.id,
+        name: machine.free ? 'свободен' : (machine.name ?? machine.id),
         machineClass: machine.partIds.length > 1 ? 'charge' : 'discrete',
         chargePartIds: machine.partIds,
         partProgress: machine.partIds.map((partId) =>

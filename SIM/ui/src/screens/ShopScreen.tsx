@@ -18,6 +18,10 @@ import { pictureFromMinute } from '../lib/route-picture.ts';
 import { densityOf, frameAt } from '../lib/scrub.ts';
 import { useTravel } from '../lib/use-scrub.ts';
 import { shopMinute, shopMinuteLabel } from '../lib/shop-minute.ts';
+import { frameFromSlice } from '../lib/frame-from-slice.ts';
+
+/** Шаг обновления среза цеха, минуты игры. 2 минуты при сглаживании 300 мс. */
+const SHOP_STEP_MINUTES = 2;
 import { cardsFromMinute, machineRows } from '../lib/area-cards.ts';
 import { areaTallies, areasOf, arrivalText, machinesOf, movementBetween, progressText, statusCounts, tracksOf } from '../lib/shop.ts';
 import { downtimeText, missingLine, STATUS_TEXT } from '../lib/missing.ts';
@@ -108,6 +112,19 @@ export function ShopScreen(props: {
   const game = props.variant === 'game';
   // Время в цехе идёт само и вперёд: минута партии, без откатов назад.
   const gameMinute = shopMinute(play.minute, play.shiftCount, shownMinute.current);
+  // Шаг среза цеха: 2 минуты игры. Чаще — лишние запросы, реже — рывки метки.
+  const stepMinute = Math.floor(gameMinute / SHOP_STEP_MINUTES) * SHOP_STEP_MINUTES;
+  // Тот же путь, что в «Движении»: кадр → pictureFromMinute → RoutePictureView.
+  // Источник кадра другой (срез, а не запись), картина — общая.
+  const gameFrame = useMemo(
+    () => (gameShop === null ? null : frameFromSlice(gameShop.reality as never, stepMinute)),
+    [gameShop, stepMinute],
+  );
+  const gameTravel = useTravel(gameFrame);
+  const gamePicture = useMemo(
+    () => (gameFrame === null ? null : pictureFromMinute(gameFrame, ROUTE_STEPS.map((step) => ({ id: step.areaId, name: step.areaName })))),
+    [gameFrame],
+  );
 
   useEffect(() => {
     if (game) {
@@ -200,9 +217,9 @@ export function ShopScreen(props: {
     let alive = true;
     void (async () => {
       try {
-        const loaded = await client.gameShop(play.sessionId, gameMinute);
+        const loaded = await client.gameShop(play.sessionId, stepMinute);
         if (alive) {
-          shownMinute.current = gameMinute;
+          shownMinute.current = stepMinute;
           setGameShop(loaded);
           setGameError(null);
         }
@@ -215,7 +232,7 @@ export function ShopScreen(props: {
     return () => {
       alive = false;
     };
-  }, [game, gameMinute, play.sessionId]);
+  }, [game, stepMinute, play.sessionId]);
 
   async function step(): Promise<void> {
     nav.current = 'step';
@@ -318,6 +335,12 @@ export function ShopScreen(props: {
         </header>
         {gameError !== null ? <p className="error">{gameError}</p> : null}
         {gameShop === null ? <p>Считаем срез…</p> : (
+          <>
+          {gamePicture !== null ? (
+            <section data-block="picture" data-screen-part="route">
+              <RoutePictureView picture={gamePicture} travel={gameTravel} />
+            </section>
+          ) : null}
           <section className="route" data-areas="game">
             {gameAreas.map((area) => (
               <article key={area.id} className="area" data-area={area.id}>
@@ -330,6 +353,7 @@ export function ShopScreen(props: {
               </article>
             ))}
           </section>
+          </>
         )}
       </div>
     );
