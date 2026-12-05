@@ -26,8 +26,11 @@ export const DEFAULT_PORT = 3477;
 /**
  * Порт, на который Vite проксирует запросы в разработке. Наружу он не
  * выходит: в браузере всегда 3477, и там же живёт API в собранной версии.
+ *
+ * Не 3478: этот порт на сервере usa занят coturn (turnserver), и dev-режим
+ * там просто не поднялся бы.
  */
-export const DEV_PROXY_PORT = 3478;
+export const DEV_PROXY_PORT = 3479;
 
 export class PortBusyError extends Error {
   readonly port: number;

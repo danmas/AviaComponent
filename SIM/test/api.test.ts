@@ -142,8 +142,8 @@ test('порт один и тот же везде: 3477', () => {
   // а API садится на DEV_PROXY_PORT рядом — наружу это не выходит.
   assert.equal(DEFAULT_PORT, 3477);
   assert.equal(portFromEnv({}), 3477);
-  assert.equal(DEV_PROXY_PORT, 3478);
-  assert.equal(portFromEnv({}, DEV_PROXY_PORT), 3478, 'в разработке API рядом');
+  assert.equal(DEV_PROXY_PORT, 3479);
+  assert.equal(portFromEnv({}, DEV_PROXY_PORT), 3479, 'в разработке API рядом');
   assert.equal(portFromEnv({ SIM_API_PORT: '3407' }), 3407);
   assert.equal(portFromEnv({ SIM_API_PORT: '3407' }, DEV_PROXY_PORT), 3407, 'явный порт главнее');
   assert.throws(() => portFromEnv({ SIM_API_PORT: 'abc' }), /SIM_API_PORT/);

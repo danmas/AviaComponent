@@ -17,7 +17,7 @@ export default defineConfig({
     host: '127.0.0.1',
     proxy: {
       '/v1': {
-        target: 'http://127.0.0.1:3478',
+        target: 'http://127.0.0.1:3479',
         changeOrigin: false,
       },
     },
@@ -29,7 +29,7 @@ export default defineConfig({
     host: '127.0.0.1',
     proxy: {
       '/v1': {
-        target: 'http://127.0.0.1:3478',
+        target: 'http://127.0.0.1:3479',
         changeOrigin: false,
       },
     },
