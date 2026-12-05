@@ -14,13 +14,17 @@ const DIST = path.resolve(HERE, '..', 'ui', 'dist');
 
 async function main(): Promise<void> {
   const port = Number(process.env['SIM_API_PORT'] ?? 3477);
+  // Хост: по умолчанию только локальный. Для размещения на сервере задаётся
+  // SIM_API_HOST — иначе снаружи экран не открыть.
+  const host = process.env['SIM_API_HOST'] ?? '127.0.0.1';
   const origins = process.env['SIM_API_ORIGINS'];
   const app = await startApi({
     port,
+    host,
     cors: origins === undefined ? { origins: [] } : parseOrigins(origins),
     statics: { root: DIST },
   });
-  process.stdout.write(`Экран и API: http://127.0.0.1:${port}/\n`);
+  process.stdout.write(`Экран и API: http://${host}:${port}/\n`);
   void app;
 }
 
