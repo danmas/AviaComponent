@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import type { OfficeResponse } from '../../../api-client/types.ts';
 import { client } from '../lib/api.ts';
 import { loadOffice } from '../lib/office.ts';
+import { shiftWord } from '../lib/shift-word.ts';
 import { viewMode } from '../lib/mode.ts';
 import { ScreenTabs } from './ScreenTabs.tsx';
 import { launchState, shortfall, spendRows, stampsOf, stampFor } from '../lib/office-view.ts';
@@ -145,7 +146,7 @@ export function OfficeScreen(props: ShellProps): JSX.Element {
                     <div className="term-row">
                       {offer.terms.map((term) => (
                         <div key={term.kind} className={term.risky ? 'term-choice term-risky' : 'term-choice'}>
-                          <div>{term.label}, {term.shifts} смен</div>
+                          <div>{term.label}, {shiftWord(term.shifts)}</div>
                           <div>оплата {money(term.payment)}</div>
                           <div>прибыль {money(term.profit)}</div>
                           {term.risky ? <div className="risk">рискованный</div> : <div className="ink-faint">по расчёту</div>}
@@ -176,7 +177,9 @@ export function OfficeScreen(props: ShellProps): JSX.Element {
                 <div
                   className="warehouse-fill"
                   data-filled={Math.round(load.warehouse.filled * 100)}
-                  style={{ width: `${Math.max(1, Math.round(load.warehouse.filled * 100))}%` }}
+                  // Пустой склад — пустая полоса: Math.max(1, ...) рисовал
+                  // заметный сегмент при нуле и врал про занятое место.
+                  style={{ width: `${Math.round(load.warehouse.filled * 100)}%` }}
                 />
               </div>
               <p className="sub" data-stored={load.warehouse.stored}>
