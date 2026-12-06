@@ -284,6 +284,33 @@ export async function buildApp(
     return reply.send(versioned({ source: saved.source, types: saved.types.length, saved: true }));
   });
 
+  // Переигровка: откат к минуте со сохранением прожитой ветки сценарием.
+  app.post(pathV1('/sessions/:id/rewind'), {
+    schema: { response: { 200: anyObject, 400: errorBody, 404: errorBody, 409: errorBody } },
+  }, async (request) => {
+    const { id } = request.params as { id: string };
+    const body = request.body as { to?: unknown } | undefined;
+    const to = body?.to;
+    if (typeof to !== 'number' || !Number.isInteger(to) || to < 0) {
+      throw new ApiError(400, 'Переигровка требует минуту: целое число от нуля.');
+    }
+    return versioned(store.rewind(id, to));
+  });
+
+  app.get(pathV1('/sessions/:id/scenarios'), {
+    schema: { response: { 200: anyObject, 404: errorBody } },
+  }, async (request) => {
+    const { id } = request.params as { id: string };
+    return versioned(store.scenarios(id));
+  });
+
+  app.delete(pathV1('/sessions/:id/scenarios/:scenarioId'), {
+    schema: { response: { 200: anyObject, 404: errorBody } },
+  }, async (request) => {
+    const { id, scenarioId } = request.params as { id: string; scenarioId: string };
+    return versioned(store.deleteScenario(id, scenarioId));
+  });
+
   // Фильм: самодостаточный слепок партии для внешнего рисовальщика.
   app.get(pathV1('/sessions/:id/film'), {
     schema: { response: { 200: anyObject, 400: errorBody, 404: errorBody } },

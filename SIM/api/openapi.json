@@ -579,6 +579,125 @@
         }
       }
     },
+    "/v1/sessions/{id}/rewind": {
+      "post": {
+        "summary": "Переигровка: откат к минуте с сохранением ветки",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Откат выполнен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RewindResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Минута не число",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Откат отклонён",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sessions/{id}/scenarios": {
+      "get": {
+        "summary": "Список сценариев партии",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Сценарии",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenarioListResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sessions/{id}/scenarios/{scenarioId}": {
+      "delete": {
+        "summary": "Удалить сценарий",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scenarioId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Сценарий удалён",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenarioRemovedResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Сценария нет",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/sessions/{id}/film": {
       "get": {
         "summary": "Фильм партии: самодостаточный слепок для внешнего рисовальщика",
@@ -4658,6 +4777,532 @@
           "partTypes",
           "prices",
           "resources"
+        ]
+      },
+      "RewindResponse": {
+        "type": "object",
+        "properties": {
+          "apiVersion": {
+            "type": "string"
+          },
+          "shift": {
+            "type": "integer"
+          },
+          "cutoff": {
+            "type": "integer"
+          },
+          "kept": {
+            "type": "integer"
+          },
+          "dropped": {
+            "type": "integer"
+          },
+          "scenario": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "createdAt": {
+                "type": "string"
+              },
+              "cutoff": {
+                "type": "integer"
+              },
+              "dropped": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "offerId": {
+                      "type": "string"
+                    },
+                    "term": {
+                      "type": "string"
+                    },
+                    "at": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "offerId",
+                    "term",
+                    "type"
+                  ]
+                }
+              },
+              "kept": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "offerId": {
+                      "type": "string"
+                    },
+                    "term": {
+                      "type": "string"
+                    },
+                    "at": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "offerId",
+                    "term",
+                    "type"
+                  ]
+                }
+              },
+              "outcome": {
+                "type": "object",
+                "properties": {
+                  "balance": {
+                    "type": "integer"
+                  },
+                  "onTime": {
+                    "type": "integer"
+                  },
+                  "missed": {
+                    "type": "integer"
+                  },
+                  "penalties": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "balance",
+                  "missed",
+                  "onTime",
+                  "penalties"
+                ]
+              },
+              "orders": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "createdAt",
+              "cutoff",
+              "dropped",
+              "id",
+              "kept",
+              "name",
+              "orders",
+              "outcome"
+            ]
+          },
+          "scenarios": {
+            "type": "integer"
+          },
+          "office": {
+            "type": "object",
+            "properties": {
+              "layer": {
+                "type": "string"
+              },
+              "shift": {
+                "type": "integer"
+              },
+              "warehouse": {
+                "type": "object",
+                "properties": {
+                  "capacity": {
+                    "type": "integer"
+                  },
+                  "stored": {
+                    "type": "integer"
+                  },
+                  "filled": {
+                    "type": "integer"
+                  },
+                  "orders": {
+                    "type": "array",
+                    "items": {}
+                  }
+                },
+                "required": [
+                  "capacity",
+                  "filled",
+                  "orders",
+                  "stored"
+                ]
+              },
+              "money": {
+                "type": "object",
+                "properties": {
+                  "balance": {
+                    "type": "integer"
+                  },
+                  "income": {
+                    "type": "integer"
+                  },
+                  "expense": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "balance",
+                  "expense",
+                  "income"
+                ]
+              },
+              "offers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "typeId": {
+                            "type": "string"
+                          },
+                          "pieces": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "pieces",
+                          "typeId"
+                        ]
+                      }
+                    },
+                    "material": {
+                      "type": "integer"
+                    },
+                    "blockedArea": {
+                      "type": "null",
+                      "nullable": true
+                    },
+                    "terms": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "shifts": {
+                            "type": "integer"
+                          },
+                          "payment": {
+                            "type": "integer"
+                          },
+                          "profit": {
+                            "type": "integer"
+                          },
+                          "risky": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "label",
+                          "payment",
+                          "profit",
+                          "risky",
+                          "shifts"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "blockedArea",
+                    "id",
+                    "lines",
+                    "material",
+                    "terms"
+                  ]
+                }
+              },
+              "purchases": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "areaId": {
+                      "type": "string"
+                    },
+                    "areaName": {
+                      "type": "string"
+                    },
+                    "typeId": {
+                      "type": "string"
+                    },
+                    "typeName": {
+                      "type": "string"
+                    },
+                    "machineClass": {
+                      "type": "string"
+                    },
+                    "price": {
+                      "type": "integer"
+                    },
+                    "opens": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "areaId",
+                    "areaName",
+                    "machineClass",
+                    "opens",
+                    "price",
+                    "typeId",
+                    "typeName"
+                  ]
+                }
+              },
+              "orders": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "phase": {
+                      "type": "string"
+                    },
+                    "phaseLabel": {
+                      "type": "string"
+                    },
+                    "term": {
+                      "type": "string"
+                    },
+                    "termLabel": {
+                      "type": "string"
+                    },
+                    "risky": {
+                      "type": "boolean"
+                    },
+                    "payment": {
+                      "type": "integer"
+                    },
+                    "due": {
+                      "type": "integer"
+                    },
+                    "paid": {
+                      "type": "integer"
+                    },
+                    "result": {
+                      "type": "integer"
+                    },
+                    "material": {
+                      "type": "integer"
+                    },
+                    "launchBlocked": {
+                      "type": "null",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "due",
+                    "id",
+                    "launchBlocked",
+                    "material",
+                    "paid",
+                    "payment",
+                    "phase",
+                    "phaseLabel",
+                    "result",
+                    "risky",
+                    "term",
+                    "termLabel"
+                  ]
+                }
+              },
+              "areas": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "areaId": {
+                      "type": "string"
+                    },
+                    "areaName": {
+                      "type": "string"
+                    },
+                    "load": {
+                      "type": "integer"
+                    },
+                    "coverage": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "areaId",
+                    "areaName",
+                    "coverage",
+                    "load"
+                  ]
+                }
+              },
+              "outcome": {
+                "type": "null",
+                "nullable": true
+              },
+              "journal": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "integer"
+                    },
+                    "action": {
+                      "type": "string"
+                    },
+                    "consequence": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "at",
+                    "consequence"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "areas",
+              "journal",
+              "layer",
+              "money",
+              "offers",
+              "orders",
+              "outcome",
+              "purchases",
+              "shift",
+              "warehouse"
+            ]
+          }
+        },
+        "required": [
+          "apiVersion",
+          "cutoff",
+          "dropped",
+          "kept",
+          "office",
+          "scenario",
+          "scenarios",
+          "shift"
+        ]
+      },
+      "ScenarioListResponse": {
+        "type": "object",
+        "properties": {
+          "apiVersion": {
+            "type": "string"
+          },
+          "scenarios": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "cutoff": {
+                  "type": "integer"
+                },
+                "dropped": {
+                  "type": "integer"
+                },
+                "kept": {
+                  "type": "integer"
+                },
+                "orders": {
+                  "type": "integer"
+                },
+                "outcome": {
+                  "type": "object",
+                  "properties": {
+                    "balance": {
+                      "type": "integer"
+                    },
+                    "onTime": {
+                      "type": "integer"
+                    },
+                    "missed": {
+                      "type": "integer"
+                    },
+                    "penalties": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "balance",
+                    "missed",
+                    "onTime",
+                    "penalties"
+                  ]
+                }
+              },
+              "required": [
+                "createdAt",
+                "cutoff",
+                "dropped",
+                "id",
+                "kept",
+                "name",
+                "orders",
+                "outcome"
+              ]
+            }
+          }
+        },
+        "required": [
+          "apiVersion",
+          "scenarios"
+        ]
+      },
+      "ScenarioRemovedResponse": {
+        "type": "object",
+        "properties": {
+          "apiVersion": {
+            "type": "string"
+          },
+          "removed": {
+            "type": "string"
+          },
+          "scenarios": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "apiVersion",
+          "removed",
+          "scenarios"
         ]
       },
       "EventTypes": {

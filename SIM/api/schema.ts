@@ -336,6 +336,39 @@ async function main(): Promise<void> {
     record('PartTypesResponse', (await app.inject({ method: 'GET', url: pathV1('/part-types') })).json());
     // Фильм: тот же прогон с решениями, что и слепок для рисовальщика.
     record('FilmResponse', (await app.inject({ method: 'GET', url: pathV1(`/sessions/${playedId}/film`) })).json());
+    // Переигровка: своя сессия. На `playedId` уже включён просмотр записи, и
+    // откат ответил бы отказом — схема записала бы `error` вместо полей ответа.
+    const rw = await app.inject({
+      method: 'POST',
+      url: pathV1('/sessions'),
+      payload: { seed: SEED, level: 'clean', overlay: 'none', endless: true },
+    });
+    const rwId = (rw.json() as { id: string }).id;
+    for (let step = 0; step < 3; step += 1) {
+      await app.inject({ method: 'POST', url: pathV1(`/sessions/${rwId}/advance`) });
+    }
+    await app.inject({
+      method: 'POST',
+      url: pathV1(`/sessions/${rwId}/office`),
+      payload: { type: 'take', offerId: 'offer-1', term: 'short', at: 2200 },
+    });
+    await app.inject({
+      method: 'POST',
+      url: pathV1(`/sessions/${rwId}/office`),
+      payload: { type: 'take', offerId: 'offer-2', term: 'short', at: 4000 },
+    });
+    const rewound = await app.inject({
+      method: 'POST',
+      url: pathV1(`/sessions/${rwId}/rewind`),
+      payload: { to: 2200 },
+    });
+    record('RewindResponse', rewound.json());
+    record('ScenarioListResponse', (await app.inject({ method: 'GET', url: pathV1(`/sessions/${rwId}/scenarios`) })).json());
+    const scenarioId = ((rewound.json() as { scenario: { id: string } }).scenario).id;
+    record('ScenarioRemovedResponse', (await app.inject({
+      method: 'DELETE',
+      url: pathV1(`/sessions/${rwId}/scenarios/${scenarioId}`),
+    })).json());
 
     const openapi = {
       x_generated: true,
@@ -517,6 +550,39 @@ async function main(): Promise<void> {
             responses: {
               200: { description: 'Каталог сохранён', content: { 'application/json': { schema: { $ref: '#/components/schemas/PartTypesResponse' } } } },
               400: { description: 'Каталог отклонён', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            },
+          },
+        },
+        [pathV1('/sessions/{id}/rewind')]: {
+          post: {
+            summary: 'Переигровка: откат к минуте с сохранением ветки',
+            parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+            responses: {
+              200: { description: 'Откат выполнен', content: { 'application/json': { schema: { $ref: '#/components/schemas/RewindResponse' } } } },
+              400: { description: 'Минута не число', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+              409: { description: 'Откат отклонён', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            },
+          },
+        },
+        [pathV1('/sessions/{id}/scenarios')]: {
+          get: {
+            summary: 'Список сценариев партии',
+            parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+            responses: {
+              200: { description: 'Сценарии', content: { 'application/json': { schema: { $ref: '#/components/schemas/ScenarioListResponse' } } } },
+            },
+          },
+        },
+        [pathV1('/sessions/{id}/scenarios/{scenarioId}')]: {
+          delete: {
+            summary: 'Удалить сценарий',
+            parameters: [
+              { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+              { name: 'scenarioId', in: 'path', required: true, schema: { type: 'string' } },
+            ],
+            responses: {
+              200: { description: 'Сценарий удалён', content: { 'application/json': { schema: { $ref: '#/components/schemas/ScenarioRemovedResponse' } } } },
+              404: { description: 'Сценария нет', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
             },
           },
         },

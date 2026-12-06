@@ -8,11 +8,18 @@ import type { PriorityOrder } from '../plant/engine.ts';
 import { shopSlice } from '../plant/state.ts';
 import type { PlantState } from '../plant/state.ts';
 import { readCatalog } from '../plant/catalog.ts';
+import {
+  planRewind,
+  pastMinuteRefusal,
+  scenarioName,
+  withScenario,
+  type Scenario,
+} from '../run/rewind.ts';
 import { buildFilm, type Film } from '../run/film.ts';
 import type { PartType } from '../plant/stand.ts';
 import { ordersFor } from '../run/catalog.ts';
 import { gameTrace, officeAt, outcomeSnapshot, replay, settle, shopAt, type GameCommand, type OfficeBody } from '../run/game.ts';
-import { readRecord, recordOf, type GameRecord } from '../run/record.ts';
+import { readRecord, recordOf, type GameRecord, type GameRecordOutcome } from '../run/record.ts';
 import { EXPECTED, LEVEL_NAMES, OVERLAY_NAMES, type LevelName, type OverlayName } from '../run/levels.ts';
 import { type OrderChoice } from '../run/run.ts';
 import { runStand } from '../run/run.ts';
@@ -275,6 +282,13 @@ interface Session {
   record: GameRecord | null;
   /** Просмотр записи: новые решения не принимаются. */
   playback: boolean;
+  /**
+   * Прожитые ветки: сохраняются перед откатом автоматически.
+   *
+   * Без этого откат стирал бы прожитое бесследно, а сравнивать варианты — это и
+   * есть смысл тренажёра.
+   */
+  scenarios: Scenario[];
   nextSeq: number;
   readonly listeners: Set<Sender>;
 }
@@ -588,6 +602,33 @@ function horizonMessage(): string {
  */
 const SHIFT_WINDOW = 3;
 
+export /** Ответ переигровки: что осталось, что стёрто и что сохранено. */
+interface RewindResult {
+  readonly shift: number;
+  readonly cutoff: number;
+  readonly kept: number;
+  readonly dropped: number;
+  readonly scenario: Scenario | null;
+  readonly scenarios: number;
+  readonly office: OfficeBody;
+}
+
+/** Строка списка сценариев: без решений, только то, что нужно для выбора. */
+export interface ScenarioRow {
+  readonly id: string;
+  readonly name: string;
+  readonly createdAt: string;
+  readonly cutoff: number;
+  readonly dropped: number;
+  readonly kept: number;
+  readonly orders: number;
+  readonly outcome: GameRecordOutcome;
+}
+
+export interface ScenarioList {
+  readonly scenarios: readonly ScenarioRow[];
+}
+
 export interface SessionStore {
   create(input: CreateSessionInput): SessionView;
   view(id: string, shift?: number): SessionView;
@@ -599,6 +640,10 @@ export interface SessionStore {
   trace(id: string): Trace;
   /** Фильм партии: самодостаточный слепок для внешнего рисовальщика. */
   film(id: string): Film;
+  /** Откат к минуте: стирает решения правее, сохраняет ветку сценарием. */
+  rewind(id: string, to: number): RewindResult;
+  scenarios(id: string): ScenarioList;
+  deleteScenario(id: string, scenarioId: string): { removed: string; scenarios: number };
   office(id: string, shift?: number, minute?: number, settled?: boolean): OfficeBody;
   officeAct(id: string, input: OfficeActInput): OfficeBody;
   movement(id: string): Trace;
@@ -685,6 +730,7 @@ export function createSessionStore(): SessionStore {
         gameCommands: [],
         partTypes: readCatalog().types,
         record: null,
+        scenarios: [],
         playback: false,
         nextSeq: 1,
         listeners: new Set(),
@@ -871,6 +917,13 @@ export function createSessionStore(): SessionStore {
       if (input.at === undefined || !Number.isInteger(input.at) || input.at < 0) {
         throw new ApiError(400, 'Решение кабинета требует минуту.');
       }
+      // Прошлое не переписывается: решение возможно только в наступившем
+      // времени. Проверка идёт до прогона, иначе она бы сообщала про экономику
+      // решения, которое всё равно недопустимо по времени.
+      const past = pastMinuteRefusal(input.at, session.currentShift);
+      if (past !== null) {
+        throw new ApiError(409, past);
+      }
       // В партии игры горизонт тянется за партией, поэтому отказ по минуте
       // остаётся только для минут из будущего. У стенда предел прежний.
       const limit = session.endless
@@ -900,6 +953,109 @@ export function createSessionStore(): SessionStore {
         shift: index,
         minute: at,
       });
+    },
+
+    /**
+     * Откат к минуте: стирает решения правее, сохраняет прожитую ветку.
+     *
+     * Накопители не правятся, а пересобираются: лента событий и выданные срезы
+     * относились к стёртому будущему. Оставить их значило бы показывать свод
+     * ветки, которой больше нет.
+     */
+    rewind(id, to) {
+      const session = take(id);
+      if (session.playback) {
+        throw new ApiError(409, 'Идёт просмотр записи. Переигровка недоступна.');
+      }
+      const commands = session.gameCommands;
+      if (commands.length === 0) {
+        throw new ApiError(409, 'Переигрывать нечего: решений ещё нет.');
+      }
+      let plan;
+      try {
+        plan = planRewind(commands, to, {
+          seed: session.seed,
+          horizonShifts: session.horizonShifts,
+          partTypes: session.partTypes,
+        });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Переигровка отклонена.';
+        throw new ApiError(409, message);
+      }
+
+      // Сценарий сохраняется ДО обрезки: дальше решения правее уже не вернуть.
+      let scenario: Scenario | null = null;
+      if (plan.dropped.length > 0) {
+        scenario = {
+          id: `sc-${session.scenarios.length + 1}-${to}`,
+          name: scenarioName(to),
+          createdAt: new Date().toISOString(),
+          cutoff: to,
+          dropped: [...plan.dropped],
+          kept: [...plan.kept],
+          outcome: plan.outcome,
+          orders: plan.orders,
+        };
+        session.scenarios = [...withScenario(session.scenarios, scenario)];
+      }
+
+      session.gameCommands.length = 0;
+      session.gameCommands.push(...plan.kept);
+      // Срезы смен правее отката относятся к стёртому будущему.
+      for (const key of Object.keys(session.issued)) {
+        if (Number(key) > plan.shift) {
+          delete session.issued[Number(key)];
+        }
+      }
+      // Лента пересобирается: свод в её событиях считался по стёртой ветке.
+      session.events.length = 0;
+      session.decisions.length = 0;
+      session.decisionJournal.length = 0;
+      session.record = null;
+      session.playback = false;
+      session.currentShift = plan.shift;
+
+      return {
+        shift: session.currentShift,
+        cutoff: to,
+        kept: plan.kept.length,
+        dropped: plan.dropped.length,
+        scenario,
+        scenarios: session.scenarios.length,
+        office: officeAt(session.gameCommands, {
+          partTypes: session.partTypes,
+          seed: session.seed,
+          horizonShifts: session.horizonShifts,
+          shift: session.currentShift,
+          minute: to,
+        }),
+      };
+    },
+
+    scenarios(id) {
+      const session = take(id);
+      return {
+        scenarios: session.scenarios.map((row) => ({
+          id: row.id,
+          name: row.name,
+          createdAt: row.createdAt,
+          cutoff: row.cutoff,
+          dropped: row.dropped.length,
+          kept: row.kept.length,
+          orders: row.orders,
+          outcome: row.outcome,
+        })),
+      };
+    },
+
+    deleteScenario(id, scenarioId) {
+      const session = take(id);
+      const index = session.scenarios.findIndex((row) => row.id === scenarioId);
+      if (index < 0) {
+        throw new ApiError(404, 'Сценария нет.');
+      }
+      session.scenarios.splice(index, 1);
+      return { removed: scenarioId, scenarios: session.scenarios.length };
     },
 
     movement(id) {

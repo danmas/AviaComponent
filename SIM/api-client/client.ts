@@ -11,6 +11,9 @@
 import type {
   AdvanceResponse,
   PartTypesResponse,
+  RewindResponse,
+  ScenarioListResponse,
+  ScenarioRemovedResponse,
   DecisionResponse,
   RolesResponse,
   SessionResponse,
@@ -153,6 +156,10 @@ export interface Client {
   /** Сохранение каталога. Отказ приходит с причиной — её и показывать. */
   savePartTypes(types: PartTypesResponse['types']): Promise<PartTypesResponse>;
   playback(id: string): Promise<GameRecordBody>;
+  /** Откат к минуте: стирает решения правее, прожитую ветку сохраняет сценарием. */
+  rewind(id: string, to: number): Promise<RewindResponse>;
+  scenarios(id: string): Promise<ScenarioListResponse>;
+  deleteScenario(id: string, scenarioId: string): Promise<ScenarioRemovedResponse>;
   streamUrl(id: string, lastSeq?: number): string;
 }
 
@@ -254,6 +261,21 @@ export function createClient(options: ClientOptions): Client {
     
     playback(id) {
       return call<GameRecordBody>(url(`/sessions/${id}/playback`), { method: 'POST' });
+    },
+
+    rewind(id, to) {
+      return call<RewindResponse>(url(`/sessions/${id}/rewind`), {
+        method: 'POST',
+        body: JSON.stringify({ to }),
+      });
+    },
+    scenarios(id) {
+      return call<ScenarioListResponse>(url(`/sessions/${id}/scenarios`));
+    },
+    deleteScenario(id, scenarioId) {
+      return call<ScenarioRemovedResponse>(url(`/sessions/${id}/scenarios/${scenarioId}`), {
+        method: 'DELETE',
+      });
     },
     streamUrl(id, lastSeq) {
       const wsBase = base.replace(/^http/, 'ws');

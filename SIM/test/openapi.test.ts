@@ -124,7 +124,10 @@ test('описание содержит маршруты версии 1, вкл�
     pathV1('/sessions/{id}/office'),
     pathV1('/sessions/{id}/playback'),
     pathV1('/sessions/{id}/record'),
+    pathV1('/sessions/{id}/rewind'),
     pathV1('/sessions/{id}/roles'),
+    pathV1('/sessions/{id}/scenarios'),
+    pathV1('/sessions/{id}/scenarios/{scenarioId}'),
     pathV1('/sessions/{id}/shop'),
     pathV1('/sessions/{id}/trace'),
   ]);

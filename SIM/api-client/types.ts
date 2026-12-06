@@ -977,5 +977,134 @@ export type FilmResponse = {
   };
 };
 
+/** Схема `RewindResponse` из openapi.json. */
+export type RewindResponse = {
+  readonly apiVersion: string;
+  readonly shift: number;
+  readonly cutoff: number;
+  readonly kept: number;
+  readonly dropped: number;
+  readonly scenario: {
+    readonly id: string;
+    readonly name: string;
+    readonly createdAt: string;
+    readonly cutoff: number;
+    readonly dropped: readonly {
+      readonly type: string;
+      readonly offerId: string;
+      readonly term: string;
+      readonly at: number;
+    }[];
+    readonly kept: readonly {
+      readonly type: string;
+      readonly offerId: string;
+      readonly term: string;
+      readonly at: number;
+    }[];
+    readonly outcome: {
+      readonly balance: number;
+      readonly onTime: number;
+      readonly missed: number;
+      readonly penalties: number;
+    };
+    readonly orders: number;
+  };
+  readonly scenarios: number;
+  readonly office: {
+    readonly layer: string;
+    readonly shift: number;
+    readonly warehouse: {
+      readonly capacity: number;
+      readonly stored: number;
+      readonly filled: number;
+      readonly orders: readonly unknown[];
+    };
+    readonly money: {
+      readonly balance: number;
+      readonly income: number;
+      readonly expense: number;
+    };
+    readonly offers: readonly {
+      readonly id: string;
+      readonly lines: readonly {
+        readonly typeId: string;
+        readonly pieces: number;
+      }[];
+      readonly material: number;
+      readonly blockedArea: null;
+      readonly terms: readonly {
+        readonly kind: string;
+        readonly label: string;
+        readonly shifts: number;
+        readonly payment: number;
+        readonly profit: number;
+        readonly risky: boolean;
+      }[];
+    }[];
+    readonly purchases: readonly {
+      readonly areaId: string;
+      readonly areaName: string;
+      readonly typeId: string;
+      readonly typeName: string;
+      readonly machineClass: string;
+      readonly price: number;
+      readonly opens: readonly string[];
+    }[];
+    readonly orders: readonly {
+      readonly id: string;
+      readonly phase: string;
+      readonly phaseLabel: string;
+      readonly term: string;
+      readonly termLabel: string;
+      readonly risky: boolean;
+      readonly payment: number;
+      readonly due: number;
+      readonly paid: number;
+      readonly result: number;
+      readonly material: number;
+      readonly launchBlocked: null;
+    }[];
+    readonly areas: readonly {
+      readonly areaId: string;
+      readonly areaName: string;
+      readonly load: number;
+      readonly coverage: number;
+    }[];
+    readonly outcome: null;
+    readonly journal: readonly {
+      readonly at: number;
+      readonly action: string;
+      readonly consequence: string;
+    }[];
+  };
+};
+
+/** Схема `ScenarioListResponse` из openapi.json. */
+export type ScenarioListResponse = {
+  readonly apiVersion: string;
+  readonly scenarios: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly createdAt: string;
+    readonly cutoff: number;
+    readonly dropped: number;
+    readonly kept: number;
+    readonly orders: number;
+    readonly outcome: {
+      readonly balance: number;
+      readonly onTime: number;
+      readonly missed: number;
+      readonly penalties: number;
+    };
+  }[];
+};
+
+/** Схема `ScenarioRemovedResponse` из openapi.json. */
+export type ScenarioRemovedResponse = {
+  readonly apiVersion: string;
+  readonly removed: string;
+  readonly scenarios: number;
+};
+
 /** Схема `EventTypes` из openapi.json. */
 export type EventTypes = "shift-started" | "shift-completed" | "metrics-updated" | "decision-applied" | "session-finished";
