@@ -117,6 +117,15 @@ export interface GameState {
   /** Типы деталей, по которым идут партии этой партии. Маршрут живёт в типе. */
   readonly partTypes: readonly PartType[];
   readonly offers: readonly GameOffer[];
+  /**
+   * Показанная порция входящих.
+   *
+   * Раньше порция вычислялась при каждом чтении из номеров решённых заказов, и
+   * решение по одному заказу перенумеровывало остальные: руководитель видел
+   * `offer-15`, а после решения соседа это был уже другой заказ под тем же
+   * местом в списке. Теперь порция — факт партии, как заказы и склад.
+   */
+  readonly incoming: readonly GameOffer[];
   readonly rejected: readonly string[];
   readonly orders: readonly GameOrder[];
   readonly fleet: readonly MachinePassport[];
@@ -297,6 +306,7 @@ export function openGame(options: GameOptions = {}): GameState {
     // редактор каталога менял бы путь, а оплата оставалась прежней.
     catalog: options.catalog ?? priceCatalogOf(partTypes),
     offers: presentedOffers(options.offers ?? GAME_OFFERS),
+    incoming: presentedOffers(options.offers ?? GAME_OFFERS),
     rejected: [],
     orders: [],
     fleet: options.fleet ?? gameFleet(),
@@ -376,10 +386,31 @@ function postPay(state: GameState, amount: number, at: number, ref: string): Gam
  * они кончились — следующая порция. Порция выводится из уже известных номеров,
  * поэтому она детерминирована и команда по ней проходит при повторе.
  */
+/**
+ * Подвоз следующей порции, когда текущая решена.
+ *
+ * Записываем порцию в состояние, а не отдаём «вычисленную на чтение»: иначе
+ * решение по заказу новой порции снова поднимает `top` и соседи меняют номера.
+ * Порция обязана быть неизменной, пока её не решат целиком.
+ */
+function refillIncoming(state: GameState): GameState {
+  const taken = new Set([...state.orders.map((order) => order.id), ...state.rejected]);
+  const pending = state.incoming.filter((offer) => !taken.has(offer.id));
+  if (pending.length > 0) {
+    return state;
+  }
+  return { ...state, incoming: nextPortion(state, taken) };
+}
+
 export function visibleOffers(state: GameState): readonly GameOffer[] {
   const taken = new Set([...state.orders.map((order) => order.id), ...state.rejected]);
-  const pending = state.offers.filter((offer) => !taken.has(offer.id));
-  return pending.length > 0 ? pending : nextPortion(state, taken);
+  // Пока в показанной порции есть нерешённый заказ — показываем её же.
+  // Новых не подвозим: иначе список входящих перестаёт быть очередью.
+  const pending = state.incoming.filter((offer) => !taken.has(offer.id));
+  if (pending.length > 0) {
+    return pending;
+  }
+  return nextPortion(state, taken);
 }
 
 function offerById(state: GameState, offerId: string): GameOffer {
@@ -420,7 +451,7 @@ export function take(state: GameState, offerId: string, term: TermKind, at: numb
     paid: 0,
   };
   const next = note(
-    { ...state, orders: [...state.orders, order] },
+    refillIncoming({ ...state, orders: [...state.orders, order] }),
     moment,
     'take-order',
     offer.id,
@@ -435,7 +466,7 @@ export function reject(state: GameState, offerId: string, at: number): GameState
   const moment = atMinute(at);
   offerById(state, offerId);
   return note(
-    { ...state, rejected: [...state.rejected, offerId].sort() },
+    refillIncoming({ ...state, rejected: [...state.rejected, offerId].sort() }),
     moment,
     'reject-order',
     offerId,
@@ -650,20 +681,42 @@ function commandRank(command: GameCommand): number {
   }
 }
 
-function commandKey(command: GameCommand): string {
+/**
+ * Номер заказа в ключе — числом, а не строкой.
+ *
+ * Строковое сравнение поставило бы `offer-100` раньше `offer-92`. Замер на 730
+ * сменах этого не потребовал: прогон шёл чисто и со строковым ключом, потому
+ * что заказы приходят по возрастанию номеров. Но порядок команд не должен
+ * зависеть от того, как совпали номера: цена защиты — две строки.
+ */
+function offerNumberOf(id: string): number {
+  const match = /^offer-(\d+)$/.exec(id);
+  return match?.[1] === undefined ? Number.MAX_SAFE_INTEGER : Number(match[1]);
+}
+
+/** Ключ для порядка команд: номер заказа числом, дальше — текст. */
+function commandKey(command: GameCommand): [number, string] {
   switch (command.type) {
     case 'take':
     case 'reject':
-      return command.offerId;
+      return [offerNumberOf(command.offerId), command.offerId];
     case 'buy':
-      return `${command.areaId}:${command.typeId}`;
+      return [0, `${command.areaId}:${command.typeId}`];
     case 'launch':
-      return command.orderId;
+      return [offerNumberOf(command.orderId), command.orderId];
     default: {
       const unknown: never = command;
       return unknown;
     }
   }
+}
+
+/** Сравнение ключей: сначала номер, потом текст. */
+function keyOrder(left: [number, string], right: [number, string]): number {
+  if (left[0] !== right[0]) {
+    return left[0] - right[0];
+  }
+  return left[1] < right[1] ? -1 : left[1] > right[1] ? 1 : 0;
 }
 
 export function replay(commands: readonly GameCommand[], options: GameOptions = {}): GameState {
@@ -675,9 +728,7 @@ export function replay(commands: readonly GameCommand[], options: GameOptions = 
     if (rank !== 0) {
       return rank;
     }
-    const leftKey = commandKey(left);
-    const rightKey = commandKey(right);
-    return leftKey < rightKey ? -1 : leftKey > rightKey ? 1 : 0;
+    return keyOrder(commandKey(left), commandKey(right));
   });
   let state = openGame(options);
   for (const command of ordered) {

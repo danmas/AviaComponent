@@ -111,10 +111,14 @@ test('описание содержит маршруты версии 1, вкл�
   const api = readOpenApi();
   const paths = Object.keys(api.paths ?? {}).sort();
   assert.deepEqual(paths, [
+    pathV1('/areas'),
+    pathV1('/part-types'),
+    pathV1('/resources'),
     pathV1('/sessions'),
     pathV1('/sessions/{id}'),
     pathV1('/sessions/{id}/advance'),
     pathV1('/sessions/{id}/decisions'),
+    pathV1('/sessions/{id}/film'),
     pathV1('/sessions/{id}/game-shop'),
     pathV1('/sessions/{id}/movement'),
     pathV1('/sessions/{id}/office'),

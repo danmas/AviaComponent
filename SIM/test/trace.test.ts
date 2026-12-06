@@ -11,7 +11,8 @@ import { runStand } from '../run/run.ts';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const repo = path.resolve(root, '..');
 const FIXTURE = path.join(root, 'test', 'fixtures', 'trace', 'clean-incoming-seed42.json');
-const EXAMPLE = path.join(repo, 'docs', 'TRACE-EXAMPLE.json');
+// Пример для стороннего разработчика переехал в подпапку; путь смотрит туда.
+const EXAMPLE = path.join(repo, 'docs', 'TZ_for_extern_ai', 'TRACE-EXAMPLE.json');
 const RUN_FIXTURE = path.join(root, 'test', 'fixtures', 'run-clean-none-20261126.json');
 
 /** Объём JSON следа без apiVersion. Замер clean/incoming, seed 42, 12 смен, без решений. */

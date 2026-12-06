@@ -8,9 +8,10 @@ import type { PriorityOrder } from '../plant/engine.ts';
 import { shopSlice } from '../plant/state.ts';
 import type { PlantState } from '../plant/state.ts';
 import { readCatalog } from '../plant/catalog.ts';
+import { buildFilm, type Film } from '../run/film.ts';
 import type { PartType } from '../plant/stand.ts';
 import { ordersFor } from '../run/catalog.ts';
-import { gameTrace, officeAt, replay, shopAt, type GameCommand, type OfficeBody } from '../run/game.ts';
+import { gameTrace, officeAt, outcomeSnapshot, replay, settle, shopAt, type GameCommand, type OfficeBody } from '../run/game.ts';
 import { readRecord, recordOf, type GameRecord } from '../run/record.ts';
 import { EXPECTED, LEVEL_NAMES, OVERLAY_NAMES, type LevelName, type OverlayName } from '../run/levels.ts';
 import { type OrderChoice } from '../run/run.ts';
@@ -22,7 +23,7 @@ import { fourMetrics, summarySlice, type FourMetrics, type MetricId } from '../s
 import { STAGE_LABEL } from '../system/preparation.ts';
 import type { SystemRecords } from '../system/types.ts';
 import { replayWithinWindow, trimToWindow, type ReplaySlice } from './stream.ts';
-import type { ApiVersion } from './version.ts';
+import { API_VERSION, type ApiVersion } from './version.ts';
 
 export const DECISION_TYPES = ['priority', 'accept-order', 'defer-order'] as const;
 
@@ -596,6 +597,8 @@ export interface SessionStore {
   decide(id: string, input: DecisionInput): { decision: DecisionRow; journal: DecisionRecord; event: SessionEvent };
   advance(id: string): { currentShift: number; summary: SummaryBody; events: readonly SessionEvent[] };
   trace(id: string): Trace;
+  /** Фильм партии: самодостаточный слепок для внешнего рисовальщика. */
+  film(id: string): Film;
   office(id: string, shift?: number, minute?: number, settled?: boolean): OfficeBody;
   officeAct(id: string, input: OfficeActInput): OfficeBody;
   movement(id: string): Trace;
@@ -714,6 +717,24 @@ export function createSessionStore(): SessionStore {
         const message = error instanceof Error ? error.message : 'Срез цеха игры недоступен.';
         throw new ApiError(400, message);
       }
+    },
+
+    film(id) {
+      const session = take(id);
+      const state = replay(session.gameCommands, {
+        partTypes: session.partTypes,
+        seed: session.seed,
+        horizonShifts: session.horizonShifts,
+      });
+      const outcome = outcomeSnapshot(settle(state));
+      return buildFilm({
+        state,
+        level: session.level,
+        overlay: session.overlay,
+        commands: session.gameCommands,
+        apiVersion: API_VERSION,
+        outcome,
+      });
     },
 
     roles(id, shift) {

@@ -330,6 +330,13 @@ async function main(): Promise<void> {
     record('GameShopResponse', (await app.inject({ method: 'GET', url: pathV1(`/sessions/${gameShopId}/game-shop?shift=0`) })).json());
     record('GameShopResponse', (await app.inject({ method: 'GET', url: pathV1(`/sessions/${gameShopId}/game-shop?shift=1`) })).json());
 
+    // Справочник цеха: нужен до первой партии, поэтому снимается без сессии.
+    record('AreasResponse', (await app.inject({ method: 'GET', url: pathV1('/areas') })).json());
+    record('ResourcesResponse', (await app.inject({ method: 'GET', url: pathV1('/resources') })).json());
+    record('PartTypesResponse', (await app.inject({ method: 'GET', url: pathV1('/part-types') })).json());
+    // Фильм: тот же прогон с решениями, что и слепок для рисовальщика.
+    record('FilmResponse', (await app.inject({ method: 'GET', url: pathV1(`/sessions/${playedId}/film`) })).json());
+
     const openapi = {
       x_generated: true,
       'x-generated-by': 'node --experimental-strip-types api/schema.ts',
@@ -479,6 +486,47 @@ async function main(): Promise<void> {
             responses: {
               200: { description: 'Кабинет после решения', content: { 'application/json': { schema: { $ref: '#/components/schemas/OfficeResponse' } } } },
               409: { description: 'Решение отклонено', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            },
+          },
+        },
+        [pathV1('/areas')]: {
+          get: {
+            summary: 'Справочник цеха: участки и станки',
+            responses: {
+              200: { description: 'Схема цеха', content: { 'application/json': { schema: { $ref: '#/components/schemas/AreasResponse' } } } },
+            },
+          },
+        },
+        [pathV1('/resources')]: {
+          get: {
+            summary: 'Станки и типы станков',
+            responses: {
+              200: { description: 'Станки', content: { 'application/json': { schema: { $ref: '#/components/schemas/ResourcesResponse' } } } },
+            },
+          },
+        },
+        [pathV1('/part-types')]: {
+          get: {
+            summary: 'Каталог типов деталей: маршрут живёт в типе',
+            responses: {
+              200: { description: 'Каталог', content: { 'application/json': { schema: { $ref: '#/components/schemas/PartTypesResponse' } } } },
+            },
+          },
+          put: {
+            summary: 'Сохранить каталог типов',
+            responses: {
+              200: { description: 'Каталог сохранён', content: { 'application/json': { schema: { $ref: '#/components/schemas/PartTypesResponse' } } } },
+              400: { description: 'Каталог отклонён', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            },
+          },
+        },
+        [pathV1('/sessions/{id}/film')]: {
+          get: {
+            summary: 'Фильм партии: самодостаточный слепок для внешнего рисовальщика',
+            parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+            responses: {
+              200: { description: 'Фильм', content: { 'application/json': { schema: { $ref: '#/components/schemas/FilmResponse' } } } },
+              404: { description: 'Сессия не найдена', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
             },
           },
         },

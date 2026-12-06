@@ -10,7 +10,6 @@
  */
 import type {
   AdvanceResponse,
-  PartTypeRow,
   PartTypesResponse,
   DecisionResponse,
   RolesResponse,
@@ -152,7 +151,7 @@ export interface Client {
   /** Каталог типов деталей: маршрут живёт внутри типа. */
   partTypes(): Promise<PartTypesResponse>;
   /** Сохранение каталога. Отказ приходит с причиной — её и показывать. */
-  savePartTypes(types: readonly PartTypeRow[]): Promise<PartTypesResponse>;
+  savePartTypes(types: PartTypesResponse['types']): Promise<PartTypesResponse>;
   playback(id: string): Promise<GameRecordBody>;
   streamUrl(id: string, lastSeq?: number): string;
 }

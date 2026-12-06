@@ -753,28 +753,229 @@ export type GameShopResponse = {
   };
 };
 
+/** Схема `AreasResponse` из openapi.json. */
+export type AreasResponse = {
+  readonly apiVersion: string;
+  readonly areas: readonly {
+    readonly areaId: string;
+    readonly areaName: string;
+    readonly role: string;
+    readonly machineClass: string | null;
+    readonly machineClassLabel: string | null;
+    readonly decidesFitness: boolean;
+    readonly routeStep: number;
+    readonly evidenceNote: string;
+  }[];
+  readonly resources: readonly {
+    readonly id: string;
+    readonly areaId: string;
+    readonly machineClass: string;
+    readonly typeId: string;
+    readonly typeName: string;
+    readonly speed: number;
+    readonly chargePieces: number | null;
+  }[];
+};
+
+/** Схема `ResourcesResponse` из openapi.json. */
+export type ResourcesResponse = {
+  readonly apiVersion: string;
+  readonly resources: readonly {
+    readonly id: string;
+    readonly areaId: string;
+    readonly machineClass: string;
+    readonly typeId: string;
+    readonly typeName: string;
+    readonly speed: number;
+    readonly chargePieces: number | null;
+  }[];
+  readonly machineTypes: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly speed: number;
+    readonly chargePieces: number | null;
+  }[];
+};
+
+/** Схема `PartTypesResponse` из openapi.json. */
+export type PartTypesResponse = {
+  readonly apiVersion: string;
+  readonly source: string;
+  readonly types: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly route: readonly {
+      readonly areaId: string;
+      readonly machineClass: string | null;
+      readonly baseMinutes: number;
+      readonly spread: number;
+      readonly effort: {
+        readonly kind: string;
+        readonly amount: number;
+      } | null;
+    }[];
+  }[];
+};
+
+/** Схема `FilmResponse` из openapi.json. */
+export type FilmResponse = {
+  readonly apiVersion: string;
+  readonly filmVersion: number;
+  readonly meta: {
+    readonly seed: number;
+    readonly level: string;
+    readonly overlay: string;
+    readonly horizonShifts: number;
+    readonly shiftMinutes: number;
+    readonly note: string;
+  };
+  readonly areas: readonly {
+    readonly areaId: string;
+    readonly areaName: string;
+    readonly role: string;
+    readonly machineClass: string | null;
+    readonly machineClassLabel: string | null;
+    readonly decidesFitness: boolean;
+    readonly routeStep: number;
+    readonly evidenceNote: string;
+  }[];
+  readonly resources: readonly {
+    readonly id: string;
+    readonly areaId: string;
+    readonly machineClass: string;
+    readonly typeId: string;
+    readonly typeName: string;
+    readonly speed: number;
+    readonly chargePieces: number | null;
+  }[];
+  readonly machineTypes: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly speed: number;
+    readonly chargePieces: number | null;
+  }[];
+  readonly partTypes: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly route: readonly {
+      readonly machineClass: string | null;
+      readonly areaId: string;
+      readonly baseMinutes: number;
+      readonly spread: number;
+      readonly effort: {
+        readonly kind: string;
+        readonly amount: number;
+      } | null;
+    }[];
+  }[];
+  readonly prices: readonly {
+    readonly typeId: string;
+    readonly pricePerPiece: number;
+    readonly materialPerPiece: number;
+  }[];
+  readonly orders: readonly {
+    readonly id: string;
+    readonly typeIds: readonly string[];
+    readonly pieces: number;
+    readonly batchIds: readonly string[];
+    readonly launchedAt: number;
+  }[];
+  readonly commands: readonly {
+    readonly type: string;
+    readonly offerId?: string;
+    readonly term?: string;
+    readonly at: number;
+    readonly orderId?: string;
+  }[];
+  readonly events: readonly {
+    readonly at: number;
+    readonly type: string;
+    readonly decisionType?: string;
+    readonly batchId?: string;
+    readonly appliedAt?: number;
+    readonly rank: null;
+    readonly orderId?: string;
+    readonly contractDue?: number;
+    readonly appearedAt?: number;
+    readonly qty?: number;
+    readonly operationId?: string;
+    readonly areaId?: string;
+    readonly readyAt?: number;
+    readonly resourceId: string | null;
+    readonly startedAt?: number;
+    readonly partId?: string;
+    readonly typeId?: string;
+    readonly sequence?: number;
+    readonly done?: number;
+    readonly good?: number;
+  }[];
+  readonly frames: readonly {
+    readonly shift: number;
+    readonly at: number;
+    readonly metrics: {
+      readonly portfolio: {
+        readonly value: {
+          readonly openCount: number;
+          readonly remainderNormHours: number;
+          readonly ordersWithoutNorm: number;
+        };
+        readonly coverage: number;
+      };
+      readonly overload: {
+        readonly value: {
+          readonly overloadedCount: number;
+          readonly queueByUnit: readonly unknown[];
+        };
+        readonly coverage: number;
+      };
+      readonly acceptedShift: {
+        readonly value: {
+          readonly normHours: number;
+          readonly masterCloses: number;
+          readonly workerCloses: number;
+          readonly duplicateFacts: number;
+        };
+        readonly coverage: number;
+      };
+      readonly scheduleRisk: {
+        readonly value: {
+          readonly overdue: number;
+          readonly onTime: number;
+          readonly unevaluated: number;
+        };
+        readonly coverage: number;
+      };
+    };
+    readonly batches: readonly {
+      readonly batchId: string;
+      readonly areaId: string;
+      readonly status: string;
+      readonly waitedMinutes: number;
+    }[];
+    readonly parts: readonly {
+      readonly partId: string;
+      readonly batchId: string;
+      readonly typeId: string;
+      readonly areaId: string;
+      readonly status: string;
+      readonly sequence: number;
+      readonly waitedMinutes: number;
+    }[];
+    readonly machines: readonly {
+      readonly id: string;
+      readonly machineClass: string;
+      readonly busy: boolean;
+      readonly partId: null;
+      readonly partIds: readonly unknown[];
+    }[];
+  }[];
+  readonly outcome: {
+    readonly balance: number;
+    readonly onTime: number;
+    readonly missed: number;
+    readonly penalties: number;
+  };
+};
+
 /** Схема `EventTypes` из openapi.json. */
 export type EventTypes = "shift-started" | "shift-completed" | "metrics-updated" | "decision-applied" | "session-finished";
-
-/** Шаг маршрута типа. Маршрут принадлежит типу, отдельного списка нет. */
-export interface PartTypeStep {
-  readonly areaId: string;
-  readonly machineClass: string | null;
-  readonly baseMinutes: number;
-  readonly spread: number;
-  readonly effort: { readonly kind: string; readonly amount: number } | null;
-}
-
-/** Тип детали. */
-export interface PartTypeRow {
-  readonly id: string;
-  readonly name: string;
-  readonly route: readonly PartTypeStep[];
-}
-
-/** Каталог типов: откуда взят и какие типы. */
-export interface PartTypesResponse {
-  readonly apiVersion: string;
-  readonly source: 'file' | 'default';
-  readonly types: readonly PartTypeRow[];
-}

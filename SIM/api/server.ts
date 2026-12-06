@@ -3,6 +3,9 @@ import Fastify from 'fastify';
 import type { FastifyInstance } from 'fastify';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
 
 import { decideCors, originFromEnv, type CorsConfig } from './cors.ts';
 import {
@@ -16,6 +19,7 @@ import {
 } from './sessions.ts';
 import { replayWithinWindow, trimToWindow, type WindowExceeded } from './stream.ts';
 import { readCatalog, writeCatalog } from '../plant/catalog.ts';
+import { machineTypeCatalog, resourceCatalog, standCatalog } from '../plant/standView.ts';
 import { SUPPORTED_VERSIONS, VERSION_PREFIX, pathV1, unknownVersionBody, versioned } from './version.ts';
 
 /**
@@ -194,6 +198,48 @@ export async function buildApp(
     return reply.status(201).send(versioned(created));
   });
 
+  // Справочник цеха: схема нужна до первой партии, поэтому отдельно от сессии.
+  app.get(pathV1('/areas'), {
+    schema: { response: { 200: anyObject } },
+  }, async (_request, reply) => {
+    const catalog = standCatalog();
+    return reply.send(versioned({ areas: catalog.areas, resources: catalog.resources }));
+  });
+
+  app.get(pathV1('/resources'), {
+    schema: { response: { 200: anyObject } },
+  }, async (_request, reply) => {
+    return reply.send(versioned({
+      resources: resourceCatalog(),
+      machineTypes: machineTypeCatalog(),
+    }));
+  });
+
+  // Схема контракта: раздаётся тот же файл, что собран и проверен тестами.
+  // Сборка на лету дала бы третий вариант схемы.
+  app.get(pathV1('/openapi.json'), {
+    schema: { response: { 200: anyObject } },
+  }, async (_request, reply) => {
+    // Отдаём сырые байты файла, а не разобранный объект: Fastify сериализует
+    // объект по-своему, и «та же схема» расходится с файлом побайтово.
+    const file = path.join(here, 'openapi.json');
+    return reply.type('application/json; charset=utf-8').send(fs.readFileSync(file, 'utf8'));
+  });
+
+  app.get(pathV1('/docs'), {
+    schema: { response: { 200: anyObject } },
+  }, async (_request, reply) => {
+    const file = path.join(here, 'openapi.json');
+    const schema = JSON.parse(fs.readFileSync(file, 'utf8')) as { paths?: Record<string, unknown> };
+    const paths = Object.keys(schema.paths ?? {}).sort();
+    const rows = paths.map((row) => `<li><code>${row}</code></li>`).join('');
+    const html = `<!doctype html><meta charset="utf-8"><title>Контракт v1</title>
+<h1>Контракт API v1</h1>
+<p>Схема: <a href="/v1/openapi.json">/v1/openapi.json</a></p>
+<ul>${rows}</ul>`;
+    return reply.type('text/html; charset=utf-8').send(html);
+  });
+
   // Каталог типов: маршрут принадлежит типу, отдельного списка маршрутов нет.
   app.get(pathV1('/part-types'), {
     schema: { response: { 200: anyObject, 400: errorBody } },
@@ -236,6 +282,14 @@ export async function buildApp(
     }
     const saved = readCatalog();
     return reply.send(versioned({ source: saved.source, types: saved.types.length, saved: true }));
+  });
+
+  // Фильм: самодостаточный слепок партии для внешнего рисовальщика.
+  app.get(pathV1('/sessions/:id/film'), {
+    schema: { response: { 200: anyObject, 400: errorBody, 404: errorBody } },
+  }, async (request) => {
+    const { id } = request.params as { id: string };
+    return versioned(store.film(id));
   });
 
   app.get(pathV1('/sessions/:id'), {

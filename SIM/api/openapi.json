@@ -503,6 +503,119 @@
         }
       }
     },
+    "/v1/areas": {
+      "get": {
+        "summary": "Справочник цеха: участки и станки",
+        "responses": {
+          "200": {
+            "description": "Схема цеха",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AreasResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/resources": {
+      "get": {
+        "summary": "Станки и типы станков",
+        "responses": {
+          "200": {
+            "description": "Станки",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourcesResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/part-types": {
+      "get": {
+        "summary": "Каталог типов деталей: маршрут живёт в типе",
+        "responses": {
+          "200": {
+            "description": "Каталог",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartTypesResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Сохранить каталог типов",
+        "responses": {
+          "200": {
+            "description": "Каталог сохранён",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartTypesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Каталог отклонён",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sessions/{id}/film": {
+      "get": {
+        "summary": "Фильм партии: самодостаточный слепок для внешнего рисовальщика",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Фильм",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilmResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Сессия не найдена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/sessions/{id}/advance": {
       "post": {
         "summary": "Шаг на следующую смену",
@@ -1001,7 +1114,7 @@
             }
           },
           "minutesPerSecond": {
-            "type": "integer"
+            "type": "number"
           }
         },
         "required": [
@@ -3625,6 +3738,926 @@
           "layer",
           "reality",
           "shift"
+        ]
+      },
+      "AreasResponse": {
+        "type": "object",
+        "properties": {
+          "apiVersion": {
+            "type": "string"
+          },
+          "areas": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "areaId": {
+                  "type": "string"
+                },
+                "areaName": {
+                  "type": "string"
+                },
+                "role": {
+                  "type": "string"
+                },
+                "machineClass": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "machineClassLabel": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "decidesFitness": {
+                  "type": "boolean"
+                },
+                "routeStep": {
+                  "type": "integer"
+                },
+                "evidenceNote": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "areaId",
+                "areaName",
+                "decidesFitness",
+                "evidenceNote",
+                "machineClass",
+                "machineClassLabel",
+                "role",
+                "routeStep"
+              ]
+            }
+          },
+          "resources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "areaId": {
+                  "type": "string"
+                },
+                "machineClass": {
+                  "type": "string"
+                },
+                "typeId": {
+                  "type": "string"
+                },
+                "typeName": {
+                  "type": "string"
+                },
+                "speed": {
+                  "type": "integer"
+                },
+                "chargePieces": {
+                  "type": "integer",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "areaId",
+                "chargePieces",
+                "id",
+                "machineClass",
+                "speed",
+                "typeId",
+                "typeName"
+              ]
+            }
+          }
+        },
+        "required": [
+          "apiVersion",
+          "areas",
+          "resources"
+        ]
+      },
+      "ResourcesResponse": {
+        "type": "object",
+        "properties": {
+          "apiVersion": {
+            "type": "string"
+          },
+          "resources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "areaId": {
+                  "type": "string"
+                },
+                "machineClass": {
+                  "type": "string"
+                },
+                "typeId": {
+                  "type": "string"
+                },
+                "typeName": {
+                  "type": "string"
+                },
+                "speed": {
+                  "type": "integer"
+                },
+                "chargePieces": {
+                  "type": "integer",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "areaId",
+                "chargePieces",
+                "id",
+                "machineClass",
+                "speed",
+                "typeId",
+                "typeName"
+              ]
+            }
+          },
+          "machineTypes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "speed": {
+                  "type": "integer"
+                },
+                "chargePieces": {
+                  "type": "integer",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "chargePieces",
+                "id",
+                "name",
+                "speed"
+              ]
+            }
+          }
+        },
+        "required": [
+          "apiVersion",
+          "machineTypes",
+          "resources"
+        ]
+      },
+      "PartTypesResponse": {
+        "type": "object",
+        "properties": {
+          "apiVersion": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "route": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "areaId": {
+                        "type": "string"
+                      },
+                      "machineClass": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "baseMinutes": {
+                        "type": "integer"
+                      },
+                      "spread": {
+                        "type": "number"
+                      },
+                      "effort": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string"
+                          },
+                          "amount": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "amount",
+                          "kind"
+                        ],
+                        "nullable": true
+                      }
+                    },
+                    "required": [
+                      "areaId",
+                      "baseMinutes",
+                      "effort",
+                      "machineClass",
+                      "spread"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "route"
+              ]
+            }
+          }
+        },
+        "required": [
+          "apiVersion",
+          "source",
+          "types"
+        ]
+      },
+      "FilmResponse": {
+        "type": "object",
+        "properties": {
+          "apiVersion": {
+            "type": "string"
+          },
+          "filmVersion": {
+            "type": "integer"
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "seed": {
+                "type": "integer"
+              },
+              "level": {
+                "type": "string"
+              },
+              "overlay": {
+                "type": "string"
+              },
+              "horizonShifts": {
+                "type": "integer"
+              },
+              "shiftMinutes": {
+                "type": "integer"
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "horizonShifts",
+              "level",
+              "note",
+              "overlay",
+              "seed",
+              "shiftMinutes"
+            ]
+          },
+          "areas": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "areaId": {
+                  "type": "string"
+                },
+                "areaName": {
+                  "type": "string"
+                },
+                "role": {
+                  "type": "string"
+                },
+                "machineClass": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "machineClassLabel": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "decidesFitness": {
+                  "type": "boolean"
+                },
+                "routeStep": {
+                  "type": "integer"
+                },
+                "evidenceNote": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "areaId",
+                "areaName",
+                "decidesFitness",
+                "evidenceNote",
+                "machineClass",
+                "machineClassLabel",
+                "role",
+                "routeStep"
+              ]
+            }
+          },
+          "resources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "areaId": {
+                  "type": "string"
+                },
+                "machineClass": {
+                  "type": "string"
+                },
+                "typeId": {
+                  "type": "string"
+                },
+                "typeName": {
+                  "type": "string"
+                },
+                "speed": {
+                  "type": "integer"
+                },
+                "chargePieces": {
+                  "type": "integer",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "areaId",
+                "chargePieces",
+                "id",
+                "machineClass",
+                "speed",
+                "typeId",
+                "typeName"
+              ]
+            }
+          },
+          "machineTypes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "speed": {
+                  "type": "integer"
+                },
+                "chargePieces": {
+                  "type": "integer",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "chargePieces",
+                "id",
+                "name",
+                "speed"
+              ]
+            }
+          },
+          "partTypes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "route": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "machineClass": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "areaId": {
+                        "type": "string"
+                      },
+                      "baseMinutes": {
+                        "type": "integer"
+                      },
+                      "spread": {
+                        "type": "number"
+                      },
+                      "effort": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string"
+                          },
+                          "amount": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "amount",
+                          "kind"
+                        ],
+                        "nullable": true
+                      }
+                    },
+                    "required": [
+                      "areaId",
+                      "baseMinutes",
+                      "effort",
+                      "machineClass",
+                      "spread"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "route"
+              ]
+            }
+          },
+          "prices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "typeId": {
+                  "type": "string"
+                },
+                "pricePerPiece": {
+                  "type": "integer"
+                },
+                "materialPerPiece": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "materialPerPiece",
+                "pricePerPiece",
+                "typeId"
+              ]
+            }
+          },
+          "orders": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "typeIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "pieces": {
+                  "type": "integer"
+                },
+                "batchIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "launchedAt": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "batchIds",
+                "id",
+                "launchedAt",
+                "pieces",
+                "typeIds"
+              ]
+            }
+          },
+          "commands": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "offerId": {
+                  "type": "string"
+                },
+                "term": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "integer"
+                },
+                "orderId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "at",
+                "type"
+              ]
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "integer"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "decisionType": {
+                  "type": "string"
+                },
+                "batchId": {
+                  "type": "string"
+                },
+                "appliedAt": {
+                  "type": "integer"
+                },
+                "rank": {
+                  "type": "null",
+                  "nullable": true
+                },
+                "orderId": {
+                  "type": "string"
+                },
+                "contractDue": {
+                  "type": "integer"
+                },
+                "appearedAt": {
+                  "type": "integer"
+                },
+                "qty": {
+                  "type": "integer"
+                },
+                "operationId": {
+                  "type": "string"
+                },
+                "areaId": {
+                  "type": "string"
+                },
+                "readyAt": {
+                  "type": "integer"
+                },
+                "resourceId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "startedAt": {
+                  "type": "integer"
+                },
+                "partId": {
+                  "type": "string"
+                },
+                "typeId": {
+                  "type": "string"
+                },
+                "sequence": {
+                  "type": "integer"
+                },
+                "done": {
+                  "type": "integer"
+                },
+                "good": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "at",
+                "type"
+              ]
+            }
+          },
+          "frames": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "shift": {
+                  "type": "integer"
+                },
+                "at": {
+                  "type": "integer"
+                },
+                "metrics": {
+                  "type": "object",
+                  "properties": {
+                    "portfolio": {
+                      "type": "object",
+                      "properties": {
+                        "value": {
+                          "type": "object",
+                          "properties": {
+                            "openCount": {
+                              "type": "integer"
+                            },
+                            "remainderNormHours": {
+                              "type": "integer"
+                            },
+                            "ordersWithoutNorm": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "openCount",
+                            "ordersWithoutNorm",
+                            "remainderNormHours"
+                          ]
+                        },
+                        "coverage": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "coverage",
+                        "value"
+                      ]
+                    },
+                    "overload": {
+                      "type": "object",
+                      "properties": {
+                        "value": {
+                          "type": "object",
+                          "properties": {
+                            "overloadedCount": {
+                              "type": "integer"
+                            },
+                            "queueByUnit": {
+                              "type": "array",
+                              "items": {}
+                            }
+                          },
+                          "required": [
+                            "overloadedCount",
+                            "queueByUnit"
+                          ]
+                        },
+                        "coverage": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "coverage",
+                        "value"
+                      ]
+                    },
+                    "acceptedShift": {
+                      "type": "object",
+                      "properties": {
+                        "value": {
+                          "type": "object",
+                          "properties": {
+                            "normHours": {
+                              "type": "integer"
+                            },
+                            "masterCloses": {
+                              "type": "integer"
+                            },
+                            "workerCloses": {
+                              "type": "integer"
+                            },
+                            "duplicateFacts": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "duplicateFacts",
+                            "masterCloses",
+                            "normHours",
+                            "workerCloses"
+                          ]
+                        },
+                        "coverage": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "coverage",
+                        "value"
+                      ]
+                    },
+                    "scheduleRisk": {
+                      "type": "object",
+                      "properties": {
+                        "value": {
+                          "type": "object",
+                          "properties": {
+                            "overdue": {
+                              "type": "integer"
+                            },
+                            "onTime": {
+                              "type": "integer"
+                            },
+                            "unevaluated": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "onTime",
+                            "overdue",
+                            "unevaluated"
+                          ]
+                        },
+                        "coverage": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "coverage",
+                        "value"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "acceptedShift",
+                    "overload",
+                    "portfolio",
+                    "scheduleRisk"
+                  ]
+                },
+                "batches": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "batchId": {
+                        "type": "string"
+                      },
+                      "areaId": {
+                        "type": "string"
+                      },
+                      "status": {
+                        "type": "string"
+                      },
+                      "waitedMinutes": {
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "areaId",
+                      "batchId",
+                      "status",
+                      "waitedMinutes"
+                    ]
+                  }
+                },
+                "parts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "partId": {
+                        "type": "string"
+                      },
+                      "batchId": {
+                        "type": "string"
+                      },
+                      "typeId": {
+                        "type": "string"
+                      },
+                      "areaId": {
+                        "type": "string"
+                      },
+                      "status": {
+                        "type": "string"
+                      },
+                      "sequence": {
+                        "type": "integer"
+                      },
+                      "waitedMinutes": {
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "areaId",
+                      "batchId",
+                      "partId",
+                      "sequence",
+                      "status",
+                      "typeId",
+                      "waitedMinutes"
+                    ]
+                  }
+                },
+                "machines": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "machineClass": {
+                        "type": "string"
+                      },
+                      "busy": {
+                        "type": "boolean"
+                      },
+                      "partId": {
+                        "type": "null",
+                        "nullable": true
+                      },
+                      "partIds": {
+                        "type": "array",
+                        "items": {}
+                      }
+                    },
+                    "required": [
+                      "busy",
+                      "id",
+                      "machineClass",
+                      "partId",
+                      "partIds"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "at",
+                "batches",
+                "machines",
+                "metrics",
+                "parts",
+                "shift"
+              ]
+            }
+          },
+          "outcome": {
+            "type": "object",
+            "properties": {
+              "balance": {
+                "type": "integer"
+              },
+              "onTime": {
+                "type": "integer"
+              },
+              "missed": {
+                "type": "integer"
+              },
+              "penalties": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "balance",
+              "missed",
+              "onTime",
+              "penalties"
+            ]
+          }
+        },
+        "required": [
+          "apiVersion",
+          "areas",
+          "commands",
+          "events",
+          "filmVersion",
+          "frames",
+          "machineTypes",
+          "meta",
+          "orders",
+          "outcome",
+          "partTypes",
+          "prices",
+          "resources"
         ]
       },
       "EventTypes": {
