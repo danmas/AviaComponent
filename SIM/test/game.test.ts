@@ -497,6 +497,54 @@ test('кабинет по HTTP не отдаёт цех и принимает в
   }
 });
 
+test('кабинет отдаёт минуту, на которую посчитан', async () => {
+  // Решение принимается с `at` = минута кабинета. Клиент обязан брать её из
+  // ответа: `shift * 720` — это граница смены, и внутри смены она в прошлом.
+  // Раньше поля не было вовсе, клиент подставлял `undefined`, и ЛЮБОЕ решение
+  // отбивалось 400 «body must have required property 'at'».
+  const app = await buildApp();
+  try {
+    const created = await app.inject({
+      method: 'POST',
+      url: pathV1('/sessions'),
+      payload: { seed: 42, level: 'clean', overlay: 'incoming', endless: true },
+    });
+    const id = (created.json() as { id: string }).id;
+
+    const start = (await app.inject({ method: 'GET', url: pathV1(`/sessions/${id}/office`) })).json() as {
+      minute: number;
+      shift: number;
+    };
+    assert.equal(start.minute, 0, 'на нулевой смене минута кабинета — ноль');
+
+    await app.inject({ method: 'POST', url: pathV1(`/sessions/${id}/advance`) });
+    await app.inject({ method: 'POST', url: pathV1(`/sessions/${id}/advance`) });
+    const after = (await app.inject({ method: 'GET', url: pathV1(`/sessions/${id}/office`) })).json() as {
+      minute: number;
+      shift: number;
+    };
+    assert.equal(after.minute, after.shift * 720, 'на границе смены минута равна границе');
+
+    // Минута ВНУТРИ смены: здесь `minute` обязан отличаться от `shift * 720`,
+    // иначе клиент, взявший границу, попадёт в прошлое.
+    const mid = (
+      await app.inject({ method: 'GET', url: pathV1(`/sessions/${id}/office?minute=1600`) })
+    ).json() as { minute: number; shift: number };
+    assert.equal(mid.minute, 1600, 'кабинет считает на запрошенную минуту');
+    assert.notEqual(mid.minute, mid.shift * 720, 'внутри смены минута не равна границе');
+
+    // Решение по этой минуте обязано пройти.
+    const taken = await app.inject({
+      method: 'POST',
+      url: pathV1(`/sessions/${id}/office`),
+      payload: { type: 'take', offerId: 'offer-1', term: 'mid', at: mid.minute },
+    });
+    assert.equal(taken.statusCode, 200, taken.body);
+  } finally {
+    await app.close();
+  }
+});
+
 test('команда применяется тем же путём, что и прямой вызов', () => {
   const direct = take(openGame(), 'offer-2', 'mid', 0);
   const via = applyCommand(openGame(), { type: 'take', offerId: 'offer-2', term: 'mid', at: 0 });

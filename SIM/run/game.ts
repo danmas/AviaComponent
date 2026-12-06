@@ -227,6 +227,13 @@ export interface OfficeJournalLine {
 export interface OfficeBody {
   readonly layer: 'office';
   readonly shift: number;
+  /**
+   * Минута, на которую посчитан кабинет. Решение принимается `at` этой минуты:
+   * клиент обязан брать её отсюда, а не считать `shift * 720` сам. Граница
+   * смены и текущая минута расходятся, когда партия шагнула внутрь смены, —
+   * тогда `at = shift * 720` попадает в прошлое и решение отклоняется.
+   */
+  readonly minute: number;
   readonly money: { readonly balance: number; readonly income: number; readonly expense: number };
   readonly offers: readonly OfficeOffer[];
   readonly purchases: readonly OfficePurchase[];
@@ -1079,7 +1086,12 @@ export function nextPortion(state: GameState, taken: ReadonlySet<string>): reado
   return GAME_OFFERS.map((offer, index) => ({ ...offer, id: `offer-${top + index + 1}` }));
 }
 
-export function officeOf(state: GameState, shift: number, finished: boolean): OfficeBody {
+export function officeOf(
+  state: GameState,
+  shift: number,
+  finished: boolean,
+  minute: number = shift * SHIFT_MINUTES,
+): OfficeBody {
   const openIds = new Set([...state.orders.map((order) => order.id), ...state.rejected]);
   const moment = shift * SHIFT_MINUTES;
   // Входящие не кончаются: когда все решены, подвозится следующая порция.
@@ -1125,6 +1137,7 @@ export function officeOf(state: GameState, shift: number, finished: boolean): Of
   return {
     layer: 'office',
     shift,
+    minute,
     // Склад заполняет officeAt: у него есть минута. Здесь — пустой, чтобы
     // прямой вызов officeOf не требовал прогона цеха.
     warehouse: { capacity: CONTRACT_STAND.warehouseCapacity, stored: 0, filled: 0, orders: [] },
@@ -1245,7 +1258,7 @@ export function officeAt(
   // Итог не наступает сам: партия идёт, пока играет руководитель. Раньше на
   // последней смене вызывался settle, и он гасил только что взятые заказы
   // штрафом — «взял, а запустить нельзя».
-  return { ...officeOf(state, shift, input.settled === true), warehouse };
+  return { ...officeOf(state, shift, input.settled === true, until), warehouse };
 }
 
 export function orderResult(order: GameOrder): number {

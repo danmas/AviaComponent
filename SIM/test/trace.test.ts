@@ -4,6 +4,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { createSessionStore } from '../api/sessions.ts';
 import { buildApp } from '../api/server.ts';
 import { pathV1 } from '../api/version.ts';
 import { runStand } from '../run/run.ts';
@@ -365,5 +366,47 @@ test('след партии игры отдаётся, а не падает', as
     );
   } finally {
     await app.close();
+  }
+});
+
+test('кадр показывает состояние своей минуты и не дублируется', async () => {
+  // Через store, а не только через HTTP: запуск делается ВНУТРИ смены
+  // (`at: 2200`), и именно тогда `next` уменьшался запуском уже после проверки
+  // границы — снимок 2880 брался дважды и подписывался «смена 3» (at 2160).
+  // На границе смены дефект не проявляется.
+  const store = createSessionStore();
+  const session = store.create({ seed: 42, level: 'clean', overlay: 'incoming', endless: true });
+  store.advance(session.id);
+  store.officeAct(session.id, { type: 'take', offerId: 'offer-1', term: 'mid', at: 720 });
+  store.officeAct(session.id, { type: 'launch', orderId: 'offer-1', at: 2200 });
+  for (let step = 0; step < 11; step += 1) {
+    store.advance(session.id);
+  }
+
+  const film = store.film(session.id);
+  const shifts = film.frames.map((frame) => frame.shift);
+  const minutes = film.frames.map((frame) => frame.at);
+
+  // Один кадр на смену: и номер, и минута уникальны, `at = shift * 720`.
+  assert.equal(new Set(shifts).size, shifts.length, 'номер смены не повторяется');
+  assert.equal(new Set(minutes).size, minutes.length, 'минута кадра не повторяется');
+  for (const frame of film.frames) {
+    assert.equal(frame.at, frame.shift * 720, `минута кадра ${frame.shift} равна его смене`);
+  }
+
+  // Деталь, видимая цеху на минуте кадра, обязана быть в кадре: раньше
+  // отгруженная деталь (`shipped`) была неизвестна кадру и пропадала молча.
+  for (const frame of film.frames) {
+    if (frame.at === 0) {
+      continue;
+    }
+    const shop = store.gameShop(session.id, undefined, frame.at);
+    const inFrame = new Set(frame.parts.map((part) => part.partId));
+    for (const part of shop.reality.parts) {
+      assert.ok(
+        inFrame.has(part.id),
+        `деталь «${part.id}» есть в цеху на ${frame.at}, но пропала из кадра`,
+      );
+    }
   }
 });

@@ -1,2493 +1,2731 @@
 {
- "apiVersion": "v1",
- "filmVersion": 1,
- "meta": {
-  "seed": 42,
-  "level": "clean",
-  "overlay": "incoming",
-  "horizonShifts": 12,
-  "shiftMinutes": 720,
-  "note": "Слепок партии для внешнего рисовальщика. Справочник и каталог — на момент сборки."
- },
- "areas": [
-  {
-   "areaId": "area-cnc-turn",
-   "areaName": "Токарная ЧПУ",
-   "role": "processing",
-   "machineClass": "discrete",
-   "machineClassLabel": "станок",
-   "decidesFitness": false,
-   "routeStep": 1,
-   "evidenceNote": "Участок карты. Класс discrete: два станка, одна очередь участка."
+  "filmVersion": 1,
+  "apiVersion": "v1",
+  "meta": {
+    "seed": 7,
+    "level": "clean",
+    "overlay": "incoming",
+    "horizonShifts": 14,
+    "shiftMinutes": 720,
+    "note": "Слепок партии для внешнего рисовальщика. Справочник и каталог — на момент сборки."
   },
-  {
-   "areaId": "area-mill",
-   "areaName": "Фрезерная",
-   "role": "processing",
-   "machineClass": "discrete",
-   "machineClassLabel": "станок",
-   "decidesFitness": false,
-   "routeStep": 2,
-   "evidenceNote": "Участок карты. Один станок класса discrete."
-  },
-  {
-   "areaId": "area-heat",
-   "areaName": "Термообработка",
-   "role": "processing",
-   "machineClass": "charge",
-   "machineClassLabel": "печь",
-   "decidesFitness": false,
-   "routeStep": 3,
-   "evidenceNote": "Печь — станок класса charge. Срок садки — одни сутки от первой посадки."
-  },
-  {
-   "areaId": "area-bench",
-   "areaName": "Слесарная",
-   "role": "processing",
-   "machineClass": "personnel",
-   "machineClassLabel": "человек",
-   "decidesFitness": false,
-   "routeStep": 4,
-   "evidenceNote": "Тип «персонал» в документах есть. Поимённая привязка слесарной к персоналу не найдена."
-  },
-  {
-   "areaId": "area-test",
-   "areaName": "Испытательная",
-   "role": "processing",
-   "machineClass": "personnel",
-   "machineClassLabel": "человек",
-   "decidesFitness": true,
-   "routeStep": 5,
-   "evidenceNote": "Годность решается на испытаниях: класс станка — personnel."
-  },
-  {
-   "areaId": "area-final",
-   "areaName": "Окончательный контроль",
-   "role": "processing",
-   "machineClass": "personnel",
-   "machineClassLabel": "человек",
-   "decidesFitness": true,
-   "routeStep": 6,
-   "evidenceNote": "Годность решается на контроле. Отдельного рабочего места в документах нет."
-  },
-  {
-   "areaId": "area-fg",
-   "areaName": "Склад ГП",
-   "role": "warehouse",
-   "machineClass": null,
-   "machineClassLabel": null,
-   "decidesFitness": false,
-   "routeStep": 7,
-   "evidenceNote": "Приёмка на склад ГП. Станка не занимает."
+  "areas": [
+    {
+      "areaId": "area-cnc-turn",
+      "areaName": "Токарная ЧПУ",
+      "role": "processing",
+      "machineClass": "discrete",
+      "machineClassLabel": "станок",
+      "decidesFitness": false,
+      "routeStep": 1,
+      "evidenceNote": "Участок карты. Класс discrete: два станка, одна очередь участка."
+    },
+    {
+      "areaId": "area-mill",
+      "areaName": "Фрезерная",
+      "role": "processing",
+      "machineClass": "discrete",
+      "machineClassLabel": "станок",
+      "decidesFitness": false,
+      "routeStep": 2,
+      "evidenceNote": "Участок карты. Один станок класса discrete."
+    },
+    {
+      "areaId": "area-heat",
+      "areaName": "Термообработка",
+      "role": "processing",
+      "machineClass": "charge",
+      "machineClassLabel": "печь",
+      "decidesFitness": false,
+      "routeStep": 3,
+      "evidenceNote": "Печь — станок класса charge. Срок садки — одни сутки от первой посадки."
+    },
+    {
+      "areaId": "area-bench",
+      "areaName": "Слесарная",
+      "role": "processing",
+      "machineClass": "personnel",
+      "machineClassLabel": "человек",
+      "decidesFitness": false,
+      "routeStep": 4,
+      "evidenceNote": "Тип «персонал» в документах есть. Поимённая привязка слесарной к персоналу не найдена."
+    },
+    {
+      "areaId": "area-test",
+      "areaName": "Испытательная",
+      "role": "processing",
+      "machineClass": "personnel",
+      "machineClassLabel": "человек",
+      "decidesFitness": true,
+      "routeStep": 5,
+      "evidenceNote": "Годность решается на испытаниях: класс станка — personnel."
+    },
+    {
+      "areaId": "area-final",
+      "areaName": "Окончательный контроль",
+      "role": "processing",
+      "machineClass": "personnel",
+      "machineClassLabel": "человек",
+      "decidesFitness": true,
+      "routeStep": 6,
+      "evidenceNote": "Годность решается на контроле. Отдельного рабочего места в документах нет."
+    },
+    {
+      "areaId": "area-fg",
+      "areaName": "Склад ГП",
+      "role": "warehouse",
+      "machineClass": null,
+      "machineClassLabel": null,
+      "decidesFitness": false,
+      "routeStep": 7,
+      "evidenceNote": "Приёмка на склад ГП. Станка не занимает."
+    }
+  ],
+  "resources": [
+    {
+      "id": "area-cnc-turn-1",
+      "areaId": "area-cnc-turn",
+      "machineClass": "discrete",
+      "typeId": "type-turn-a",
+      "typeName": "Токарный ЧПУ А",
+      "speed": 1,
+      "chargePieces": null
+    },
+    {
+      "id": "area-cnc-turn-2",
+      "areaId": "area-cnc-turn",
+      "machineClass": "discrete",
+      "typeId": "type-turn-b",
+      "typeName": "Токарный ЧПУ Б",
+      "speed": 2,
+      "chargePieces": null
+    },
+    {
+      "id": "area-mill-1",
+      "areaId": "area-mill",
+      "machineClass": "discrete",
+      "typeId": "type-mill",
+      "typeName": "Фрезерный",
+      "speed": 1,
+      "chargePieces": null
+    },
+    {
+      "id": "area-heat-1",
+      "areaId": "area-heat",
+      "machineClass": "charge",
+      "typeId": "type-heat",
+      "typeName": "Печь",
+      "speed": 1,
+      "chargePieces": 8
+    },
+    {
+      "id": "area-bench-1",
+      "areaId": "area-bench",
+      "machineClass": "personnel",
+      "typeId": "type-bench",
+      "typeName": "Слесарный пост",
+      "speed": 1,
+      "chargePieces": null
+    },
+    {
+      "id": "area-test-1",
+      "areaId": "area-test",
+      "machineClass": "personnel",
+      "typeId": "type-test",
+      "typeName": "Испытательный пост",
+      "speed": 1,
+      "chargePieces": null
+    },
+    {
+      "id": "area-final-1",
+      "areaId": "area-final",
+      "machineClass": "personnel",
+      "typeId": "type-final",
+      "typeName": "Пост контроля",
+      "speed": 1,
+      "chargePieces": null
+    }
+  ],
+  "machineTypes": [
+    {
+      "id": "type-turn-a",
+      "name": "Токарный ЧПУ А",
+      "speed": 1,
+      "chargePieces": null
+    },
+    {
+      "id": "type-turn-b",
+      "name": "Токарный ЧПУ Б",
+      "speed": 2,
+      "chargePieces": null
+    },
+    {
+      "id": "type-mill",
+      "name": "Фрезерный",
+      "speed": 1,
+      "chargePieces": null
+    },
+    {
+      "id": "type-heat",
+      "name": "Печь",
+      "speed": 1,
+      "chargePieces": 8
+    },
+    {
+      "id": "type-bench",
+      "name": "Слесарный пост",
+      "speed": 1,
+      "chargePieces": null
+    },
+    {
+      "id": "type-test",
+      "name": "Испытательный пост",
+      "speed": 1,
+      "chargePieces": null
+    },
+    {
+      "id": "type-final",
+      "name": "Пост контроля",
+      "speed": 1,
+      "chargePieces": null
+    }
+  ],
+  "partTypes": [
+    {
+      "id": "тип-1",
+      "name": "Вал ступенчатый",
+      "route": [
+        {
+          "machineClass": "discrete",
+          "areaId": "area-cnc-turn",
+          "baseMinutes": 60,
+          "spread": 0.1,
+          "effort": {
+            "kind": "machine-hour",
+            "amount": 1
+          }
+        },
+        {
+          "machineClass": "discrete",
+          "areaId": "area-mill",
+          "baseMinutes": 60,
+          "spread": 0.1,
+          "effort": {
+            "kind": "machine-hour",
+            "amount": 1
+          }
+        },
+        {
+          "machineClass": "charge",
+          "areaId": "area-heat",
+          "baseMinutes": 1440,
+          "spread": 0,
+          "effort": {
+            "kind": "charge-day",
+            "amount": 1
+          }
+        },
+        {
+          "machineClass": "personnel",
+          "areaId": "area-bench",
+          "baseMinutes": 90,
+          "spread": 0.1,
+          "effort": {
+            "kind": "person-hour",
+            "amount": 1.5
+          }
+        },
+        {
+          "machineClass": "personnel",
+          "areaId": "area-test",
+          "baseMinutes": 60,
+          "spread": 0.1,
+          "effort": {
+            "kind": "person-hour",
+            "amount": 1
+          }
+        },
+        {
+          "machineClass": "personnel",
+          "areaId": "area-final",
+          "baseMinutes": 30,
+          "spread": 0.1,
+          "effort": {
+            "kind": "person-hour",
+            "amount": 0.5
+          }
+        },
+        {
+          "machineClass": null,
+          "areaId": "area-fg",
+          "baseMinutes": 0,
+          "spread": 0,
+          "effort": null
+        }
+      ]
+    },
+    {
+      "id": "тип-2",
+      "name": "Корпус литой",
+      "route": [
+        {
+          "machineClass": "discrete",
+          "areaId": "area-cnc-turn",
+          "baseMinutes": 60,
+          "spread": 0.1,
+          "effort": {
+            "kind": "machine-hour",
+            "amount": 1
+          }
+        },
+        {
+          "machineClass": "discrete",
+          "areaId": "area-mill",
+          "baseMinutes": 60,
+          "spread": 0.1,
+          "effort": {
+            "kind": "machine-hour",
+            "amount": 1
+          }
+        },
+        {
+          "machineClass": "personnel",
+          "areaId": "area-bench",
+          "baseMinutes": 90,
+          "spread": 0.1,
+          "effort": {
+            "kind": "person-hour",
+            "amount": 1.5
+          }
+        },
+        {
+          "machineClass": "personnel",
+          "areaId": "area-test",
+          "baseMinutes": 60,
+          "spread": 0.1,
+          "effort": {
+            "kind": "person-hour",
+            "amount": 1
+          }
+        },
+        {
+          "machineClass": "personnel",
+          "areaId": "area-final",
+          "baseMinutes": 30,
+          "spread": 0.1,
+          "effort": {
+            "kind": "person-hour",
+            "amount": 0.5
+          }
+        },
+        {
+          "machineClass": null,
+          "areaId": "area-fg",
+          "baseMinutes": 0,
+          "spread": 0,
+          "effort": null
+        }
+      ]
+    },
+    {
+      "id": "тип-3",
+      "name": "Втулка",
+      "route": [
+        {
+          "machineClass": "discrete",
+          "areaId": "area-cnc-turn",
+          "baseMinutes": 90,
+          "spread": 0.1,
+          "effort": {
+            "kind": "machine-hour",
+            "amount": 1.5
+          }
+        },
+        {
+          "machineClass": "charge",
+          "areaId": "area-heat",
+          "baseMinutes": 1440,
+          "spread": 0,
+          "effort": {
+            "kind": "charge-day",
+            "amount": 1
+          }
+        },
+        {
+          "machineClass": "personnel",
+          "areaId": "area-bench",
+          "baseMinutes": 90,
+          "spread": 0.1,
+          "effort": {
+            "kind": "person-hour",
+            "amount": 1.5
+          }
+        },
+        {
+          "machineClass": "personnel",
+          "areaId": "area-final",
+          "baseMinutes": 30,
+          "spread": 0.1,
+          "effort": {
+            "kind": "person-hour",
+            "amount": 0.5
+          }
+        },
+        {
+          "machineClass": null,
+          "areaId": "area-fg",
+          "baseMinutes": 0,
+          "spread": 0,
+          "effort": null
+        }
+      ]
+    }
+  ],
+  "prices": [
+    {
+      "typeId": "тип-1",
+      "pricePerPiece": 5332,
+      "materialPerPiece": 2936
+    },
+    {
+      "typeId": "тип-2",
+      "pricePerPiece": 500,
+      "materialPerPiece": 276
+    },
+    {
+      "typeId": "тип-3",
+      "pricePerPiece": 5136,
+      "materialPerPiece": 2828
+    }
+  ],
+  "orders": [
+    {
+      "id": "offer-1",
+      "typeIds": [
+        "тип-1"
+      ],
+      "pieces": 2,
+      "batchIds": [
+        "offer-1-п1"
+      ],
+      "launchedAt": 2200
+    }
+  ],
+  "commands": [
+    {
+      "type": "take",
+      "offerId": "offer-1",
+      "term": "mid",
+      "at": 720
+    },
+    {
+      "type": "launch",
+      "orderId": "offer-1",
+      "at": 2200
+    }
+  ],
+  "events": [
+    {
+      "at": 720,
+      "type": "decision-applied",
+      "decisionType": "take-order",
+      "batchId": "offer-1",
+      "appliedAt": 720,
+      "rank": null
+    },
+    {
+      "at": 2200,
+      "type": "order-registered",
+      "orderId": "offer-1",
+      "contractDue": 2880
+    },
+    {
+      "at": 2200,
+      "type": "batch-appeared",
+      "batchId": "offer-1-п1",
+      "orderId": "offer-1",
+      "appearedAt": 2200,
+      "qty": 2
+    },
+    {
+      "at": 2200,
+      "type": "decision-applied",
+      "decisionType": "launch-order",
+      "batchId": "offer-1",
+      "appliedAt": 2200,
+      "rank": null
+    },
+    {
+      "at": 2200,
+      "type": "operation-ready",
+      "operationId": "offer-1-п1-д1-оп-0",
+      "batchId": "offer-1-п1",
+      "areaId": "area-cnc-turn",
+      "readyAt": 2200
+    },
+    {
+      "at": 2200,
+      "type": "operation-started",
+      "operationId": "offer-1-п1-д1-оп-0",
+      "batchId": "offer-1-п1",
+      "areaId": "area-cnc-turn",
+      "resourceId": "area-cnc-turn-1",
+      "startedAt": 2200
+    },
+    {
+      "at": 2200,
+      "type": "operation-ready",
+      "operationId": "offer-1-п1-д2-оп-0",
+      "batchId": "offer-1-п1",
+      "areaId": "area-cnc-turn",
+      "readyAt": 2200
+    },
+    {
+      "at": 2200,
+      "type": "operation-started",
+      "operationId": "offer-1-п1-д2-оп-0",
+      "batchId": "offer-1-п1",
+      "areaId": "area-cnc-turn",
+      "resourceId": "area-cnc-turn-2",
+      "startedAt": 2200
+    },
+    {
+      "at": 2200,
+      "type": "part-appeared",
+      "partId": "offer-1-п1-д1",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 2200,
+      "type": "part-ready",
+      "partId": "offer-1-п1-д1",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 2200,
+      "type": "part-started",
+      "partId": "offer-1-п1-д1",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 2200,
+      "type": "part-appeared",
+      "partId": "offer-1-п1-д2",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 2200,
+      "type": "part-ready",
+      "partId": "offer-1-п1-д2",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 2200,
+      "type": "part-started",
+      "partId": "offer-1-п1-д2",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 2256,
+      "type": "operation-completed",
+      "operationId": "offer-1-п1-д1-оп-0",
+      "batchId": "offer-1-п1",
+      "resourceId": "area-cnc-turn-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 2256,
+      "type": "operation-ready",
+      "operationId": "offer-1-п1-д1-оп-1",
+      "batchId": "offer-1-п1",
+      "areaId": "area-mill",
+      "readyAt": 2256
+    },
+    {
+      "at": 2256,
+      "type": "operation-started",
+      "operationId": "offer-1-п1-д1-оп-1",
+      "batchId": "offer-1-п1",
+      "areaId": "area-mill",
+      "resourceId": "area-mill-1",
+      "startedAt": 2256
+    },
+    {
+      "at": 2256,
+      "type": "operation-completed",
+      "operationId": "offer-1-п1-д2-оп-0",
+      "batchId": "offer-1-п1",
+      "resourceId": "area-cnc-turn-2",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 2256,
+      "type": "operation-ready",
+      "operationId": "offer-1-п1-д2-оп-1",
+      "batchId": "offer-1-п1",
+      "areaId": "area-mill",
+      "readyAt": 2256
+    },
+    {
+      "at": 2256,
+      "type": "part-ready",
+      "partId": "offer-1-п1-д1",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 2256,
+      "type": "part-started",
+      "partId": "offer-1-п1-д1",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 2256,
+      "type": "part-closed",
+      "partId": "offer-1-п1-д1",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 2256,
+      "type": "part-ready",
+      "partId": "offer-1-п1-д2",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 2256,
+      "type": "part-closed",
+      "partId": "offer-1-п1-д2",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-cnc-turn",
+      "sequence": 0
+    },
+    {
+      "at": 2319,
+      "type": "operation-completed",
+      "operationId": "offer-1-п1-д1-оп-1",
+      "batchId": "offer-1-п1",
+      "resourceId": "area-mill-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 2319,
+      "type": "operation-ready",
+      "operationId": "offer-1-п1-д1-оп-2",
+      "batchId": "offer-1-п1",
+      "areaId": "area-heat",
+      "readyAt": 2319
+    },
+    {
+      "at": 2319,
+      "type": "operation-started",
+      "operationId": "offer-1-п1-д2-оп-1",
+      "batchId": "offer-1-п1",
+      "areaId": "area-mill",
+      "resourceId": "area-mill-1",
+      "startedAt": 2319
+    },
+    {
+      "at": 2319,
+      "type": "part-ready",
+      "partId": "offer-1-п1-д1",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-heat",
+      "sequence": 2
+    },
+    {
+      "at": 2319,
+      "type": "part-closed",
+      "partId": "offer-1-п1-д1",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 2319,
+      "type": "part-started",
+      "partId": "offer-1-п1-д2",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 2375,
+      "type": "operation-started",
+      "operationId": "offer-1-п1-д1-оп-2",
+      "batchId": "offer-1-п1",
+      "areaId": "area-heat",
+      "resourceId": "area-heat-1",
+      "startedAt": 2375
+    },
+    {
+      "at": 2375,
+      "type": "operation-completed",
+      "operationId": "offer-1-п1-д2-оп-1",
+      "batchId": "offer-1-п1",
+      "resourceId": "area-mill-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 2375,
+      "type": "operation-ready",
+      "operationId": "offer-1-п1-д2-оп-2",
+      "batchId": "offer-1-п1",
+      "areaId": "area-heat",
+      "readyAt": 2375
+    },
+    {
+      "at": 2375,
+      "type": "operation-started",
+      "operationId": "offer-1-п1-д2-оп-2",
+      "batchId": "offer-1-п1",
+      "areaId": "area-heat",
+      "resourceId": "area-heat-1",
+      "startedAt": 2375
+    },
+    {
+      "at": 2375,
+      "type": "part-started",
+      "partId": "offer-1-п1-д1",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-heat",
+      "sequence": 2
+    },
+    {
+      "at": 2375,
+      "type": "part-ready",
+      "partId": "offer-1-п1-д2",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-heat",
+      "sequence": 2
+    },
+    {
+      "at": 2375,
+      "type": "part-started",
+      "partId": "offer-1-п1-д2",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-heat",
+      "sequence": 2
+    },
+    {
+      "at": 2375,
+      "type": "part-closed",
+      "partId": "offer-1-п1-д2",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-mill",
+      "sequence": 1
+    },
+    {
+      "at": 3815,
+      "type": "operation-completed",
+      "operationId": "offer-1-п1-д1-оп-2",
+      "batchId": "offer-1-п1",
+      "resourceId": "area-heat-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 3815,
+      "type": "operation-ready",
+      "operationId": "offer-1-п1-д1-оп-3",
+      "batchId": "offer-1-п1",
+      "areaId": "area-bench",
+      "readyAt": 3815
+    },
+    {
+      "at": 3815,
+      "type": "operation-started",
+      "operationId": "offer-1-п1-д1-оп-3",
+      "batchId": "offer-1-п1",
+      "areaId": "area-bench",
+      "resourceId": "area-bench-1",
+      "startedAt": 3815
+    },
+    {
+      "at": 3815,
+      "type": "operation-completed",
+      "operationId": "offer-1-п1-д2-оп-2",
+      "batchId": "offer-1-п1",
+      "resourceId": "area-heat-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 3815,
+      "type": "operation-ready",
+      "operationId": "offer-1-п1-д2-оп-3",
+      "batchId": "offer-1-п1",
+      "areaId": "area-bench",
+      "readyAt": 3815
+    },
+    {
+      "at": 3815,
+      "type": "part-ready",
+      "partId": "offer-1-п1-д1",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-bench",
+      "sequence": 3
+    },
+    {
+      "at": 3815,
+      "type": "part-started",
+      "partId": "offer-1-п1-д1",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-bench",
+      "sequence": 3
+    },
+    {
+      "at": 3815,
+      "type": "part-closed",
+      "partId": "offer-1-п1-д1",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-heat",
+      "sequence": 2
+    },
+    {
+      "at": 3815,
+      "type": "part-ready",
+      "partId": "offer-1-п1-д2",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-bench",
+      "sequence": 3
+    },
+    {
+      "at": 3815,
+      "type": "part-closed",
+      "partId": "offer-1-п1-д2",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-heat",
+      "sequence": 2
+    },
+    {
+      "at": 3896,
+      "type": "operation-completed",
+      "operationId": "offer-1-п1-д1-оп-3",
+      "batchId": "offer-1-п1",
+      "resourceId": "area-bench-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 3896,
+      "type": "operation-ready",
+      "operationId": "offer-1-п1-д1-оп-4",
+      "batchId": "offer-1-п1",
+      "areaId": "area-test",
+      "readyAt": 3896
+    },
+    {
+      "at": 3896,
+      "type": "operation-started",
+      "operationId": "offer-1-п1-д1-оп-4",
+      "batchId": "offer-1-п1",
+      "areaId": "area-test",
+      "resourceId": "area-test-1",
+      "startedAt": 3896
+    },
+    {
+      "at": 3896,
+      "type": "operation-started",
+      "operationId": "offer-1-п1-д2-оп-3",
+      "batchId": "offer-1-п1",
+      "areaId": "area-bench",
+      "resourceId": "area-bench-1",
+      "startedAt": 3896
+    },
+    {
+      "at": 3896,
+      "type": "part-ready",
+      "partId": "offer-1-п1-д1",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 4
+    },
+    {
+      "at": 3896,
+      "type": "part-started",
+      "partId": "offer-1-п1-д1",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 4
+    },
+    {
+      "at": 3896,
+      "type": "part-closed",
+      "partId": "offer-1-п1-д1",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-bench",
+      "sequence": 3
+    },
+    {
+      "at": 3896,
+      "type": "part-started",
+      "partId": "offer-1-п1-д2",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-bench",
+      "sequence": 3
+    },
+    {
+      "at": 3957,
+      "type": "operation-completed",
+      "operationId": "offer-1-п1-д1-оп-4",
+      "batchId": "offer-1-п1",
+      "resourceId": "area-test-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 3957,
+      "type": "operation-ready",
+      "operationId": "offer-1-п1-д1-оп-5",
+      "batchId": "offer-1-п1",
+      "areaId": "area-final",
+      "readyAt": 3957
+    },
+    {
+      "at": 3957,
+      "type": "operation-started",
+      "operationId": "offer-1-п1-д1-оп-5",
+      "batchId": "offer-1-п1",
+      "areaId": "area-final",
+      "resourceId": "area-final-1",
+      "startedAt": 3957
+    },
+    {
+      "at": 3957,
+      "type": "part-ready",
+      "partId": "offer-1-п1-д1",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-final",
+      "sequence": 5
+    },
+    {
+      "at": 3957,
+      "type": "part-started",
+      "partId": "offer-1-п1-д1",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-final",
+      "sequence": 5
+    },
+    {
+      "at": 3957,
+      "type": "part-closed",
+      "partId": "offer-1-п1-д1",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 4
+    },
+    {
+      "at": 3981,
+      "type": "operation-completed",
+      "operationId": "offer-1-п1-д2-оп-3",
+      "batchId": "offer-1-п1",
+      "resourceId": "area-bench-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 3981,
+      "type": "operation-ready",
+      "operationId": "offer-1-п1-д2-оп-4",
+      "batchId": "offer-1-п1",
+      "areaId": "area-test",
+      "readyAt": 3981
+    },
+    {
+      "at": 3981,
+      "type": "operation-started",
+      "operationId": "offer-1-п1-д2-оп-4",
+      "batchId": "offer-1-п1",
+      "areaId": "area-test",
+      "resourceId": "area-test-1",
+      "startedAt": 3981
+    },
+    {
+      "at": 3981,
+      "type": "part-ready",
+      "partId": "offer-1-п1-д2",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 4
+    },
+    {
+      "at": 3981,
+      "type": "part-started",
+      "partId": "offer-1-п1-д2",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 4
+    },
+    {
+      "at": 3981,
+      "type": "part-closed",
+      "partId": "offer-1-п1-д2",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-bench",
+      "sequence": 3
+    },
+    {
+      "at": 3989,
+      "type": "operation-completed",
+      "operationId": "offer-1-п1-д1-оп-5",
+      "batchId": "offer-1-п1",
+      "resourceId": "area-final-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 3989,
+      "type": "operation-ready",
+      "operationId": "offer-1-п1-д1-оп-6",
+      "batchId": "offer-1-п1",
+      "areaId": "area-fg",
+      "readyAt": 3989
+    },
+    {
+      "at": 3989,
+      "type": "operation-completed",
+      "operationId": "offer-1-п1-д1-оп-6",
+      "batchId": "offer-1-п1",
+      "resourceId": null,
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 3989,
+      "type": "part-ready",
+      "partId": "offer-1-п1-д1",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-fg",
+      "sequence": 6
+    },
+    {
+      "at": 3989,
+      "type": "part-closed",
+      "partId": "offer-1-п1-д1",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-final",
+      "sequence": 5
+    },
+    {
+      "at": 3989,
+      "type": "part-stock",
+      "partId": "offer-1-п1-д1",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-fg",
+      "sequence": 6
+    },
+    {
+      "at": 4035,
+      "type": "operation-completed",
+      "operationId": "offer-1-п1-д2-оп-4",
+      "batchId": "offer-1-п1",
+      "resourceId": "area-test-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 4035,
+      "type": "operation-ready",
+      "operationId": "offer-1-п1-д2-оп-5",
+      "batchId": "offer-1-п1",
+      "areaId": "area-final",
+      "readyAt": 4035
+    },
+    {
+      "at": 4035,
+      "type": "operation-started",
+      "operationId": "offer-1-п1-д2-оп-5",
+      "batchId": "offer-1-п1",
+      "areaId": "area-final",
+      "resourceId": "area-final-1",
+      "startedAt": 4035
+    },
+    {
+      "at": 4035,
+      "type": "part-ready",
+      "partId": "offer-1-п1-д2",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-final",
+      "sequence": 5
+    },
+    {
+      "at": 4035,
+      "type": "part-started",
+      "partId": "offer-1-п1-д2",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-final",
+      "sequence": 5
+    },
+    {
+      "at": 4035,
+      "type": "part-closed",
+      "partId": "offer-1-п1-д2",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-test",
+      "sequence": 4
+    },
+    {
+      "at": 4064,
+      "type": "operation-completed",
+      "operationId": "offer-1-п1-д2-оп-5",
+      "batchId": "offer-1-п1",
+      "resourceId": "area-final-1",
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 4064,
+      "type": "operation-ready",
+      "operationId": "offer-1-п1-д2-оп-6",
+      "batchId": "offer-1-п1",
+      "areaId": "area-fg",
+      "readyAt": 4064
+    },
+    {
+      "at": 4064,
+      "type": "operation-completed",
+      "operationId": "offer-1-п1-д2-оп-6",
+      "batchId": "offer-1-п1",
+      "resourceId": null,
+      "done": 1,
+      "good": 1
+    },
+    {
+      "at": 4064,
+      "type": "part-ready",
+      "partId": "offer-1-п1-д2",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-fg",
+      "sequence": 6
+    },
+    {
+      "at": 4064,
+      "type": "part-closed",
+      "partId": "offer-1-п1-д2",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-final",
+      "sequence": 5
+    },
+    {
+      "at": 4064,
+      "type": "part-stock",
+      "partId": "offer-1-п1-д2",
+      "batchId": "offer-1-п1",
+      "typeId": "тип-1",
+      "areaId": "area-fg",
+      "sequence": 6
+    }
+  ],
+  "frames": [
+    {
+      "shift": 0,
+      "at": 0,
+      "metrics": {
+        "portfolio": {
+          "value": {
+            "openCount": 0,
+            "remainderNormHours": 0,
+            "ordersWithoutNorm": 0
+          },
+          "coverage": 0
+        },
+        "overload": {
+          "value": {
+            "overloadedCount": 0,
+            "queueByUnit": []
+          },
+          "coverage": 0
+        },
+        "acceptedShift": {
+          "value": {
+            "normHours": 0,
+            "masterCloses": 0,
+            "workerCloses": 0,
+            "duplicateFacts": 0
+          },
+          "coverage": 0
+        },
+        "scheduleRisk": {
+          "value": {
+            "overdue": 0,
+            "onTime": 0,
+            "unevaluated": 0
+          },
+          "coverage": 0
+        }
+      },
+      "batches": [],
+      "parts": [],
+      "machines": [
+        {
+          "id": "area-bench-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-cnc-turn-1",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-cnc-turn-2",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-final-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-heat-1",
+          "machineClass": "charge",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-mill-1",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-test-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        }
+      ]
+    },
+    {
+      "shift": 1,
+      "at": 720,
+      "metrics": {
+        "portfolio": {
+          "value": {
+            "openCount": 0,
+            "remainderNormHours": 0,
+            "ordersWithoutNorm": 0
+          },
+          "coverage": 0
+        },
+        "overload": {
+          "value": {
+            "overloadedCount": 0,
+            "queueByUnit": []
+          },
+          "coverage": 0
+        },
+        "acceptedShift": {
+          "value": {
+            "normHours": 0,
+            "masterCloses": 0,
+            "workerCloses": 0,
+            "duplicateFacts": 0
+          },
+          "coverage": 0
+        },
+        "scheduleRisk": {
+          "value": {
+            "overdue": 0,
+            "onTime": 0,
+            "unevaluated": 0
+          },
+          "coverage": 0
+        }
+      },
+      "batches": [],
+      "parts": [],
+      "machines": [
+        {
+          "id": "area-bench-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-cnc-turn-1",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-cnc-turn-2",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-final-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-heat-1",
+          "machineClass": "charge",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-mill-1",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-test-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        }
+      ]
+    },
+    {
+      "shift": 2,
+      "at": 1440,
+      "metrics": {
+        "portfolio": {
+          "value": {
+            "openCount": 0,
+            "remainderNormHours": 0,
+            "ordersWithoutNorm": 0
+          },
+          "coverage": 0
+        },
+        "overload": {
+          "value": {
+            "overloadedCount": 0,
+            "queueByUnit": []
+          },
+          "coverage": 0
+        },
+        "acceptedShift": {
+          "value": {
+            "normHours": 0,
+            "masterCloses": 0,
+            "workerCloses": 0,
+            "duplicateFacts": 0
+          },
+          "coverage": 0
+        },
+        "scheduleRisk": {
+          "value": {
+            "overdue": 0,
+            "onTime": 0,
+            "unevaluated": 0
+          },
+          "coverage": 0
+        }
+      },
+      "batches": [],
+      "parts": [],
+      "machines": [
+        {
+          "id": "area-bench-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-cnc-turn-1",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-cnc-turn-2",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-final-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-heat-1",
+          "machineClass": "charge",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-mill-1",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-test-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        }
+      ]
+    },
+    {
+      "shift": 3,
+      "at": 2160,
+      "metrics": {
+        "portfolio": {
+          "value": {
+            "openCount": 0,
+            "remainderNormHours": 0,
+            "ordersWithoutNorm": 0
+          },
+          "coverage": 0
+        },
+        "overload": {
+          "value": {
+            "overloadedCount": 0,
+            "queueByUnit": []
+          },
+          "coverage": 0
+        },
+        "acceptedShift": {
+          "value": {
+            "normHours": 0,
+            "masterCloses": 0,
+            "workerCloses": 0,
+            "duplicateFacts": 0
+          },
+          "coverage": 0
+        },
+        "scheduleRisk": {
+          "value": {
+            "overdue": 0,
+            "onTime": 0,
+            "unevaluated": 0
+          },
+          "coverage": 0
+        }
+      },
+      "batches": [],
+      "parts": [],
+      "machines": [
+        {
+          "id": "area-bench-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-cnc-turn-1",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-cnc-turn-2",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-final-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-heat-1",
+          "machineClass": "charge",
+          "busy": true,
+          "partId": "offer-1-п1-д1",
+          "partIds": [
+            "offer-1-п1-д1",
+            "offer-1-п1-д2"
+          ]
+        },
+        {
+          "id": "area-mill-1",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-test-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        }
+      ]
+    },
+    {
+      "shift": 4,
+      "at": 2880,
+      "metrics": {
+        "portfolio": {
+          "value": {
+            "openCount": 0,
+            "remainderNormHours": 0,
+            "ordersWithoutNorm": 0
+          },
+          "coverage": 0
+        },
+        "overload": {
+          "value": {
+            "overloadedCount": 0,
+            "queueByUnit": []
+          },
+          "coverage": 0
+        },
+        "acceptedShift": {
+          "value": {
+            "normHours": 0,
+            "masterCloses": 0,
+            "workerCloses": 0,
+            "duplicateFacts": 0
+          },
+          "coverage": 0
+        },
+        "scheduleRisk": {
+          "value": {
+            "overdue": 0,
+            "onTime": 0,
+            "unevaluated": 0
+          },
+          "coverage": 0
+        }
+      },
+      "batches": [
+        {
+          "batchId": "offer-1-п1",
+          "areaId": "area-heat",
+          "status": "running",
+          "waitedMinutes": 561
+        }
+      ],
+      "parts": [
+        {
+          "partId": "offer-1-п1-д1",
+          "batchId": "offer-1-п1",
+          "typeId": "тип-1",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 2,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "offer-1-п1-д2",
+          "batchId": "offer-1-п1",
+          "typeId": "тип-1",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 2,
+          "waitedMinutes": 0
+        }
+      ],
+      "machines": [
+        {
+          "id": "area-bench-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-cnc-turn-1",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-cnc-turn-2",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-final-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-heat-1",
+          "machineClass": "charge",
+          "busy": true,
+          "partId": "offer-1-п1-д1",
+          "partIds": [
+            "offer-1-п1-д1",
+            "offer-1-п1-д2"
+          ]
+        },
+        {
+          "id": "area-mill-1",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-test-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        }
+      ]
+    },
+    {
+      "shift": 5,
+      "at": 3600,
+      "metrics": {
+        "portfolio": {
+          "value": {
+            "openCount": 0,
+            "remainderNormHours": 0,
+            "ordersWithoutNorm": 0
+          },
+          "coverage": 0
+        },
+        "overload": {
+          "value": {
+            "overloadedCount": 0,
+            "queueByUnit": []
+          },
+          "coverage": 0
+        },
+        "acceptedShift": {
+          "value": {
+            "normHours": 0,
+            "masterCloses": 0,
+            "workerCloses": 0,
+            "duplicateFacts": 0
+          },
+          "coverage": 0
+        },
+        "scheduleRisk": {
+          "value": {
+            "overdue": 0,
+            "onTime": 0,
+            "unevaluated": 0
+          },
+          "coverage": 0
+        }
+      },
+      "batches": [
+        {
+          "batchId": "offer-1-п1",
+          "areaId": "area-heat",
+          "status": "running",
+          "waitedMinutes": 1281
+        }
+      ],
+      "parts": [
+        {
+          "partId": "offer-1-п1-д1",
+          "batchId": "offer-1-п1",
+          "typeId": "тип-1",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 2,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "offer-1-п1-д2",
+          "batchId": "offer-1-п1",
+          "typeId": "тип-1",
+          "areaId": "area-heat",
+          "status": "running",
+          "sequence": 2,
+          "waitedMinutes": 0
+        }
+      ],
+      "machines": [
+        {
+          "id": "area-bench-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-cnc-turn-1",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-cnc-turn-2",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-final-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-heat-1",
+          "machineClass": "charge",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-mill-1",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-test-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        }
+      ]
+    },
+    {
+      "shift": 6,
+      "at": 4320,
+      "metrics": {
+        "portfolio": {
+          "value": {
+            "openCount": 0,
+            "remainderNormHours": 0,
+            "ordersWithoutNorm": 0
+          },
+          "coverage": 0
+        },
+        "overload": {
+          "value": {
+            "overloadedCount": 0,
+            "queueByUnit": []
+          },
+          "coverage": 0
+        },
+        "acceptedShift": {
+          "value": {
+            "normHours": 0,
+            "masterCloses": 0,
+            "workerCloses": 0,
+            "duplicateFacts": 0
+          },
+          "coverage": 0
+        },
+        "scheduleRisk": {
+          "value": {
+            "overdue": 0,
+            "onTime": 0,
+            "unevaluated": 0
+          },
+          "coverage": 0
+        }
+      },
+      "batches": [
+        {
+          "batchId": "offer-1-п1",
+          "areaId": "area-fg",
+          "status": "done",
+          "waitedMinutes": 0
+        }
+      ],
+      "parts": [
+        {
+          "partId": "offer-1-п1-д1",
+          "batchId": "offer-1-п1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "offer-1-п1-д2",
+          "batchId": "offer-1-п1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "stock",
+          "sequence": 6,
+          "waitedMinutes": 0
+        }
+      ],
+      "machines": [
+        {
+          "id": "area-bench-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-cnc-turn-1",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-cnc-turn-2",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-final-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-heat-1",
+          "machineClass": "charge",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-mill-1",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-test-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        }
+      ]
+    },
+    {
+      "shift": 7,
+      "at": 5040,
+      "metrics": {
+        "portfolio": {
+          "value": {
+            "openCount": 0,
+            "remainderNormHours": 0,
+            "ordersWithoutNorm": 0
+          },
+          "coverage": 0
+        },
+        "overload": {
+          "value": {
+            "overloadedCount": 0,
+            "queueByUnit": []
+          },
+          "coverage": 0
+        },
+        "acceptedShift": {
+          "value": {
+            "normHours": 0,
+            "masterCloses": 0,
+            "workerCloses": 0,
+            "duplicateFacts": 0
+          },
+          "coverage": 0
+        },
+        "scheduleRisk": {
+          "value": {
+            "overdue": 0,
+            "onTime": 0,
+            "unevaluated": 0
+          },
+          "coverage": 0
+        }
+      },
+      "batches": [
+        {
+          "batchId": "offer-1-п1",
+          "areaId": "area-fg",
+          "status": "running",
+          "waitedMinutes": 1051
+        }
+      ],
+      "parts": [
+        {
+          "partId": "offer-1-п1-д1",
+          "batchId": "offer-1-п1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "shipped",
+          "sequence": 6,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "offer-1-п1-д2",
+          "batchId": "offer-1-п1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "shipped",
+          "sequence": 6,
+          "waitedMinutes": 0
+        }
+      ],
+      "machines": [
+        {
+          "id": "area-bench-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-cnc-turn-1",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-cnc-turn-2",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-final-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-heat-1",
+          "machineClass": "charge",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-mill-1",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-test-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        }
+      ]
+    },
+    {
+      "shift": 8,
+      "at": 5760,
+      "metrics": {
+        "portfolio": {
+          "value": {
+            "openCount": 0,
+            "remainderNormHours": 0,
+            "ordersWithoutNorm": 0
+          },
+          "coverage": 0
+        },
+        "overload": {
+          "value": {
+            "overloadedCount": 0,
+            "queueByUnit": []
+          },
+          "coverage": 0
+        },
+        "acceptedShift": {
+          "value": {
+            "normHours": 0,
+            "masterCloses": 0,
+            "workerCloses": 0,
+            "duplicateFacts": 0
+          },
+          "coverage": 0
+        },
+        "scheduleRisk": {
+          "value": {
+            "overdue": 0,
+            "onTime": 0,
+            "unevaluated": 0
+          },
+          "coverage": 0
+        }
+      },
+      "batches": [
+        {
+          "batchId": "offer-1-п1",
+          "areaId": "area-fg",
+          "status": "running",
+          "waitedMinutes": 1771
+        }
+      ],
+      "parts": [
+        {
+          "partId": "offer-1-п1-д1",
+          "batchId": "offer-1-п1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "shipped",
+          "sequence": 6,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "offer-1-п1-д2",
+          "batchId": "offer-1-п1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "shipped",
+          "sequence": 6,
+          "waitedMinutes": 0
+        }
+      ],
+      "machines": [
+        {
+          "id": "area-bench-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-cnc-turn-1",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-cnc-turn-2",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-final-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-heat-1",
+          "machineClass": "charge",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-mill-1",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-test-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        }
+      ]
+    },
+    {
+      "shift": 9,
+      "at": 6480,
+      "metrics": {
+        "portfolio": {
+          "value": {
+            "openCount": 0,
+            "remainderNormHours": 0,
+            "ordersWithoutNorm": 0
+          },
+          "coverage": 0
+        },
+        "overload": {
+          "value": {
+            "overloadedCount": 0,
+            "queueByUnit": []
+          },
+          "coverage": 0
+        },
+        "acceptedShift": {
+          "value": {
+            "normHours": 0,
+            "masterCloses": 0,
+            "workerCloses": 0,
+            "duplicateFacts": 0
+          },
+          "coverage": 0
+        },
+        "scheduleRisk": {
+          "value": {
+            "overdue": 0,
+            "onTime": 0,
+            "unevaluated": 0
+          },
+          "coverage": 0
+        }
+      },
+      "batches": [
+        {
+          "batchId": "offer-1-п1",
+          "areaId": "area-fg",
+          "status": "running",
+          "waitedMinutes": 2491
+        }
+      ],
+      "parts": [
+        {
+          "partId": "offer-1-п1-д1",
+          "batchId": "offer-1-п1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "shipped",
+          "sequence": 6,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "offer-1-п1-д2",
+          "batchId": "offer-1-п1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "shipped",
+          "sequence": 6,
+          "waitedMinutes": 0
+        }
+      ],
+      "machines": [
+        {
+          "id": "area-bench-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-cnc-turn-1",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-cnc-turn-2",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-final-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-heat-1",
+          "machineClass": "charge",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-mill-1",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-test-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        }
+      ]
+    },
+    {
+      "shift": 10,
+      "at": 7200,
+      "metrics": {
+        "portfolio": {
+          "value": {
+            "openCount": 0,
+            "remainderNormHours": 0,
+            "ordersWithoutNorm": 0
+          },
+          "coverage": 0
+        },
+        "overload": {
+          "value": {
+            "overloadedCount": 0,
+            "queueByUnit": []
+          },
+          "coverage": 0
+        },
+        "acceptedShift": {
+          "value": {
+            "normHours": 0,
+            "masterCloses": 0,
+            "workerCloses": 0,
+            "duplicateFacts": 0
+          },
+          "coverage": 0
+        },
+        "scheduleRisk": {
+          "value": {
+            "overdue": 0,
+            "onTime": 0,
+            "unevaluated": 0
+          },
+          "coverage": 0
+        }
+      },
+      "batches": [
+        {
+          "batchId": "offer-1-п1",
+          "areaId": "area-fg",
+          "status": "running",
+          "waitedMinutes": 3211
+        }
+      ],
+      "parts": [
+        {
+          "partId": "offer-1-п1-д1",
+          "batchId": "offer-1-п1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "shipped",
+          "sequence": 6,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "offer-1-п1-д2",
+          "batchId": "offer-1-п1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "shipped",
+          "sequence": 6,
+          "waitedMinutes": 0
+        }
+      ],
+      "machines": [
+        {
+          "id": "area-bench-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-cnc-turn-1",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-cnc-turn-2",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-final-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-heat-1",
+          "machineClass": "charge",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-mill-1",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-test-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        }
+      ]
+    },
+    {
+      "shift": 11,
+      "at": 7920,
+      "metrics": {
+        "portfolio": {
+          "value": {
+            "openCount": 0,
+            "remainderNormHours": 0,
+            "ordersWithoutNorm": 0
+          },
+          "coverage": 0
+        },
+        "overload": {
+          "value": {
+            "overloadedCount": 0,
+            "queueByUnit": []
+          },
+          "coverage": 0
+        },
+        "acceptedShift": {
+          "value": {
+            "normHours": 0,
+            "masterCloses": 0,
+            "workerCloses": 0,
+            "duplicateFacts": 0
+          },
+          "coverage": 0
+        },
+        "scheduleRisk": {
+          "value": {
+            "overdue": 0,
+            "onTime": 0,
+            "unevaluated": 0
+          },
+          "coverage": 0
+        }
+      },
+      "batches": [
+        {
+          "batchId": "offer-1-п1",
+          "areaId": "area-fg",
+          "status": "running",
+          "waitedMinutes": 3931
+        }
+      ],
+      "parts": [
+        {
+          "partId": "offer-1-п1-д1",
+          "batchId": "offer-1-п1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "shipped",
+          "sequence": 6,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "offer-1-п1-д2",
+          "batchId": "offer-1-п1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "shipped",
+          "sequence": 6,
+          "waitedMinutes": 0
+        }
+      ],
+      "machines": [
+        {
+          "id": "area-bench-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-cnc-turn-1",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-cnc-turn-2",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-final-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-heat-1",
+          "machineClass": "charge",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-mill-1",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-test-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        }
+      ]
+    },
+    {
+      "shift": 12,
+      "at": 8640,
+      "metrics": {
+        "portfolio": {
+          "value": {
+            "openCount": 0,
+            "remainderNormHours": 0,
+            "ordersWithoutNorm": 0
+          },
+          "coverage": 0
+        },
+        "overload": {
+          "value": {
+            "overloadedCount": 0,
+            "queueByUnit": []
+          },
+          "coverage": 0
+        },
+        "acceptedShift": {
+          "value": {
+            "normHours": 0,
+            "masterCloses": 0,
+            "workerCloses": 0,
+            "duplicateFacts": 0
+          },
+          "coverage": 0
+        },
+        "scheduleRisk": {
+          "value": {
+            "overdue": 0,
+            "onTime": 0,
+            "unevaluated": 0
+          },
+          "coverage": 0
+        }
+      },
+      "batches": [
+        {
+          "batchId": "offer-1-п1",
+          "areaId": "area-fg",
+          "status": "running",
+          "waitedMinutes": 4651
+        }
+      ],
+      "parts": [
+        {
+          "partId": "offer-1-п1-д1",
+          "batchId": "offer-1-п1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "shipped",
+          "sequence": 6,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "offer-1-п1-д2",
+          "batchId": "offer-1-п1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "shipped",
+          "sequence": 6,
+          "waitedMinutes": 0
+        }
+      ],
+      "machines": [
+        {
+          "id": "area-bench-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-cnc-turn-1",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-cnc-turn-2",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-final-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-heat-1",
+          "machineClass": "charge",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-mill-1",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-test-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        }
+      ]
+    },
+    {
+      "shift": 13,
+      "at": 9360,
+      "metrics": {
+        "portfolio": {
+          "value": {
+            "openCount": 0,
+            "remainderNormHours": 0,
+            "ordersWithoutNorm": 0
+          },
+          "coverage": 0
+        },
+        "overload": {
+          "value": {
+            "overloadedCount": 0,
+            "queueByUnit": []
+          },
+          "coverage": 0
+        },
+        "acceptedShift": {
+          "value": {
+            "normHours": 0,
+            "masterCloses": 0,
+            "workerCloses": 0,
+            "duplicateFacts": 0
+          },
+          "coverage": 0
+        },
+        "scheduleRisk": {
+          "value": {
+            "overdue": 0,
+            "onTime": 0,
+            "unevaluated": 0
+          },
+          "coverage": 0
+        }
+      },
+      "batches": [
+        {
+          "batchId": "offer-1-п1",
+          "areaId": "area-fg",
+          "status": "running",
+          "waitedMinutes": 5371
+        }
+      ],
+      "parts": [
+        {
+          "partId": "offer-1-п1-д1",
+          "batchId": "offer-1-п1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "shipped",
+          "sequence": 6,
+          "waitedMinutes": 0
+        },
+        {
+          "partId": "offer-1-п1-д2",
+          "batchId": "offer-1-п1",
+          "typeId": "тип-1",
+          "areaId": "area-fg",
+          "status": "shipped",
+          "sequence": 6,
+          "waitedMinutes": 0
+        }
+      ],
+      "machines": [
+        {
+          "id": "area-bench-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-cnc-turn-1",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-cnc-turn-2",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-final-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-heat-1",
+          "machineClass": "charge",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-mill-1",
+          "machineClass": "discrete",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        },
+        {
+          "id": "area-test-1",
+          "machineClass": "personnel",
+          "busy": false,
+          "partId": null,
+          "partIds": []
+        }
+      ]
+    }
+  ],
+  "outcome": {
+    "balance": 13394,
+    "onTime": 0,
+    "missed": 1,
+    "penalties": 6398
   }
- ],
- "resources": [
-  {
-   "id": "area-cnc-turn-1",
-   "areaId": "area-cnc-turn",
-   "machineClass": "discrete",
-   "typeId": "type-turn-a",
-   "typeName": "Токарный ЧПУ А",
-   "speed": 1,
-   "chargePieces": null
-  },
-  {
-   "id": "area-cnc-turn-2",
-   "areaId": "area-cnc-turn",
-   "machineClass": "discrete",
-   "typeId": "type-turn-b",
-   "typeName": "Токарный ЧПУ Б",
-   "speed": 2,
-   "chargePieces": null
-  },
-  {
-   "id": "area-mill-1",
-   "areaId": "area-mill",
-   "machineClass": "discrete",
-   "typeId": "type-mill",
-   "typeName": "Фрезерный",
-   "speed": 1,
-   "chargePieces": null
-  },
-  {
-   "id": "area-heat-1",
-   "areaId": "area-heat",
-   "machineClass": "charge",
-   "typeId": "type-heat",
-   "typeName": "Печь",
-   "speed": 1,
-   "chargePieces": 8
-  },
-  {
-   "id": "area-bench-1",
-   "areaId": "area-bench",
-   "machineClass": "personnel",
-   "typeId": "type-bench",
-   "typeName": "Слесарный пост",
-   "speed": 1,
-   "chargePieces": null
-  },
-  {
-   "id": "area-test-1",
-   "areaId": "area-test",
-   "machineClass": "personnel",
-   "typeId": "type-test",
-   "typeName": "Испытательный пост",
-   "speed": 1,
-   "chargePieces": null
-  },
-  {
-   "id": "area-final-1",
-   "areaId": "area-final",
-   "machineClass": "personnel",
-   "typeId": "type-final",
-   "typeName": "Пост контроля",
-   "speed": 1,
-   "chargePieces": null
-  }
- ],
- "machineTypes": [
-  {
-   "id": "type-turn-a",
-   "name": "Токарный ЧПУ А",
-   "speed": 1,
-   "chargePieces": null
-  },
-  {
-   "id": "type-turn-b",
-   "name": "Токарный ЧПУ Б",
-   "speed": 2,
-   "chargePieces": null
-  },
-  {
-   "id": "type-mill",
-   "name": "Фрезерный",
-   "speed": 1,
-   "chargePieces": null
-  },
-  {
-   "id": "type-heat",
-   "name": "Печь",
-   "speed": 1,
-   "chargePieces": 8
-  },
-  {
-   "id": "type-bench",
-   "name": "Слесарный пост",
-   "speed": 1,
-   "chargePieces": null
-  },
-  {
-   "id": "type-test",
-   "name": "Испытательный пост",
-   "speed": 1,
-   "chargePieces": null
-  },
-  {
-   "id": "type-final",
-   "name": "Пост контроля",
-   "speed": 1,
-   "chargePieces": null
-  }
- ],
- "partTypes": [
-  {
-   "id": "тип-1",
-   "name": "Вал ступенчатый",
-   "route": [
-    {
-     "machineClass": "discrete",
-     "areaId": "area-cnc-turn",
-     "baseMinutes": 60,
-     "spread": 0.1,
-     "effort": {
-      "kind": "machine-hour",
-      "amount": 1
-     }
-    },
-    {
-     "machineClass": "discrete",
-     "areaId": "area-mill",
-     "baseMinutes": 60,
-     "spread": 0.1,
-     "effort": {
-      "kind": "machine-hour",
-      "amount": 1
-     }
-    },
-    {
-     "machineClass": "charge",
-     "areaId": "area-heat",
-     "baseMinutes": 1440,
-     "spread": 0,
-     "effort": {
-      "kind": "charge-day",
-      "amount": 1
-     }
-    },
-    {
-     "machineClass": "personnel",
-     "areaId": "area-bench",
-     "baseMinutes": 90,
-     "spread": 0.1,
-     "effort": {
-      "kind": "person-hour",
-      "amount": 1.5
-     }
-    },
-    {
-     "machineClass": "personnel",
-     "areaId": "area-test",
-     "baseMinutes": 60,
-     "spread": 0.1,
-     "effort": {
-      "kind": "person-hour",
-      "amount": 1
-     }
-    },
-    {
-     "machineClass": "personnel",
-     "areaId": "area-final",
-     "baseMinutes": 30,
-     "spread": 0.1,
-     "effort": {
-      "kind": "person-hour",
-      "amount": 0.5
-     }
-    },
-    {
-     "machineClass": null,
-     "areaId": "area-fg",
-     "baseMinutes": 0,
-     "spread": 0,
-     "effort": null
-    }
-   ]
-  },
-  {
-   "id": "тип-2",
-   "name": "Корпус литой",
-   "route": [
-    {
-     "machineClass": "discrete",
-     "areaId": "area-cnc-turn",
-     "baseMinutes": 60,
-     "spread": 0.1,
-     "effort": {
-      "kind": "machine-hour",
-      "amount": 1
-     }
-    },
-    {
-     "machineClass": "discrete",
-     "areaId": "area-mill",
-     "baseMinutes": 60,
-     "spread": 0.1,
-     "effort": {
-      "kind": "machine-hour",
-      "amount": 1
-     }
-    },
-    {
-     "machineClass": "personnel",
-     "areaId": "area-bench",
-     "baseMinutes": 90,
-     "spread": 0.1,
-     "effort": {
-      "kind": "person-hour",
-      "amount": 1.5
-     }
-    },
-    {
-     "machineClass": "personnel",
-     "areaId": "area-test",
-     "baseMinutes": 60,
-     "spread": 0.1,
-     "effort": {
-      "kind": "person-hour",
-      "amount": 1
-     }
-    },
-    {
-     "machineClass": "personnel",
-     "areaId": "area-final",
-     "baseMinutes": 30,
-     "spread": 0.1,
-     "effort": {
-      "kind": "person-hour",
-      "amount": 0.5
-     }
-    },
-    {
-     "machineClass": null,
-     "areaId": "area-fg",
-     "baseMinutes": 0,
-     "spread": 0,
-     "effort": null
-    }
-   ]
-  },
-  {
-   "id": "тип-3",
-   "name": "Втулка",
-   "route": [
-    {
-     "machineClass": "discrete",
-     "areaId": "area-cnc-turn",
-     "baseMinutes": 90,
-     "spread": 0.1,
-     "effort": {
-      "kind": "machine-hour",
-      "amount": 1.5
-     }
-    },
-    {
-     "machineClass": "charge",
-     "areaId": "area-heat",
-     "baseMinutes": 1440,
-     "spread": 0,
-     "effort": {
-      "kind": "charge-day",
-      "amount": 1
-     }
-    },
-    {
-     "machineClass": "personnel",
-     "areaId": "area-bench",
-     "baseMinutes": 90,
-     "spread": 0.1,
-     "effort": {
-      "kind": "person-hour",
-      "amount": 1.5
-     }
-    },
-    {
-     "machineClass": "personnel",
-     "areaId": "area-final",
-     "baseMinutes": 30,
-     "spread": 0.1,
-     "effort": {
-      "kind": "person-hour",
-      "amount": 0.5
-     }
-    },
-    {
-     "machineClass": null,
-     "areaId": "area-fg",
-     "baseMinutes": 0,
-     "spread": 0,
-     "effort": null
-    }
-   ]
-  }
- ],
- "prices": [
-  {
-   "typeId": "тип-1",
-   "pricePerPiece": 5332,
-   "materialPerPiece": 2936
-  },
-  {
-   "typeId": "тип-2",
-   "pricePerPiece": 500,
-   "materialPerPiece": 276
-  },
-  {
-   "typeId": "тип-3",
-   "pricePerPiece": 5136,
-   "materialPerPiece": 2828
-  }
- ],
- "orders": [
-  {
-   "id": "offer-1",
-   "typeIds": [
-    "тип-1"
-   ],
-   "pieces": 2,
-   "batchIds": [
-    "offer-1-п1"
-   ],
-   "launchedAt": 2200
-  }
- ],
- "commands": [
-  {
-   "type": "take",
-   "offerId": "offer-1",
-   "term": "short",
-   "at": 2200
-  },
-  {
-   "type": "launch",
-   "orderId": "offer-1",
-   "at": 2200
-  }
- ],
- "events": [
-  {
-   "at": 2200,
-   "type": "order-registered",
-   "orderId": "offer-1",
-   "contractDue": 3640
-  },
-  {
-   "at": 2200,
-   "type": "batch-appeared",
-   "batchId": "offer-1-п1",
-   "orderId": "offer-1",
-   "appearedAt": 2200,
-   "qty": 2
-  },
-  {
-   "at": 2200,
-   "type": "decision-applied",
-   "decisionType": "take-order",
-   "batchId": "offer-1",
-   "appliedAt": 2200,
-   "rank": null
-  },
-  {
-   "at": 2200,
-   "type": "decision-applied",
-   "decisionType": "launch-order",
-   "batchId": "offer-1",
-   "appliedAt": 2200,
-   "rank": null
-  },
-  {
-   "at": 2200,
-   "type": "operation-ready",
-   "operationId": "offer-1-п1-д1-оп-0",
-   "batchId": "offer-1-п1",
-   "areaId": "area-cnc-turn",
-   "readyAt": 2200
-  },
-  {
-   "at": 2200,
-   "type": "operation-started",
-   "operationId": "offer-1-п1-д1-оп-0",
-   "batchId": "offer-1-п1",
-   "areaId": "area-cnc-turn",
-   "resourceId": "area-cnc-turn-1",
-   "startedAt": 2200
-  },
-  {
-   "at": 2200,
-   "type": "operation-ready",
-   "operationId": "offer-1-п1-д2-оп-0",
-   "batchId": "offer-1-п1",
-   "areaId": "area-cnc-turn",
-   "readyAt": 2200
-  },
-  {
-   "at": 2200,
-   "type": "operation-started",
-   "operationId": "offer-1-п1-д2-оп-0",
-   "batchId": "offer-1-п1",
-   "areaId": "area-cnc-turn",
-   "resourceId": "area-cnc-turn-2",
-   "startedAt": 2200
-  },
-  {
-   "at": 2200,
-   "type": "part-appeared",
-   "partId": "offer-1-п1-д1",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-cnc-turn",
-   "sequence": 0
-  },
-  {
-   "at": 2200,
-   "type": "part-ready",
-   "partId": "offer-1-п1-д1",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-cnc-turn",
-   "sequence": 0
-  },
-  {
-   "at": 2200,
-   "type": "part-started",
-   "partId": "offer-1-п1-д1",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-cnc-turn",
-   "sequence": 0
-  },
-  {
-   "at": 2200,
-   "type": "part-appeared",
-   "partId": "offer-1-п1-д2",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-cnc-turn",
-   "sequence": 0
-  },
-  {
-   "at": 2200,
-   "type": "part-ready",
-   "partId": "offer-1-п1-д2",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-cnc-turn",
-   "sequence": 0
-  },
-  {
-   "at": 2200,
-   "type": "part-started",
-   "partId": "offer-1-п1-д2",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-cnc-turn",
-   "sequence": 0
-  },
-  {
-   "at": 2259,
-   "type": "operation-completed",
-   "operationId": "offer-1-п1-д1-оп-0",
-   "batchId": "offer-1-п1",
-   "resourceId": "area-cnc-turn-1",
-   "done": 1,
-   "good": 1
-  },
-  {
-   "at": 2259,
-   "type": "operation-ready",
-   "operationId": "offer-1-п1-д1-оп-1",
-   "batchId": "offer-1-п1",
-   "areaId": "area-mill",
-   "readyAt": 2259
-  },
-  {
-   "at": 2259,
-   "type": "operation-started",
-   "operationId": "offer-1-п1-д1-оп-1",
-   "batchId": "offer-1-п1",
-   "areaId": "area-mill",
-   "resourceId": "area-mill-1",
-   "startedAt": 2259
-  },
-  {
-   "at": 2259,
-   "type": "part-ready",
-   "partId": "offer-1-п1-д1",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-mill",
-   "sequence": 1
-  },
-  {
-   "at": 2259,
-   "type": "part-started",
-   "partId": "offer-1-п1-д1",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-mill",
-   "sequence": 1
-  },
-  {
-   "at": 2259,
-   "type": "part-closed",
-   "partId": "offer-1-п1-д1",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-cnc-turn",
-   "sequence": 0
-  },
-  {
-   "at": 2261,
-   "type": "operation-completed",
-   "operationId": "offer-1-п1-д2-оп-0",
-   "batchId": "offer-1-п1",
-   "resourceId": "area-cnc-turn-2",
-   "done": 1,
-   "good": 1
-  },
-  {
-   "at": 2261,
-   "type": "operation-ready",
-   "operationId": "offer-1-п1-д2-оп-1",
-   "batchId": "offer-1-п1",
-   "areaId": "area-mill",
-   "readyAt": 2261
-  },
-  {
-   "at": 2261,
-   "type": "part-ready",
-   "partId": "offer-1-п1-д2",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-mill",
-   "sequence": 1
-  },
-  {
-   "at": 2261,
-   "type": "part-closed",
-   "partId": "offer-1-п1-д2",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-cnc-turn",
-   "sequence": 0
-  },
-  {
-   "at": 2314,
-   "type": "operation-completed",
-   "operationId": "offer-1-п1-д1-оп-1",
-   "batchId": "offer-1-п1",
-   "resourceId": "area-mill-1",
-   "done": 1,
-   "good": 1
-  },
-  {
-   "at": 2314,
-   "type": "operation-ready",
-   "operationId": "offer-1-п1-д1-оп-2",
-   "batchId": "offer-1-п1",
-   "areaId": "area-heat",
-   "readyAt": 2314
-  },
-  {
-   "at": 2314,
-   "type": "operation-started",
-   "operationId": "offer-1-п1-д2-оп-1",
-   "batchId": "offer-1-п1",
-   "areaId": "area-mill",
-   "resourceId": "area-mill-1",
-   "startedAt": 2314
-  },
-  {
-   "at": 2314,
-   "type": "part-ready",
-   "partId": "offer-1-п1-д1",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-heat",
-   "sequence": 2
-  },
-  {
-   "at": 2314,
-   "type": "part-closed",
-   "partId": "offer-1-п1-д1",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-mill",
-   "sequence": 1
-  },
-  {
-   "at": 2314,
-   "type": "part-started",
-   "partId": "offer-1-п1-д2",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-mill",
-   "sequence": 1
-  },
-  {
-   "at": 2377,
-   "type": "operation-started",
-   "operationId": "offer-1-п1-д1-оп-2",
-   "batchId": "offer-1-п1",
-   "areaId": "area-heat",
-   "resourceId": "area-heat-1",
-   "startedAt": 2377
-  },
-  {
-   "at": 2377,
-   "type": "operation-completed",
-   "operationId": "offer-1-п1-д2-оп-1",
-   "batchId": "offer-1-п1",
-   "resourceId": "area-mill-1",
-   "done": 1,
-   "good": 1
-  },
-  {
-   "at": 2377,
-   "type": "operation-ready",
-   "operationId": "offer-1-п1-д2-оп-2",
-   "batchId": "offer-1-п1",
-   "areaId": "area-heat",
-   "readyAt": 2377
-  },
-  {
-   "at": 2377,
-   "type": "operation-started",
-   "operationId": "offer-1-п1-д2-оп-2",
-   "batchId": "offer-1-п1",
-   "areaId": "area-heat",
-   "resourceId": "area-heat-1",
-   "startedAt": 2377
-  },
-  {
-   "at": 2377,
-   "type": "part-started",
-   "partId": "offer-1-п1-д1",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-heat",
-   "sequence": 2
-  },
-  {
-   "at": 2377,
-   "type": "part-ready",
-   "partId": "offer-1-п1-д2",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-heat",
-   "sequence": 2
-  },
-  {
-   "at": 2377,
-   "type": "part-started",
-   "partId": "offer-1-п1-д2",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-heat",
-   "sequence": 2
-  },
-  {
-   "at": 2377,
-   "type": "part-closed",
-   "partId": "offer-1-п1-д2",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-mill",
-   "sequence": 1
-  },
-  {
-   "at": 3817,
-   "type": "operation-completed",
-   "operationId": "offer-1-п1-д1-оп-2",
-   "batchId": "offer-1-п1",
-   "resourceId": "area-heat-1",
-   "done": 1,
-   "good": 1
-  },
-  {
-   "at": 3817,
-   "type": "operation-ready",
-   "operationId": "offer-1-п1-д1-оп-3",
-   "batchId": "offer-1-п1",
-   "areaId": "area-bench",
-   "readyAt": 3817
-  },
-  {
-   "at": 3817,
-   "type": "operation-started",
-   "operationId": "offer-1-п1-д1-оп-3",
-   "batchId": "offer-1-п1",
-   "areaId": "area-bench",
-   "resourceId": "area-bench-1",
-   "startedAt": 3817
-  },
-  {
-   "at": 3817,
-   "type": "operation-completed",
-   "operationId": "offer-1-п1-д2-оп-2",
-   "batchId": "offer-1-п1",
-   "resourceId": "area-heat-1",
-   "done": 1,
-   "good": 1
-  },
-  {
-   "at": 3817,
-   "type": "operation-ready",
-   "operationId": "offer-1-п1-д2-оп-3",
-   "batchId": "offer-1-п1",
-   "areaId": "area-bench",
-   "readyAt": 3817
-  },
-  {
-   "at": 3817,
-   "type": "part-ready",
-   "partId": "offer-1-п1-д1",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-bench",
-   "sequence": 3
-  },
-  {
-   "at": 3817,
-   "type": "part-started",
-   "partId": "offer-1-п1-д1",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-bench",
-   "sequence": 3
-  },
-  {
-   "at": 3817,
-   "type": "part-closed",
-   "partId": "offer-1-п1-д1",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-heat",
-   "sequence": 2
-  },
-  {
-   "at": 3817,
-   "type": "part-ready",
-   "partId": "offer-1-п1-д2",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-bench",
-   "sequence": 3
-  },
-  {
-   "at": 3817,
-   "type": "part-closed",
-   "partId": "offer-1-п1-д2",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-heat",
-   "sequence": 2
-  },
-  {
-   "at": 3902,
-   "type": "operation-completed",
-   "operationId": "offer-1-п1-д1-оп-3",
-   "batchId": "offer-1-п1",
-   "resourceId": "area-bench-1",
-   "done": 1,
-   "good": 1
-  },
-  {
-   "at": 3902,
-   "type": "operation-ready",
-   "operationId": "offer-1-п1-д1-оп-4",
-   "batchId": "offer-1-п1",
-   "areaId": "area-test",
-   "readyAt": 3902
-  },
-  {
-   "at": 3902,
-   "type": "operation-started",
-   "operationId": "offer-1-п1-д1-оп-4",
-   "batchId": "offer-1-п1",
-   "areaId": "area-test",
-   "resourceId": "area-test-1",
-   "startedAt": 3902
-  },
-  {
-   "at": 3902,
-   "type": "operation-started",
-   "operationId": "offer-1-п1-д2-оп-3",
-   "batchId": "offer-1-п1",
-   "areaId": "area-bench",
-   "resourceId": "area-bench-1",
-   "startedAt": 3902
-  },
-  {
-   "at": 3902,
-   "type": "part-ready",
-   "partId": "offer-1-п1-д1",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-test",
-   "sequence": 4
-  },
-  {
-   "at": 3902,
-   "type": "part-started",
-   "partId": "offer-1-п1-д1",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-test",
-   "sequence": 4
-  },
-  {
-   "at": 3902,
-   "type": "part-closed",
-   "partId": "offer-1-п1-д1",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-bench",
-   "sequence": 3
-  },
-  {
-   "at": 3902,
-   "type": "part-started",
-   "partId": "offer-1-п1-д2",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-bench",
-   "sequence": 3
-  },
-  {
-   "at": 3960,
-   "type": "operation-completed",
-   "operationId": "offer-1-п1-д1-оп-4",
-   "batchId": "offer-1-п1",
-   "resourceId": "area-test-1",
-   "done": 1,
-   "good": 1
-  },
-  {
-   "at": 3960,
-   "type": "operation-ready",
-   "operationId": "offer-1-п1-д1-оп-5",
-   "batchId": "offer-1-п1",
-   "areaId": "area-final",
-   "readyAt": 3960
-  },
-  {
-   "at": 3960,
-   "type": "operation-started",
-   "operationId": "offer-1-п1-д1-оп-5",
-   "batchId": "offer-1-п1",
-   "areaId": "area-final",
-   "resourceId": "area-final-1",
-   "startedAt": 3960
-  },
-  {
-   "at": 3960,
-   "type": "part-ready",
-   "partId": "offer-1-п1-д1",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-final",
-   "sequence": 5
-  },
-  {
-   "at": 3960,
-   "type": "part-started",
-   "partId": "offer-1-п1-д1",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-final",
-   "sequence": 5
-  },
-  {
-   "at": 3960,
-   "type": "part-closed",
-   "partId": "offer-1-п1-д1",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-test",
-   "sequence": 4
-  },
-  {
-   "at": 3989,
-   "type": "operation-completed",
-   "operationId": "offer-1-п1-д1-оп-5",
-   "batchId": "offer-1-п1",
-   "resourceId": "area-final-1",
-   "done": 1,
-   "good": 1
-  },
-  {
-   "at": 3989,
-   "type": "operation-ready",
-   "operationId": "offer-1-п1-д1-оп-6",
-   "batchId": "offer-1-п1",
-   "areaId": "area-fg",
-   "readyAt": 3989
-  },
-  {
-   "at": 3989,
-   "type": "operation-completed",
-   "operationId": "offer-1-п1-д1-оп-6",
-   "batchId": "offer-1-п1",
-   "resourceId": null,
-   "done": 1,
-   "good": 1
-  },
-  {
-   "at": 3989,
-   "type": "part-ready",
-   "partId": "offer-1-п1-д1",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-fg",
-   "sequence": 6
-  },
-  {
-   "at": 3989,
-   "type": "part-closed",
-   "partId": "offer-1-п1-д1",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-final",
-   "sequence": 5
-  },
-  {
-   "at": 3989,
-   "type": "part-stock",
-   "partId": "offer-1-п1-д1",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-fg",
-   "sequence": 6
-  },
-  {
-   "at": 3999,
-   "type": "operation-completed",
-   "operationId": "offer-1-п1-д2-оп-3",
-   "batchId": "offer-1-п1",
-   "resourceId": "area-bench-1",
-   "done": 1,
-   "good": 1
-  },
-  {
-   "at": 3999,
-   "type": "operation-ready",
-   "operationId": "offer-1-п1-д2-оп-4",
-   "batchId": "offer-1-п1",
-   "areaId": "area-test",
-   "readyAt": 3999
-  },
-  {
-   "at": 3999,
-   "type": "operation-started",
-   "operationId": "offer-1-п1-д2-оп-4",
-   "batchId": "offer-1-п1",
-   "areaId": "area-test",
-   "resourceId": "area-test-1",
-   "startedAt": 3999
-  },
-  {
-   "at": 3999,
-   "type": "part-ready",
-   "partId": "offer-1-п1-д2",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-test",
-   "sequence": 4
-  },
-  {
-   "at": 3999,
-   "type": "part-started",
-   "partId": "offer-1-п1-д2",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-test",
-   "sequence": 4
-  },
-  {
-   "at": 3999,
-   "type": "part-closed",
-   "partId": "offer-1-п1-д2",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-bench",
-   "sequence": 3
-  },
-  {
-   "at": 4061,
-   "type": "operation-completed",
-   "operationId": "offer-1-п1-д2-оп-4",
-   "batchId": "offer-1-п1",
-   "resourceId": "area-test-1",
-   "done": 1,
-   "good": 1
-  },
-  {
-   "at": 4061,
-   "type": "operation-ready",
-   "operationId": "offer-1-п1-д2-оп-5",
-   "batchId": "offer-1-п1",
-   "areaId": "area-final",
-   "readyAt": 4061
-  },
-  {
-   "at": 4061,
-   "type": "operation-started",
-   "operationId": "offer-1-п1-д2-оп-5",
-   "batchId": "offer-1-п1",
-   "areaId": "area-final",
-   "resourceId": "area-final-1",
-   "startedAt": 4061
-  },
-  {
-   "at": 4061,
-   "type": "part-ready",
-   "partId": "offer-1-п1-д2",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-final",
-   "sequence": 5
-  },
-  {
-   "at": 4061,
-   "type": "part-started",
-   "partId": "offer-1-п1-д2",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-final",
-   "sequence": 5
-  },
-  {
-   "at": 4061,
-   "type": "part-closed",
-   "partId": "offer-1-п1-д2",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-test",
-   "sequence": 4
-  },
-  {
-   "at": 4091,
-   "type": "operation-completed",
-   "operationId": "offer-1-п1-д2-оп-5",
-   "batchId": "offer-1-п1",
-   "resourceId": "area-final-1",
-   "done": 1,
-   "good": 1
-  },
-  {
-   "at": 4091,
-   "type": "operation-ready",
-   "operationId": "offer-1-п1-д2-оп-6",
-   "batchId": "offer-1-п1",
-   "areaId": "area-fg",
-   "readyAt": 4091
-  },
-  {
-   "at": 4091,
-   "type": "operation-completed",
-   "operationId": "offer-1-п1-д2-оп-6",
-   "batchId": "offer-1-п1",
-   "resourceId": null,
-   "done": 1,
-   "good": 1
-  },
-  {
-   "at": 4091,
-   "type": "part-ready",
-   "partId": "offer-1-п1-д2",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-fg",
-   "sequence": 6
-  },
-  {
-   "at": 4091,
-   "type": "part-closed",
-   "partId": "offer-1-п1-д2",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-final",
-   "sequence": 5
-  },
-  {
-   "at": 4091,
-   "type": "part-stock",
-   "partId": "offer-1-п1-д2",
-   "batchId": "offer-1-п1",
-   "typeId": "тип-1",
-   "areaId": "area-fg",
-   "sequence": 6
-  }
- ],
- "frames": [
-  {
-   "shift": 0,
-   "at": 0,
-   "metrics": {
-    "portfolio": {
-     "value": {
-      "openCount": 0,
-      "remainderNormHours": 0,
-      "ordersWithoutNorm": 0
-     },
-     "coverage": 0
-    },
-    "overload": {
-     "value": {
-      "overloadedCount": 0,
-      "queueByUnit": []
-     },
-     "coverage": 0
-    },
-    "acceptedShift": {
-     "value": {
-      "normHours": 0,
-      "masterCloses": 0,
-      "workerCloses": 0,
-      "duplicateFacts": 0
-     },
-     "coverage": 0
-    },
-    "scheduleRisk": {
-     "value": {
-      "overdue": 0,
-      "onTime": 0,
-      "unevaluated": 0
-     },
-     "coverage": 0
-    }
-   },
-   "batches": [],
-   "parts": [],
-   "machines": [
-    {
-     "id": "area-bench-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-cnc-turn-1",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-cnc-turn-2",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-final-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-heat-1",
-     "machineClass": "charge",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-mill-1",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-test-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    }
-   ]
-  },
-  {
-   "shift": 1,
-   "at": 720,
-   "metrics": {
-    "portfolio": {
-     "value": {
-      "openCount": 0,
-      "remainderNormHours": 0,
-      "ordersWithoutNorm": 0
-     },
-     "coverage": 0
-    },
-    "overload": {
-     "value": {
-      "overloadedCount": 0,
-      "queueByUnit": []
-     },
-     "coverage": 0
-    },
-    "acceptedShift": {
-     "value": {
-      "normHours": 0,
-      "masterCloses": 0,
-      "workerCloses": 0,
-      "duplicateFacts": 0
-     },
-     "coverage": 0
-    },
-    "scheduleRisk": {
-     "value": {
-      "overdue": 0,
-      "onTime": 0,
-      "unevaluated": 0
-     },
-     "coverage": 0
-    }
-   },
-   "batches": [],
-   "parts": [],
-   "machines": [
-    {
-     "id": "area-bench-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-cnc-turn-1",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-cnc-turn-2",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-final-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-heat-1",
-     "machineClass": "charge",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-mill-1",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-test-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    }
-   ]
-  },
-  {
-   "shift": 2,
-   "at": 1440,
-   "metrics": {
-    "portfolio": {
-     "value": {
-      "openCount": 0,
-      "remainderNormHours": 0,
-      "ordersWithoutNorm": 0
-     },
-     "coverage": 0
-    },
-    "overload": {
-     "value": {
-      "overloadedCount": 0,
-      "queueByUnit": []
-     },
-     "coverage": 0
-    },
-    "acceptedShift": {
-     "value": {
-      "normHours": 0,
-      "masterCloses": 0,
-      "workerCloses": 0,
-      "duplicateFacts": 0
-     },
-     "coverage": 0
-    },
-    "scheduleRisk": {
-     "value": {
-      "overdue": 0,
-      "onTime": 0,
-      "unevaluated": 0
-     },
-     "coverage": 0
-    }
-   },
-   "batches": [],
-   "parts": [],
-   "machines": [
-    {
-     "id": "area-bench-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-cnc-turn-1",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-cnc-turn-2",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-final-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-heat-1",
-     "machineClass": "charge",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-mill-1",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-test-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    }
-   ]
-  },
-  {
-   "shift": 3,
-   "at": 2160,
-   "metrics": {
-    "portfolio": {
-     "value": {
-      "openCount": 0,
-      "remainderNormHours": 0,
-      "ordersWithoutNorm": 0
-     },
-     "coverage": 0
-    },
-    "overload": {
-     "value": {
-      "overloadedCount": 0,
-      "queueByUnit": []
-     },
-     "coverage": 0
-    },
-    "acceptedShift": {
-     "value": {
-      "normHours": 0,
-      "masterCloses": 0,
-      "workerCloses": 0,
-      "duplicateFacts": 0
-     },
-     "coverage": 0
-    },
-    "scheduleRisk": {
-     "value": {
-      "overdue": 0,
-      "onTime": 0,
-      "unevaluated": 0
-     },
-     "coverage": 0
-    }
-   },
-   "batches": [],
-   "parts": [],
-   "machines": [
-    {
-     "id": "area-bench-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-cnc-turn-1",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-cnc-turn-2",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-final-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-heat-1",
-     "machineClass": "charge",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-mill-1",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-test-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    }
-   ]
-  },
-  {
-   "shift": 3,
-   "at": 2160,
-   "metrics": {
-    "portfolio": {
-     "value": {
-      "openCount": 0,
-      "remainderNormHours": 0,
-      "ordersWithoutNorm": 0
-     },
-     "coverage": 0
-    },
-    "overload": {
-     "value": {
-      "overloadedCount": 0,
-      "queueByUnit": []
-     },
-     "coverage": 0
-    },
-    "acceptedShift": {
-     "value": {
-      "normHours": 0,
-      "masterCloses": 0,
-      "workerCloses": 0,
-      "duplicateFacts": 0
-     },
-     "coverage": 0
-    },
-    "scheduleRisk": {
-     "value": {
-      "overdue": 0,
-      "onTime": 0,
-      "unevaluated": 0
-     },
-     "coverage": 0
-    }
-   },
-   "batches": [],
-   "parts": [],
-   "machines": [
-    {
-     "id": "area-bench-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-cnc-turn-1",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-cnc-turn-2",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-final-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-heat-1",
-     "machineClass": "charge",
-     "busy": true,
-     "partId": "offer-1-п1-д1",
-     "partIds": [
-      "offer-1-п1-д1",
-      "offer-1-п1-д2"
-     ]
-    },
-    {
-     "id": "area-mill-1",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-test-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    }
-   ]
-  },
-  {
-   "shift": 4,
-   "at": 2880,
-   "metrics": {
-    "portfolio": {
-     "value": {
-      "openCount": 0,
-      "remainderNormHours": 0,
-      "ordersWithoutNorm": 0
-     },
-     "coverage": 0
-    },
-    "overload": {
-     "value": {
-      "overloadedCount": 0,
-      "queueByUnit": []
-     },
-     "coverage": 0
-    },
-    "acceptedShift": {
-     "value": {
-      "normHours": 0,
-      "masterCloses": 0,
-      "workerCloses": 0,
-      "duplicateFacts": 0
-     },
-     "coverage": 0
-    },
-    "scheduleRisk": {
-     "value": {
-      "overdue": 0,
-      "onTime": 0,
-      "unevaluated": 0
-     },
-     "coverage": 0
-    }
-   },
-   "batches": [
-    {
-     "batchId": "offer-1-п1",
-     "areaId": "area-heat",
-     "status": "running",
-     "waitedMinutes": 566
-    }
-   ],
-   "parts": [
-    {
-     "partId": "offer-1-п1-д1",
-     "batchId": "offer-1-п1",
-     "typeId": "тип-1",
-     "areaId": "area-heat",
-     "status": "running",
-     "sequence": 2,
-     "waitedMinutes": 0
-    },
-    {
-     "partId": "offer-1-п1-д2",
-     "batchId": "offer-1-п1",
-     "typeId": "тип-1",
-     "areaId": "area-heat",
-     "status": "running",
-     "sequence": 2,
-     "waitedMinutes": 0
-    }
-   ],
-   "machines": [
-    {
-     "id": "area-bench-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-cnc-turn-1",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-cnc-turn-2",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-final-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-heat-1",
-     "machineClass": "charge",
-     "busy": true,
-     "partId": "offer-1-п1-д1",
-     "partIds": [
-      "offer-1-п1-д1",
-      "offer-1-п1-д2"
-     ]
-    },
-    {
-     "id": "area-mill-1",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-test-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    }
-   ]
-  },
-  {
-   "shift": 5,
-   "at": 3600,
-   "metrics": {
-    "portfolio": {
-     "value": {
-      "openCount": 0,
-      "remainderNormHours": 0,
-      "ordersWithoutNorm": 0
-     },
-     "coverage": 0
-    },
-    "overload": {
-     "value": {
-      "overloadedCount": 0,
-      "queueByUnit": []
-     },
-     "coverage": 0
-    },
-    "acceptedShift": {
-     "value": {
-      "normHours": 0,
-      "masterCloses": 0,
-      "workerCloses": 0,
-      "duplicateFacts": 0
-     },
-     "coverage": 0
-    },
-    "scheduleRisk": {
-     "value": {
-      "overdue": 0,
-      "onTime": 0,
-      "unevaluated": 0
-     },
-     "coverage": 0
-    }
-   },
-   "batches": [
-    {
-     "batchId": "offer-1-п1",
-     "areaId": "area-fg",
-     "status": "done",
-     "waitedMinutes": 0
-    }
-   ],
-   "parts": [
-    {
-     "partId": "offer-1-п1-д1",
-     "batchId": "offer-1-п1",
-     "typeId": "тип-1",
-     "areaId": "area-heat",
-     "status": "running",
-     "sequence": 6,
-     "waitedMinutes": 0
-    },
-    {
-     "partId": "offer-1-п1-д2",
-     "batchId": "offer-1-п1",
-     "typeId": "тип-1",
-     "areaId": "area-heat",
-     "status": "running",
-     "sequence": 6,
-     "waitedMinutes": 0
-    }
-   ],
-   "machines": [
-    {
-     "id": "area-bench-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-cnc-turn-1",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-cnc-turn-2",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-final-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-heat-1",
-     "machineClass": "charge",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-mill-1",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-test-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    }
-   ]
-  },
-  {
-   "shift": 6,
-   "at": 4320,
-   "metrics": {
-    "portfolio": {
-     "value": {
-      "openCount": 0,
-      "remainderNormHours": 0,
-      "ordersWithoutNorm": 0
-     },
-     "coverage": 0
-    },
-    "overload": {
-     "value": {
-      "overloadedCount": 0,
-      "queueByUnit": []
-     },
-     "coverage": 0
-    },
-    "acceptedShift": {
-     "value": {
-      "normHours": 0,
-      "masterCloses": 0,
-      "workerCloses": 0,
-      "duplicateFacts": 0
-     },
-     "coverage": 0
-    },
-    "scheduleRisk": {
-     "value": {
-      "overdue": 0,
-      "onTime": 0,
-      "unevaluated": 0
-     },
-     "coverage": 0
-    }
-   },
-   "batches": [
-    {
-     "batchId": "offer-1-п1",
-     "areaId": "area-fg",
-     "status": "done",
-     "waitedMinutes": 0
-    }
-   ],
-   "parts": [
-    {
-     "partId": "offer-1-п1-д1",
-     "batchId": "offer-1-п1",
-     "typeId": "тип-1",
-     "areaId": "area-fg",
-     "status": "stock",
-     "sequence": 6,
-     "waitedMinutes": 0
-    },
-    {
-     "partId": "offer-1-п1-д2",
-     "batchId": "offer-1-п1",
-     "typeId": "тип-1",
-     "areaId": "area-fg",
-     "status": "stock",
-     "sequence": 6,
-     "waitedMinutes": 0
-    }
-   ],
-   "machines": [
-    {
-     "id": "area-bench-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-cnc-turn-1",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-cnc-turn-2",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-final-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-heat-1",
-     "machineClass": "charge",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-mill-1",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-test-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    }
-   ]
-  },
-  {
-   "shift": 7,
-   "at": 5040,
-   "metrics": {
-    "portfolio": {
-     "value": {
-      "openCount": 0,
-      "remainderNormHours": 0,
-      "ordersWithoutNorm": 0
-     },
-     "coverage": 0
-    },
-    "overload": {
-     "value": {
-      "overloadedCount": 0,
-      "queueByUnit": []
-     },
-     "coverage": 0
-    },
-    "acceptedShift": {
-     "value": {
-      "normHours": 0,
-      "masterCloses": 0,
-      "workerCloses": 0,
-      "duplicateFacts": 0
-     },
-     "coverage": 0
-    },
-    "scheduleRisk": {
-     "value": {
-      "overdue": 0,
-      "onTime": 0,
-      "unevaluated": 0
-     },
-     "coverage": 0
-    }
-   },
-   "batches": [
-    {
-     "batchId": "offer-1-п1",
-     "areaId": "area-fg",
-     "status": "done",
-     "waitedMinutes": 0
-    }
-   ],
-   "parts": [],
-   "machines": [
-    {
-     "id": "area-bench-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-cnc-turn-1",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-cnc-turn-2",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-final-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-heat-1",
-     "machineClass": "charge",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-mill-1",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-test-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    }
-   ]
-  },
-  {
-   "shift": 8,
-   "at": 5760,
-   "metrics": {
-    "portfolio": {
-     "value": {
-      "openCount": 0,
-      "remainderNormHours": 0,
-      "ordersWithoutNorm": 0
-     },
-     "coverage": 0
-    },
-    "overload": {
-     "value": {
-      "overloadedCount": 0,
-      "queueByUnit": []
-     },
-     "coverage": 0
-    },
-    "acceptedShift": {
-     "value": {
-      "normHours": 0,
-      "masterCloses": 0,
-      "workerCloses": 0,
-      "duplicateFacts": 0
-     },
-     "coverage": 0
-    },
-    "scheduleRisk": {
-     "value": {
-      "overdue": 0,
-      "onTime": 0,
-      "unevaluated": 0
-     },
-     "coverage": 0
-    }
-   },
-   "batches": [
-    {
-     "batchId": "offer-1-п1",
-     "areaId": "area-fg",
-     "status": "done",
-     "waitedMinutes": 0
-    }
-   ],
-   "parts": [],
-   "machines": [
-    {
-     "id": "area-bench-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-cnc-turn-1",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-cnc-turn-2",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-final-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-heat-1",
-     "machineClass": "charge",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-mill-1",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-test-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    }
-   ]
-  },
-  {
-   "shift": 9,
-   "at": 6480,
-   "metrics": {
-    "portfolio": {
-     "value": {
-      "openCount": 0,
-      "remainderNormHours": 0,
-      "ordersWithoutNorm": 0
-     },
-     "coverage": 0
-    },
-    "overload": {
-     "value": {
-      "overloadedCount": 0,
-      "queueByUnit": []
-     },
-     "coverage": 0
-    },
-    "acceptedShift": {
-     "value": {
-      "normHours": 0,
-      "masterCloses": 0,
-      "workerCloses": 0,
-      "duplicateFacts": 0
-     },
-     "coverage": 0
-    },
-    "scheduleRisk": {
-     "value": {
-      "overdue": 0,
-      "onTime": 0,
-      "unevaluated": 0
-     },
-     "coverage": 0
-    }
-   },
-   "batches": [
-    {
-     "batchId": "offer-1-п1",
-     "areaId": "area-fg",
-     "status": "done",
-     "waitedMinutes": 0
-    }
-   ],
-   "parts": [],
-   "machines": [
-    {
-     "id": "area-bench-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-cnc-turn-1",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-cnc-turn-2",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-final-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-heat-1",
-     "machineClass": "charge",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-mill-1",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-test-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    }
-   ]
-  },
-  {
-   "shift": 10,
-   "at": 7200,
-   "metrics": {
-    "portfolio": {
-     "value": {
-      "openCount": 0,
-      "remainderNormHours": 0,
-      "ordersWithoutNorm": 0
-     },
-     "coverage": 0
-    },
-    "overload": {
-     "value": {
-      "overloadedCount": 0,
-      "queueByUnit": []
-     },
-     "coverage": 0
-    },
-    "acceptedShift": {
-     "value": {
-      "normHours": 0,
-      "masterCloses": 0,
-      "workerCloses": 0,
-      "duplicateFacts": 0
-     },
-     "coverage": 0
-    },
-    "scheduleRisk": {
-     "value": {
-      "overdue": 0,
-      "onTime": 0,
-      "unevaluated": 0
-     },
-     "coverage": 0
-    }
-   },
-   "batches": [
-    {
-     "batchId": "offer-1-п1",
-     "areaId": "area-fg",
-     "status": "done",
-     "waitedMinutes": 0
-    }
-   ],
-   "parts": [],
-   "machines": [
-    {
-     "id": "area-bench-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-cnc-turn-1",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-cnc-turn-2",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-final-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-heat-1",
-     "machineClass": "charge",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-mill-1",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-test-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    }
-   ]
-  },
-  {
-   "shift": 11,
-   "at": 7920,
-   "metrics": {
-    "portfolio": {
-     "value": {
-      "openCount": 0,
-      "remainderNormHours": 0,
-      "ordersWithoutNorm": 0
-     },
-     "coverage": 0
-    },
-    "overload": {
-     "value": {
-      "overloadedCount": 0,
-      "queueByUnit": []
-     },
-     "coverage": 0
-    },
-    "acceptedShift": {
-     "value": {
-      "normHours": 0,
-      "masterCloses": 0,
-      "workerCloses": 0,
-      "duplicateFacts": 0
-     },
-     "coverage": 0
-    },
-    "scheduleRisk": {
-     "value": {
-      "overdue": 0,
-      "onTime": 0,
-      "unevaluated": 0
-     },
-     "coverage": 0
-    }
-   },
-   "batches": [
-    {
-     "batchId": "offer-1-п1",
-     "areaId": "area-fg",
-     "status": "done",
-     "waitedMinutes": 0
-    }
-   ],
-   "parts": [],
-   "machines": [
-    {
-     "id": "area-bench-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-cnc-turn-1",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-cnc-turn-2",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-final-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-heat-1",
-     "machineClass": "charge",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-mill-1",
-     "machineClass": "discrete",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    },
-    {
-     "id": "area-test-1",
-     "machineClass": "personnel",
-     "busy": false,
-     "partId": null,
-     "partIds": []
-    }
-   ]
-  }
- ],
- "outcome": {
-  "balance": 14247,
-  "onTime": 0,
-  "missed": 1,
-  "penalties": 7678
- }
 }

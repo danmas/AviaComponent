@@ -774,11 +774,11 @@ export function runShop(input: ShopRunInput): ShopRun {
       }
     }
 
-    // Снимок смены отдаётся здесь: это та же точка, где прогон и так
-    // останавливается, поэтому лишних шагов не появляется.
-    if (snapshots !== null && boundary > now && boundary <= next) {
-      snapshots(boundary / SHIFT_MINUTES - 1, at(shop, instant(boundary)));
-    }
+    // Снимок смены НЕ здесь: `next` ещё может уменьшиться из-за запуска или
+    // прихода станка (ниже), и тогда условие по `boundary` проверено на
+    // устаревшем `next` — снимок брался раньше времени, а на следующем витке
+    // брался ещё раз для той же границы. Отсюда дубль кадра `at=2160`.
+    // Снимок отдаётся после `now = next`, когда минута действительно достигнута.
     for (const launch of pendingLaunches) {
       if (launch.at > now && launch.at < next) {
         next = launch.at;
@@ -798,6 +798,13 @@ export function runShop(input: ShopRunInput): ShopRun {
       throw new Error('Часы цеха не продвинулись.');
     }
     now = next;
+    // Снимок смены: одна точка на смену. Метка — номер ТЕКУЩЕЙ смены (та, что
+    // закончилась на этой минуте), а `at` в кадре = shift * SHIFT_MINUTES,
+    // поэтому кадр показывает состояние на конец своей смены. Раньше снимок
+    // брался до финального выбора `next` — одна смена попадала дважды.
+    if (snapshots !== null && now % SHIFT_MINUTES === 0 && now > 0) {
+      snapshots(now / SHIFT_MINUTES - 1, at(shop, instant(now)));
+    }
     steps += 1;
     if (steps > horizonEnd) {
       throw new Error('Слишком много шагов прогона.');

@@ -394,6 +394,11 @@ function statusAt(event: PartEvent): string | null {
       return 'scrap';
     case 'stock':
       return 'stock';
+    // Отгруженная деталь у заказчика — она всё ещё существует: скрывать её
+    // из кадра нельзя, иначе партия «на складе», а деталей нет, хотя цех их
+    // видит. Раньше `shipped` не был известен и деталь молча пропадала.
+    case 'shipped':
+      return 'shipped';
     case 'apart':
       return 'apart';
     default:

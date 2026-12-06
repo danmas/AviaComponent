@@ -3103,6 +3103,9 @@
           "shift": {
             "type": "integer"
           },
+          "minute": {
+            "type": "integer"
+          },
           "warehouse": {
             "type": "object",
             "properties": {
@@ -3439,6 +3442,7 @@
           "areas",
           "journal",
           "layer",
+          "minute",
           "money",
           "offers",
           "orders",
@@ -4914,6 +4918,9 @@
               "shift": {
                 "type": "integer"
               },
+              "minute": {
+                "type": "integer"
+              },
               "warehouse": {
                 "type": "object",
                 "properties": {
@@ -5191,6 +5198,7 @@
               "areas",
               "journal",
               "layer",
+              "minute",
               "money",
               "offers",
               "orders",
