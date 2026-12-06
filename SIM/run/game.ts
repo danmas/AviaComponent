@@ -917,6 +917,9 @@ export function gameTrace(state: GameState, level: LevelName, overlay: OverlayNa
       operations: slice.operations,
       parts: slice.parts,
       resources: slice.resources,
+      // Снимок уже остановлен на границе смены — фильтр по минуте не нужен,
+      // но пустой список нужен явно: без него фильтр в кадре не применится.
+      completions: [],
     });
   });
   const launched = state.orders.filter((order) => order.launchedAt !== null);

@@ -21,7 +21,10 @@ const RUN_FIXTURE = path.join(root, 'test', 'fixtures', 'run-clean-none-20261126
 // участок, потому что печь берёт только полную садку и держит всех разом.
 // Причина — sim-charge-full/ETALONS.md.
 // Считается без apiVersion: поле добавляет уровень API, а не сборка следа.
-const TRACE_BYTES = 161994;
+const TRACE_BYTES = 162068;
+
+// Файл примера пересобирается этим же прогоном: `reference` играет без решений,
+// и в кадры теперь попадают только операции, открытые к границе смены.
 
 interface TraceEvent {
   readonly at: number;

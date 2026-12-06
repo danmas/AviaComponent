@@ -1,6 +1,6 @@
 import { SHIFT_MINUTES } from '../contract/time.ts';
 import type { ShopCompletion, ShopStart } from '../plant/engine.ts';
-import type { PlantBatch, PlantOperation, Resource } from '../plant/state.ts';
+import type { OperationStatus, PlantBatch, PlantOperation, Resource } from '../plant/state.ts';
 import type { Part, PartEvent } from '../plant/part.ts';
 import type {
   AcceptedShiftValue,
@@ -228,6 +228,8 @@ export interface TraceFrameSource {
   readonly operations: readonly PlantOperation[];
   readonly parts: readonly Part[];
   readonly resources: readonly Resource[];
+  /** Закрытия операций: нужны, чтобы кадр не показывал ещё не случившееся. */
+  readonly completions?: readonly ShopCompletion[];
 }
 
 export interface TraceBuildInput {
@@ -353,6 +355,9 @@ function partsOf(parts: readonly Part[], boundary: number): TraceFramePart[] {
     if (status === null) {
       continue;
     }
+    // Участок и шаг маршрута берутся из события, а не с детали: у детали это
+    // ТЕКУЩЕЕ положение после полного прогона, и кадр показывал будущее —
+    // «партия на складе, а детали ещё в печи».
     const readyAt = seen.find((event) => event.type === 'ready');
     const startedAt = seen.find((event) => event.type === 'started');
     let waited = 0;
@@ -367,7 +372,7 @@ function partsOf(parts: readonly Part[], boundary: number): TraceFramePart[] {
       typeId: part.typeId,
       areaId: last.areaId ?? part.areaId,
       status,
-      sequence: part.sequence,
+      sequence: last.sequence,
       waitedMinutes: Math.max(0, waited),
     });
   }
@@ -410,22 +415,83 @@ function frameOf(source: TraceFrameSource): TraceFrame {
     if (ops.length === 0) {
       continue;
     }
-    const current = ops.find((operation) => operation.status === 'running')
-      ?? ops.find((operation) => operation.status === 'ready')
-      ?? ops.find((operation) => operation.status === 'not-ready')
+    // Статус операции НА ГРАНИЦЕ кадра, а не в конце прогона. Срез смены снят
+    // на её конец (прогон horizonShifts = shift + 1), поэтому без пересчёта
+    // кадр показывал будущее: партия «done на складе», когда детали ещё шли.
+    // Снимок из `gameTrace` уже остановлен на границе — там пересчёт не нужен.
+    const closedBy = new Map<string, number>();
+    for (const completion of source.completions ?? []) {
+      if (completion.final) {
+        closedBy.set(completion.operationId, completion.at);
+      }
+    }
+    type AtBoundary = { operation: PlantOperation; status: OperationStatus };
+    const atBoundary: AtBoundary[] = [];
+    for (const operation of ops) {
+      if (source.completions === undefined) {
+        atBoundary.push({ operation, status: operation.status });
+        continue;
+      }
+      // Ещё не открылась к этой минуте — её в кадре нет.
+      if (operation.readyAt !== null && operation.readyAt > boundary) {
+        continue;
+      }
+      if (operation.startedAt !== null && operation.startedAt > boundary) {
+        atBoundary.push({ operation, status: 'ready' });
+        continue;
+      }
+      const closedAt = closedBy.get(operation.id);
+      const running = operation.status === 'done' && (closedAt === undefined || closedAt > boundary);
+      atBoundary.push({ operation, status: running ? 'running' : operation.status });
+    }
+    if (atBoundary.length === 0) {
+      continue;
+    }
+    // Текущее положение партии — самый ДАЛЬНИЙ шаг маршрута, видимый к границе.
+    // Первая операция списка — всегда шаг 0, поэтому партия «застревала» на ЧПУ.
+    const farthest = (rows: AtBoundary[]): AtBoundary | null => {
+      let best: AtBoundary | null = null;
+      for (const row of rows) {
+        if (best === null || row.operation.sequence > best.operation.sequence) {
+          best = row;
+        }
+      }
+      return best;
+    };
+    const current = farthest(atBoundary.filter((row) => row.status === 'running'))
+      ?? farthest(atBoundary.filter((row) => row.status === 'ready'))
+      ?? farthest(atBoundary.filter((row) => row.status === 'not-ready'))
       ?? null;
-    const done = ops.filter((operation) => operation.status === 'done');
-    const lastDone = done.length === 0 ? null : done[done.length - 1] ?? null;
-    const areaId = current?.areaId ?? lastDone?.areaId;
+    const lastDone = farthest(atBoundary.filter((row) => row.status === 'done'));
+    // Партия закрыта, когда все её видимые детали уже на складе ГП: склад —
+    // конец маршрута. Статус операции там не помогает: склад закрывается
+    // отдельным событием, а не порцией операции.
+    const partsHere = source.parts.filter((part) => part.batchId === batch.id);
+    const partsAtBoundary = partsOf(partsHere, boundary);
+    // Деталей в цехе больше нет — они либо на складе, либо уже забраны
+    // заказчиком. И то и другое значит: партия прошла маршрут.
+    const gone = partsAtBoundary.length === 0;
+    const allStocked = partsAtBoundary.length > 0 && partsAtBoundary.every((part) => part.status === 'stock');
+    const allDone = atBoundary.every((row) => row.status === 'done') || allStocked || gone;
+    if (allDone) {
+      batches.push({
+        batchId: batch.id,
+        areaId: 'area-fg',
+        status: 'done',
+        waitedMinutes: 0,
+      });
+      continue;
+    }
+    const areaId = current?.operation.areaId ?? lastDone?.operation.areaId;
     if (areaId === undefined) {
       throw new Error(`У партии «${batch.id}» на смене ${source.shift} нет участка.`);
     }
-    const readyAt = current?.readyAt ?? null;
+    const readyAt = current?.operation.readyAt ?? null;
     const waitedMinutes = current !== null && readyAt !== null && readyAt <= boundary ? boundary - readyAt : 0;
     batches.push({
       batchId: batch.id,
       areaId,
-      status: current?.status ?? 'done',
+      status: allDone ? 'done' : (current?.status ?? 'done'),
       waitedMinutes,
     });
   }
