@@ -248,4 +248,4 @@ curl -s http://<host>:3477/v1/areas | head -c 60
 | Живой фильм | `FILM-EXAMPLE.json` |
 | Этот документ | `INTEGRATION.md` |
 | Схема контракта | `GET /v1/openapi.json` |
-| Документация по HTTP | `GET /v1/docs` |
+| Список путей по HTTP | `GET /v1/docs` — простая страница, не Swagger |
