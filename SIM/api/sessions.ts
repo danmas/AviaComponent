@@ -1095,6 +1095,21 @@ export function createSessionStore(): SessionStore {
 
     trace(id) {
       const session = take(id);
+      // Партия игры: срез цеха выдаётся из решений прогоном, а не срезом стенда.
+      // Срез `gameSlice` намеренно пустой по цеху (стенда в партии нет), поэтому
+      // кадры из него взять нельзя — прежний код падал с
+      // «Cannot read properties of undefined (reading 'batches')».
+      if (session.endless) {
+        return gameTrace(
+          replay(session.gameCommands, {
+            partTypes: session.partTypes,
+            seed: session.seed,
+            horizonShifts: session.horizonShifts,
+          }),
+          session.level,
+          session.overlay,
+        );
+      }
       const playedShifts = session.currentShift + 1;
       const orderChoices = orderChoicesFor(session, session.currentShift);
       const result = runStand({

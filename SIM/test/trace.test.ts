@@ -318,3 +318,49 @@ test('неизвестная сессия не отдаёт след', async () 
     await app.close();
   }
 });
+
+test('след партии игры отдаётся, а не падает', async () => {
+  // Дефект: на бесконечной партии `/trace` отвечал 500 «Cannot read properties
+  // of undefined (reading 'batches')». Причина: для партии игры срез цеха
+  // (`gameSlice`) намеренно пустой — стенда в партии нет, — а след читал партии
+  // из него. След партии игры строится прогоном из решений.
+  const app = await buildApp();
+  try {
+    const created = await app.inject({
+      method: 'POST',
+      url: pathV1('/sessions'),
+      payload: { seed: 42, level: 'clean', overlay: 'incoming', endless: true },
+    });
+    const id = (created.json() as { id: string }).id;
+    for (let shift = 0; shift < 3; shift += 1) {
+      await app.inject({ method: 'POST', url: pathV1(`/sessions/${id}/advance`) });
+    }
+    await app.inject({
+      method: 'POST',
+      url: pathV1(`/sessions/${id}/office`),
+      payload: { type: 'take', offerId: 'offer-1', term: 'short', at: 2200 },
+    });
+    await app.inject({
+      method: 'POST',
+      url: pathV1(`/sessions/${id}/office`),
+      payload: { type: 'launch', orderId: 'offer-1', at: 2200 },
+    });
+    await app.inject({ method: 'POST', url: pathV1(`/sessions/${id}/advance`) });
+
+    const trace = await app.inject({ method: 'GET', url: pathV1(`/sessions/${id}/trace`) });
+    assert.equal(trace.statusCode, 200, 'след партии игры отдаётся');
+    const body = trace.json() as { events: readonly unknown[]; frames: readonly unknown[] };
+    assert.ok(body.events.length > 0, 'события есть');
+    assert.ok(body.frames.length > 0, 'кадры есть');
+
+    // След и движение — одно и то же: оба строятся прогоном из решений.
+    const movement = await app.inject({ method: 'GET', url: pathV1(`/sessions/${id}/movement`) });
+    assert.deepEqual(
+      (movement.json() as { events: readonly unknown[] }).events,
+      body.events,
+      'след партии игры совпадает с движением',
+    );
+  } finally {
+    await app.close();
+  }
+});
