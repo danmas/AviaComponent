@@ -10,7 +10,7 @@
     "openapi": "node --experimental-strip-types api/schema.ts",
     "api-client": "node --experimental-strip-types api/client-build.ts",
     "api:dist": "node --experimental-strip-types api/serve-dist.ts",
-    "game": "npm --prefix ../FactSymUI run build && node --experimental-strip-types api/serve-dist.ts",
+    "game": "npm --prefix ../FactSymUILocal run build && node --experimental-strip-types api/serve-dist.ts",
     "film": "node --experimental-strip-types api/film-file.ts"
   },
   "devDependencies": {

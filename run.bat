@@ -9,13 +9,13 @@ echo ============================================================
 echo   Авиакомпонент — Игра «Директор предприятия» (Меню запуска)
 echo ============================================================
 echo.
-echo   1. Пересобрать FactSymUI и запустить игру + Рынок заказов (:3477)
+echo   1. Пересобрать FactSymUILocal и запустить игру + Рынок заказов (:3477)
 echo   2. Быстрый запуск игры БЕЗ пересборки UI (:3477)
-echo   3. Только пересобрать FactSymUI (lint + build)
-echo   4. Dev-режим FactSymUI (API :3479 + Vite :3477 в двух окнах)
+echo   3. Только пересобрать FactSymUILocal (lint + build)
+echo   4. Dev-режим FactSymUILocal (API :3479 + Vite :3477 в двух окнах)
 echo   5. Запустить старый UI (SIM/ui/dist) + API (:3477)
 echo   6. Пересобрать OpenAPI и клиентские типы (SIM)
-echo   7. Прогнать все тесты и валидацию (SIM + SIM/ui + FactSymUI + OpenSpec)
+echo   7. Прогнать все тесты и валидацию (SIM + SIM/ui + FactSymUILocal + OpenSpec)
 echo   0. Выход
 echo.
 set /p choice=Выберите вариант [0-7]: 
@@ -35,31 +35,31 @@ goto menu
 
 :opt1
 echo.
-echo [1/2] Проверка типов и сборка FactSymUI...
-call npm --prefix FactSymUI run lint
+echo [1/2] Проверка типов и сборка FactSymUILocal...
+call npm --prefix FactSymUILocal run lint
 if errorlevel 1 goto fail
-call npm --prefix FactSymUI run build
+call npm --prefix FactSymUILocal run build
 if errorlevel 1 goto fail
 echo.
-echo [2/2] Запуск сервера API + FactSymUI на http://127.0.0.1:3477/ ...
+echo [2/2] Запуск сервера API + FactSymUILocal на http://127.0.0.1:3477/ ...
 call npm --prefix SIM run api:dist
 goto done
 
 :opt2
 echo.
-echo Запуск сервера API + FactSymUI (без пересборки) на http://127.0.0.1:3477/ ...
+echo Запуск сервера API + FactSymUILocal (без пересборки) на http://127.0.0.1:3477/ ...
 call npm --prefix SIM run api:dist
 goto done
 
 :opt3
 echo.
-echo Проверка типов и сборка FactSymUI...
-call npm --prefix FactSymUI run lint
+echo Проверка типов и сборка FactSymUILocal...
+call npm --prefix FactSymUILocal run lint
 if errorlevel 1 goto fail
-call npm --prefix FactSymUI run build
+call npm --prefix FactSymUILocal run build
 if errorlevel 1 goto fail
 echo.
-echo Сборка FactSymUI завершена успешно.
+echo Сборка FactSymUILocal завершена успешно.
 pause
 goto menu
 
@@ -69,7 +69,7 @@ echo Запуск dev-режима в двух окнах:
 echo  - API:  http://127.0.0.1:3479/v1
 echo  - Vite: http://127.0.0.1:3477/ (проксирует /v1 на 3479)
 start "AviaComponent API (:3479)" cmd /k "cd /d %~dp0SIM && npm run api:ui"
-start "FactSymUI Vite (:3477)" cmd /k "cd /d %~dp0FactSymUI && npm run dev"
+start "FactSymUILocal Vite (:3477)" cmd /k "cd /d %~dp0FactSymUILocal && npm run dev"
 echo.
 echo Окна запущены.
 pause
@@ -105,8 +105,8 @@ echo [2/4] Тесты SIM/ui...
 call npm --prefix SIM\ui test
 if errorlevel 1 goto fail
 echo.
-echo [3/4] Проверка типов FactSymUI...
-call npm --prefix FactSymUI run lint
+echo [3/4] Проверка типов FactSymUILocal...
+call npm --prefix FactSymUILocal run lint
 if errorlevel 1 goto fail
 echo.
 echo [4/4] Валидация OpenSpec...

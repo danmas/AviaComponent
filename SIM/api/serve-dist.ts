@@ -12,7 +12,7 @@ import { parseOrigins } from './cors.ts';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DIST = process.env['SIM_UI_DIST']
   ? path.resolve(process.env['SIM_UI_DIST'])
-  : path.resolve(HERE, '..', '..', 'FactSymUI', 'dist');
+  : path.resolve(HERE, '..', '..', 'FactSymUILocal', 'dist');
 
 async function main(): Promise<void> {
   const port = portFromEnv();

@@ -1,4 +1,4 @@
-# FactSymUI — цифровой двойник производства
+# FactSymUILocal — цифровой двойник производства
 
 Интерфейс к симулятору предприятия (репозиторий `danmas/AviaComponent`, каталог `SIM`).
 React 19 + TypeScript + Vite + Tailwind.
@@ -22,7 +22,7 @@ CORS не нужен (Вариант A из `INTEGRATION.md`).
 
 ```bash
 cd C:/ERV/SMK/AviaComponent/SIM
-rm -rf ui/dist && cp -r ../../FactSymUI/dist ui/dist
+rm -rf ui/dist && cp -r ../../FactSymUILocal/dist ui/dist
 npm run api:dist        # 127.0.0.1:3477 — API + экран
 ```
 
