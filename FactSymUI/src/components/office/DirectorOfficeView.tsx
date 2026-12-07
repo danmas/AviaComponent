@@ -355,6 +355,60 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
     };
   }, []);
 
+  // Живой поток изменений партии.
+  //
+  // Без подписки кабинет читал состояние один раз при открытии: цех работал,
+  // детали поступали на склад, а цифры на экране оставались от первой минуты.
+  // Сервер уже отдаёт события (`shift-started`, `shift-completed`,
+  // `metrics-updated`) через `GET /v1/sessions/:id/stream`, клиент умел
+  // подключаться, но кабинет этот метод не вызывал — поток был мёртвым кодом.
+  //
+  // На каждое событие перезапрашиваем кабинет целиком: событие несёт сводку
+  // смены, а кабинету нужны ещё деньги, склад и очередь лотов. Пересобирать их
+  // из события значило бы завести второе правило расчёта.
+  useEffect(() => {
+    if (liveSessionId === null) {
+      return;
+    }
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+
+    const refresh = () => {
+      // События идут пачкой за один шаг смены: три подряд. Собираем их в один
+      // запрос, иначе на каждый шаг уходит три одинаковых.
+      if (timer !== null) {
+        return;
+      }
+      timer = setTimeout(() => {
+        timer = null;
+        void (async () => {
+          try {
+            const next = await simApi.getOffice(liveSessionId);
+            if (!cancelled) {
+              setOffice((prev) => ({ ...next, horizonShifts: prev.horizonShifts }));
+            }
+          } catch {
+            // Поток мог обогнать готовность сессии: следующее событие исправит.
+          }
+        })();
+      }, 120);
+    };
+
+    const disconnect = simApi.connectEventStream(liveSessionId, 0, refresh, (connected) => {
+      if (!connected && !cancelled) {
+        setApiStatusMsg('Живой поток отключился — данные могут отставать.');
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      if (timer !== null) {
+        clearTimeout(timer);
+      }
+      disconnect();
+    };
+  }, [liveSessionId]);
+
   const syncLiveTraceToShop = async (sessionId: string) => {
     try {
       const [catalog, trace] = await Promise.all([
