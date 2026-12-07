@@ -152,10 +152,29 @@ Swagger UI**. Машинная схема — она же и справочни�
 
 Срез без состояния цеха. Параметр `?shift=` вид смены.
 
-### `POST /v1/sessions/{id}/advance` — шаг на смену
+### `POST /v1/sessions/{id}/start` — пуск часов
 
-Продвигает партию на 720 минут. Дальше `currentShift` растёт. На последней смене
-неограниченной партии — 409 «Сессия дошла до последней смены горизонта».
+Время партии начинает идти само: 0.2 минуты за секунду реального времени, смена
+(720 минут) проходит за час. Минуту ведёт сервер — экран её не считает.
+
+Ответ: `running`, `minute`, `currentShift`, `horizonShifts`, `minutesPerSecond`.
+
+### `POST /v1/sessions/{id}/pause` — пауза
+
+Останавливает время, сохраняя прожитые минуты. Продолжение (`start`) возвращает
+партию на ту же минуту. Ответ тот же, что у `start`.
+
+### `GET /v1/sessions/{id}/clock` — состояние часов
+
+`running`, `minute`, `currentShift`, `horizonShifts`, `minutesPerSecond`. По этому
+запросу экран показывает минуту; своего таймера у экрана нет.
+
+### `POST /v1/sessions/{id}/advance` — шаг на смену (только вне часов)
+
+Продвигает партию на 720 минут. **Пока часы идут, отвечает 409**: время двигают
+они, и второй способ дал бы двух хозяев у одной минуты. Ручной шаг остался для
+просмотра записей, где часов нет. На последней смене горизонта — 409 «Сессия
+дошла до последней смены горизонта».
 
 ### `GET /v1/sessions/{id}/shop` — срез цеха
 
@@ -165,7 +184,10 @@ Swagger UI**. Машинная схема — она же и справочни�
 
 Деньги, заказы, загрузка числом. **Цеха нет** — осознанно.
 
-Ключи: `apiVersion`, `layer`, `shift`, `warehouse`, `money`, `offers`,
+Минута кабинета берётся из часов: без параметра — текущая минута партии, а не
+начало смены. Параметр `?shift=` даёт состояние на начало указанной смены.
+
+Ключи: `apiVersion`, `layer`, `shift`, `minute`, `warehouse`, `money`, `offers`,
 `purchases`, `orders`, `areas`, `outcome`, `journal`.
 
 ```json
@@ -360,33 +382,40 @@ cd SIM && npm run film -- --take offer-1 --out film.json
 ## Пример целиком
 
 ```bash
-# 1. Создать партию
+# 1. Создать партию с рынком
 SID=$(curl -s -X POST http://127.0.0.1:3477/v1/sessions \
   -H 'content-type: application/json' \
-  -d '{"seed":42,"level":"clean","overlay":"incoming","endless":true}' \
+  -d '{"seed":42,"level":"clean","overlay":"incoming","endless":true,"market":true}' \
   | python -c 'import json,sys; print(json.load(sys.stdin)["id"])')
 
-# 2. Прожить три смены
-for i in 1 2 3; do curl -s -X POST \
-  "http://127.0.0.1:3477/v1/sessions/$SID/advance" -o /dev/null; done
+# 2. Пустить время. Часы ведёт сервер: 0.2 минуты за секунду, смена — за час.
+curl -s -X POST "http://127.0.0.1:3477/v1/sessions/$SID/start" -o /dev/null
 
-# 3. Взять заказ коротким сроком и запустить
+# 3. Взять лот и запустить — в текущей минуте, не задним числом.
+#    С рыночным лотом `term` не нужен: условия уже в лоте.
+#    Без `market` лоты называются `offer-N` и требуют `term`.
+MIN=$(curl -s "http://127.0.0.1:3477/v1/sessions/$SID/clock" \
+  | python -c 'import json,sys; print(json.load(sys.stdin)["minute"])')
+LOT=$(curl -s "http://127.0.0.1:3477/v1/sessions/$SID/office" \
+  | python -c 'import json,sys; print(json.load(sys.stdin)["offers"][0]["id"])')
 curl -s -X POST "http://127.0.0.1:3477/v1/sessions/$SID/office" \
   -H 'content-type: application/json' \
-  -d '{"type":"take","offerId":"offer-1","term":"short","at":2200}'
+  -d "{\"type\":\"take\",\"offerId\":\"$LOT\",\"at\":$MIN}"
 curl -s -X POST "http://127.0.0.1:3477/v1/sessions/$SID/office" \
   -H 'content-type: application/json' \
-  -d '{"type":"launch","orderId":"offer-1","at":2200}'
+  -d "{\"type\":\"launch\",\"orderId\":\"$LOT\",\"at\":$MIN}"
 
-# 4. Прожить ещё две смены и забрать фильм
-for i in 1 2; do curl -s -X POST \
-  "http://127.0.0.1:3477/v1/sessions/$SID/advance" -o /dev/null; done
-curl -s "http://127.0.0.1:3477/v1/sessions/$SID/film" -o film.json
+# 4. Дождаться хода времени и забрать фильм
+curl -s "http://127.0.0.1:3477/v1/sessions/$SID/clock"
 
-# 5. Откатиться на минуту приёма: будущее сотрётся, ветка станет сценарием
+# 5. Остановить время, откатиться на минуту приёма
+curl -s -X POST "http://127.0.0.1:3477/v1/sessions/$SID/pause" -o /dev/null
 curl -s -X POST "http://127.0.0.1:3477/v1/sessions/$SID/rewind" \
-  -H 'content-type: application/json' -d '{"to":2200}'
+  -H 'content-type: application/json' -d "{\"to\":$MIN}"
 
 # 6. Посмотреть сценарии
 curl -s "http://127.0.0.1:3477/v1/sessions/$SID/scenarios"
 ```
+
+`advance` в живом прогоне не нужен: пока часы идут, он отвечает 409. Он остался
+для просмотра записей и для проб, где часы не пускались.
