@@ -23,7 +23,8 @@ import {
   isRisky,
   type GameOffer,
 } from '../system/market.ts';
-import { MACHINES } from '../plant/stand.ts';
+import { MACHINES, PART_TYPES, PLANT_STAND } from '../plant/stand.ts';
+import { SHIFT_MINUTES } from '../contract/time.ts';
 import { runStand } from '../run/run.ts';
 import {
   machinePriceOf,
@@ -582,4 +583,38 @@ test('длинный срок покрывает печной маршрут, к
   assert.equal(rushed.phase, 'penalized', 'короткий срок печной маршрут не вмещает');
   // Длинный срок длиннее короткого — иначе выбор срока бессмыслен.
   assert.ok(long > short, `длинный ${long} длиннее короткого ${short}`);
+});
+
+test('срок объёмного заказа считается по садкам печи, а не за одну', () => {
+  // Инвариант: расчётный срок обязан совпадать с физикой цеха. Печь берёт
+  // `furnaceChargePieces` мест за садку, поэтому 20 деталей — три нормы печи, а
+  // не одна. Без множителя срок выходил короче реальности: замер на 20 штуках
+  // давал 11 смен расчёта против 15 смен работы, и заказ гарантированно
+  // уходил в штраф 60% за то, что модель сама обещала.
+  const type = PART_TYPES.find((item) => item.id === 'тип-1');
+  assert.ok(type, 'тип-1 есть в каталоге');
+  const perCharge = PLANT_STAND.furnaceChargePieces;
+
+  for (const pieces of [2, 8, 20, 28, 40]) {
+    const calculated = manufacturingShifts([{ typeId: 'тип-1', pieces }]);
+    // Тот же маршрут, но посчитанный «как в цехе»: печь по садкам, станки и
+    // люди на каждую деталь.
+    let minutes = 0;
+    for (const step of type.route) {
+      if (step.machineClass === null) {
+        continue;
+      }
+      minutes +=
+        step.machineClass === 'charge'
+          ? step.baseMinutes * Math.ceil(pieces / perCharge)
+          : step.baseMinutes * pieces;
+    }
+    const real = Math.max(1, Math.ceil(minutes / SHIFT_MINUTES));
+    assert.equal(calculated, real, `${pieces} шт: расчёт ${calculated} смен, физика ${real}`);
+  }
+
+  // Ровно на границе садки число садок не удваивается.
+  const onEdge = manufacturingShifts([{ typeId: 'тип-1', pieces: perCharge }]);
+  const overEdge = manufacturingShifts([{ typeId: 'тип-1', pieces: perCharge + 1 }]);
+  assert.ok(overEdge > onEdge, `за садкой (${overEdge}) дольше, чем ровно садка (${onEdge})`);
 });

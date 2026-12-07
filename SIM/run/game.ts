@@ -17,6 +17,7 @@ import {
   machineTypeById,
   PART_TYPES,
   partTypeById,
+  PLANT_STAND,
   routeStepOf,
   type MachineClass,
   type MachinePassport,
@@ -277,11 +278,28 @@ export function gameBatchId(orderId: string, index: number): string {
   return `${orderId}-п${index + 1}`;
 }
 
-/** Расчётный срок изготовления: маршрут типа, садка один раз, остальное — на каждую деталь. */
+/**
+ * Расчётный срок изготовления: маршрут типа, печь по садкам, остальное — на
+ * каждую деталь.
+ *
+ * Печь считается по садкам, а не один раз: садка вмещает
+ * `PLANT_STAND.furnaceChargePieces` мест, поэтому 20 деталей — это три садки и
+ * три нормы печи, а не одна. Раньше множителя не было, и срок выходил короче
+ * физики: замер на сложном типе (Т→Ф→Тер→Сл→Исп→К) давал 20 шт — 11 смен
+ * расчёта против 15 смен реальной работы. Заказ брался, а срок был недостижим,
+ * и штраф 60% приходил за то, что модель сама и обещала.
+ *
+ * На текущих заказах игры правка ничего не меняет: в них не больше 8 штук,
+ * то есть ровно одна садка, и обе формулы дают одно число.
+ */
 export function manufacturingShifts(
   lines: readonly OfferLine[],
   types: readonly PartType[] = PART_TYPES,
 ): number {
+  const chargePieces = PLANT_STAND.furnaceChargePieces;
+  if (!Number.isInteger(chargePieces) || chargePieces < 1) {
+    throw new Error('Вместимость садки — целое число мест от одного.');
+  }
   let minutes = 0;
   for (const line of lines) {
     if (!Number.isInteger(line.pieces) || line.pieces < 1) {
@@ -291,7 +309,10 @@ export function manufacturingShifts(
       if (step.machineClass === null) {
         continue;
       }
-      minutes += step.machineClass === 'charge' ? step.baseMinutes : step.baseMinutes * line.pieces;
+      minutes +=
+        step.machineClass === 'charge'
+          ? step.baseMinutes * Math.ceil(line.pieces / chargePieces)
+          : step.baseMinutes * line.pieces;
     }
   }
   return Math.max(1, Math.ceil(minutes / SHIFT_MINUTES));
