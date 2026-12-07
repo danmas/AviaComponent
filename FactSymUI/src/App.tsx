@@ -14,7 +14,7 @@ import {
   Search,
   Sun,
 } from 'lucide-react';
-import { loadBundledDatasets, validateAndBuildDatasetFromJson } from './api/client';
+import { loadBundledDatasets, simApi, validateAndBuildDatasetFromJson } from './api/client';
 import { AlertCenterDrawer } from './components/alerts/AlertCenterDrawer';
 import { AnalyticsView } from './components/analytics/AnalyticsView';
 import { DirectorOfficeView } from './components/office/DirectorOfficeView';
@@ -101,6 +101,14 @@ export default function App() {
   const [minute, setMinute] = useState<number>(360);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [speedMinutesPerSec, setSpeedMinutesPerSec] = useState<number>(60);
+  /**
+   * Идентификатор живой партии, если цех показывает её, а не запись.
+   *
+   * Показывать запись эталона и живую партию одновременно нельзя: секундная
+   * стрелка в цеху шла бы от своего таймера, а кабинет — от серверных часов, и
+   * два экрана показывали бы разное «сейчас».
+   */
+  const [liveSessionId, setLiveSessionId] = useState<string | null>(null);
   const [selectedPartId, setSelectedPartId] = useState<string | null>(null);
   const [selectedMachineId, setSelectedMachineId] = useState<string | null>(null);
 
@@ -197,6 +205,32 @@ export default function App() {
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
   }, [isPlaying, speedMinutesPerSec, timelineIndex]);
+
+  // Минута живой партии: цех идёт за серверными часами, а не за записью.
+  //
+  // У записи своё время — её можно крутить быстрее и назад. У живой партии
+  // время одно на всех, и ведёт его сервер: иначе в цеху движение от прокрутки,
+  // а в кабинете от часов, и экраны показывают разное «сейчас».
+  useEffect(() => {
+    if (!liveSessionId) return;
+    let cancelled = false;
+    const ticker = setInterval(() => {
+      void (async () => {
+        try {
+          const next = await simApi.getClock(liveSessionId);
+          if (!cancelled && next.running) {
+            setMinute(next.minute);
+          }
+        } catch {
+          // Сеть моргнула: следующая секунда догонит.
+        }
+      })();
+    }, 1000);
+    return () => {
+      cancelled = true;
+      clearInterval(ticker);
+    };
+  }, [liveSessionId]);
 
   // Compute live shop snapshot & calibrated predictive analytics
   const snapshot = useMemo(() => {
@@ -503,6 +537,11 @@ export default function App() {
                   // Живая сессия: встаём на её текущую минуту. Дефолт 360 рассчитан
                   // на встроенный пример, где событий уже много; у живой сессии
                   // кадров мало, и цех на 360 выглядел пустым при живых партиях.
+                  // Запоминаем сессию: дальше минуту ведут серверные часы, а не
+                  // здешний таймер проигрывания.
+                  if (liveDs.liveSessionId) {
+                    setLiveSessionId(liveDs.liveSessionId);
+                  }
                   if (liveDs.startMinute !== undefined) {
                     setIsPlaying(false);
                     setMinute(liveDs.startMinute);

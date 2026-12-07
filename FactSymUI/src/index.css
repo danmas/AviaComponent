@@ -468,3 +468,34 @@ html[data-theme="daylight"] .text-violet-400 {
 html[data-theme="daylight"] [class*="bg-emerald-500/"] {
   background-color: rgba(4, 120, 87, 0.12) !important;
 }
+
+/* ---------------------------------------------------------------------------
+   Цвета чертежа цеха по темам.
+
+   Дефект: линии маршрутов и станки были зашиты неоновым hex
+   (`#22d3ee`, `#38bdf8`, `#c084fc`). В светлой теме они оставались светлыми
+   на белом фоне — замер дал 1.7 контраста, линии практически не видны.
+   Отсюда и жалоба «заблюрены яркости в отрисовке цеха».
+
+   Теперь цвет приходит из переменной, и каждая тема задаёт свой.
+   --------------------------------------------------------------------------- */
+
+:root,
+html[data-theme="obsidian"] {
+  --sim-route-line: #22d3ee;
+  --sim-machine-core: #22d3ee;
+  --sim-machine-charge: #fb923c;
+}
+
+html[data-theme="daylight"] {
+  /* На белом фоне неон не виден: линии — насыщенный синий, печь — тёмный янтарь. */
+  --sim-route-line: #0369a1;
+  --sim-machine-core: #0c4a6e;
+  --sim-machine-charge: #b45309;
+}
+
+html[data-theme="industrial"] {
+  --sim-route-line: #f59e0b;
+  --sim-machine-core: #fbbf24;
+  --sim-machine-charge: #fb923c;
+}

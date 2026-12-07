@@ -487,9 +487,9 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
                       <path
                         d={seg.d}
                         fill="none"
-                        stroke={style.accentHex}
+                        stroke="var(--sim-route-line)"
                         strokeWidth={isHighlighted ? 2.5 : 1.4}
-                        strokeOpacity={isDimmed ? 0.12 : isHighlighted ? 0.92 : 0.35}
+                        strokeOpacity={isDimmed ? 0.12 : isHighlighted ? 0.92 : 0.55}
                         strokeDasharray={seg.isBypass ? '6 4' : undefined}
                         filter={isHighlighted ? 'url(#neon-glow)' : undefined}
                       />
@@ -919,8 +919,8 @@ const AreaStationCard: React.FC<AreaStationCardProps> = ({
                   const isCharge = m.resource.machineClass === 'charge';
                   const st = activePart ? getPartTypeStyle(activePart.typeId, allTypeIds) : null;
                   const pct = Math.round(m.activeProgress * 100);
-                  const ringColor = isCharge ? '#fb923c' : 'var(--sim-accent-primary)';
-                  const coreColor = st?.accentHex ?? (isCharge ? '#fb923c' : '#22d3ee');
+                  const ringColor = isCharge ? 'var(--sim-machine-charge)' : 'var(--sim-accent-primary)';
+                  const coreColor = isCharge ? 'var(--sim-machine-charge)' : 'var(--sim-machine-core)';
                   const ringSize = areaSnap.machines.length > 1 ? 46 : 56;
 
                   return (

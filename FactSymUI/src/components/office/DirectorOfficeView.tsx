@@ -421,6 +421,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
     // границе смены, а внутри смены меняются склад, деньги и загрузка участков.
     // Без этого экран показывал минуту, которая растёт, и цифры, которые стоят.
     let lastMinute = -1;
+    let syncedShift = -1;
     const ticker = setInterval(() => {
       void (async () => {
         try {
@@ -434,6 +435,13 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
             const fresh = await simApi.getOffice(liveSessionId);
             if (!cancelled) {
               setOffice((prev) => ({ ...fresh, horizonShifts: prev.horizonShifts }));
+            }
+            // Цех кормим живой партией, чтобы он не оставался на записи эталона:
+            // иначе в цеху движение от прокрутки TRACE-EXAMPLE, а в кабинете —
+            // от часов, и два экрана живут в разных временах.
+            if (next.currentShift !== syncedShift) {
+              syncedShift = next.currentShift;
+              await syncLiveTraceToShop(liveSessionId);
             }
           }
         } catch {
@@ -461,6 +469,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
       onLiveDatasetLoaded({
         sourceKind: 'live-api',
         label: `Живая сессия ${sessionId}`,
+        liveSessionId: sessionId,
         areas: catalog.areas,
         resources: catalog.resources,
         machineTypes: catalog.machineTypes,
