@@ -24,7 +24,9 @@ import {
 } from '../plant/stand.ts';
 import { createShopFrom, type PlantState, type Resource } from '../plant/state.ts';
 import { spend, receive, openAccount, type Account, type SpendReason } from '../system/account.ts';
-import { emptyRecords } from '../system/types.ts';
+import { emptyRecords, type AreaLoadRecord, type OrderRecord, type PlanDateRecord, type SystemRecords } from '../system/types.ts';
+import type { SimInstant } from '../contract/time.ts';
+import { quantity, type AnyQuantity, type UnitKind } from '../contract/units.ts';
 import { fourMetrics } from '../system/metrics.ts';
 import { isImpact, recordDecision, type DecisionKind, type DecisionRecord } from '../system/journal.ts';
 import {
@@ -904,6 +906,94 @@ export function settle(state: GameState): GameState {
 }
 
 /**
+ * Записи системы для кадра партии игры.
+ *
+ * Метрики кадра считаются не из пустого набора: `emptyRecords()` давал нули во
+ * всех блоках и `coverage: 0`, а внешний экран читает `value` и показывает нули
+ * как факт — «заказов нет», «перегрузки нет» при живой партии. Норм у партии
+ * игры нет (маршрут живёт в типе детали), поэтому `ordersWithoutNorm` честно
+ * считает такие заказы, а `remainderNormHours` остаётся нулём.
+ */
+function gameRecords(state: GameState, shop: PlantState, boundary: number): SystemRecords {
+  const orders: OrderRecord[] = state.orders.map((order) => ({
+    id: order.id,
+    status: order.phase === 'paid' || order.phase === 'penalized' ? 'archive' : 'in-production',
+    stage: 'in-production',
+    contractDue: order.due as SimInstant,
+  }));
+  // Нагрузка участка в единицах его шага маршрута: ёмкость — сколько станков,
+  // план — сколько единиц занято, очередь — сколько ждёт. Единиц «штуки» в
+  // контракте нет (`UNIT_KINDS`), поэтому берётся единица шага маршрута — та же,
+  // что стенд читает из очереди.
+  const kindOfStep = (areaId: string): UnitKind => {
+    for (const type of state.partTypes) {
+      const step = type.route.find((item) => item.areaId === areaId);
+      if (step?.effort != null) {
+        return step.effort.kind;
+      }
+    }
+    return 'norm-hour';
+  };
+  const areaIds = [...new Set(shop.resources.map((resource) => resource.areaId))];
+  const areaLoads: AreaLoadRecord[] = areaIds.map((areaId) => {
+    const kind = kindOfStep(areaId);
+    // Явный перебор: `quantity` с широким `UnitKind` не сужается до `AnyQuantity`,
+    // а инвариант единицы держится именно на конкретном виде.
+    const count = (amount: number): AnyQuantity => {
+      switch (kind) {
+        case 'machine-hour':
+          return quantity('machine-hour', amount);
+        case 'person-hour':
+          return quantity('person-hour', amount);
+        case 'charge-day':
+          return quantity('charge-day', amount);
+        case 'furnace-hour':
+          return quantity('furnace-hour', amount);
+        case 'norm-hour':
+          return quantity('norm-hour', amount);
+      }
+    };
+    const machines = shop.resources.filter((resource) => resource.areaId === areaId);
+    // Очередь считается по истории детали на границе смены, а не по её
+    // текущему состоянию: `shop.parts` — положение ПОСЛЕ всего прогона, и
+    // фильтр по нему давал ноль, хотя в кадре три детали ждали на участке.
+    // Правило то же, что у кадра: берём последнее событие до границы.
+    const queueParts = shop.parts.filter((part) => {
+      const seen = part.history.filter((event) => event.at <= boundary);
+      const last = seen[seen.length - 1];
+      if (last === undefined) {
+        return false;
+      }
+      return (last.areaId ?? part.areaId) === areaId && last.type === 'ready';
+    });
+    const busy = new Set(
+      shop.operations
+        .filter((operation) => operation.status === 'running' && operation.areaId === areaId)
+        .map((operation) => operation.resourceId),
+    ).size;
+    return {
+      areaId,
+      areaName: shop.areas.find((area) => area.id === areaId)?.id ?? areaId,
+      capacity: count(machines.length),
+      plan: count(busy),
+      queue: count(queueParts.length),
+    };
+  });
+  // Плановая дата — срок, обещанный при взятии заказа. Без неё `scheduleRisk`
+  // не может оценить ни один заказ и отдаёт `overdue 0 / onTime 0`: экран
+  // читает это как «риска нет», хотя заказ может быть уже просрочен.
+  const planDates: PlanDateRecord[] = state.orders
+    .filter((order) => order.launchedAt !== null)
+    .map((order) => ({
+      orderId: order.id,
+      versionId: `game-${order.id}`,
+      createdAt: order.takenAt as SimInstant,
+      calculatedDue: order.due as SimInstant,
+    }));
+  return { orders, norms: [], facts: [], areaLoads, planDates, cards: [] };
+}
+
+/**
  * След игрового цеха. Только запущенные заказы и парк игры.
  * `runStand` не вызывается: каталог стенда в кадр не входит.
  */
@@ -913,13 +1003,22 @@ export function gameTrace(state: GameState, level: LevelName, overlay: OverlayNa
   // заново, и след дорожал квадратично — на 500 сменах это 388 мс.
   const frames: TraceFrameSource[] = [];
   const driven = drive(state, state.horizonShifts, undefined, (shift, slice) => {
+    // Записи партии: раньше здесь стоял `emptyRecords()`, и метрики кадра
+    // выходили нулями с `coverage: 0`. Внешний экран читает `value` и рисует
+    // нули как факт — «заказов нет», «перегрузки нет», хотя партия в цехе.
+    // Заполняем тем, что у партии действительно есть: заказы, их срок и этап.
+    const records = gameRecords(state, slice, shift * SHIFT_MINUTES);
+    // `coverage` требует ожидаемое > 0: в начале партии записей ещё нет, и
+    // ноль валит прогон. Максимум единицы оставляет покрытие честным — при
+    // пустом наборе оно 0, а не «всё покрыто».
+    const level = {
+      orders: Math.max(1, records.orders.length),
+      areas: Math.max(1, records.areaLoads.length),
+      shiftFacts: 1,
+    };
     frames.push({
       shift,
-      metrics: fourMetrics(
-        emptyRecords(),
-        { orders: 1, areas: 1, shiftFacts: 1 },
-        shiftWindow(shift, state.horizonShifts),
-      ),
+      metrics: fourMetrics(records, level, shiftWindow(shift, state.horizonShifts)),
       batches: slice.batches,
       operations: slice.operations,
       parts: slice.parts,

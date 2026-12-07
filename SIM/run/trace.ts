@@ -137,6 +137,20 @@ export interface TraceMetric<T> {
 export interface TraceOverloadValue {
   readonly overloadedCount: number;
   readonly queueByUnit: readonly { readonly unit: string; readonly amount: number }[];
+  /**
+   * Разбивка по участкам. Без неё внешний экран видит только счётчик
+   * `overloadedCount` и не может показать, КАКОЙ участок перегружен: разбор
+   * печатает «0» вместо названия. Поля совпадают с `OverloadArea`.
+   */
+  readonly areas: readonly {
+    readonly areaId: string;
+    readonly areaName: string;
+    readonly load: number | null;
+    readonly overloaded: boolean;
+    readonly queueUnit: string;
+    readonly queueAmount: number;
+    readonly problem: string;
+  }[];
 }
 
 export interface TraceFrameBatch {
@@ -517,6 +531,15 @@ function frameOf(source: TraceFrameSource): TraceFrame {
         value: {
           overloadedCount: metrics.overload.value.overloadedCount,
           queueByUnit: metrics.overload.value.queueByUnit.map((row) => ({ unit: row.unit, amount: row.amount })),
+          areas: metrics.overload.value.areas.map((row) => ({
+            areaId: row.areaId,
+            areaName: row.areaName,
+            load: row.load,
+            overloaded: row.overloaded,
+            queueUnit: row.queueUnit,
+            queueAmount: row.queueAmount,
+            problem: row.problem,
+          })),
         },
         coverage: metrics.overload.coverage,
       },

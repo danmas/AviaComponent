@@ -2884,9 +2884,48 @@
                                   "unit"
                                 ]
                               }
+                            },
+                            "areas": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "areaId": {
+                                    "type": "string"
+                                  },
+                                  "areaName": {
+                                    "type": "string"
+                                  },
+                                  "load": {
+                                    "type": "number"
+                                  },
+                                  "overloaded": {
+                                    "type": "boolean"
+                                  },
+                                  "queueUnit": {
+                                    "type": "string"
+                                  },
+                                  "queueAmount": {
+                                    "type": "integer"
+                                  },
+                                  "problem": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "areaId",
+                                  "areaName",
+                                  "load",
+                                  "overloaded",
+                                  "problem",
+                                  "queueAmount",
+                                  "queueUnit"
+                                ]
+                              }
                             }
                           },
                           "required": [
+                            "areas",
                             "overloadedCount",
                             "queueByUnit"
                           ]
@@ -4546,9 +4585,48 @@
                             "queueByUnit": {
                               "type": "array",
                               "items": {}
+                            },
+                            "areas": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "areaId": {
+                                    "type": "string"
+                                  },
+                                  "areaName": {
+                                    "type": "string"
+                                  },
+                                  "load": {
+                                    "type": "integer"
+                                  },
+                                  "overloaded": {
+                                    "type": "boolean"
+                                  },
+                                  "queueUnit": {
+                                    "type": "string"
+                                  },
+                                  "queueAmount": {
+                                    "type": "integer"
+                                  },
+                                  "problem": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "areaId",
+                                  "areaName",
+                                  "load",
+                                  "overloaded",
+                                  "problem",
+                                  "queueAmount",
+                                  "queueUnit"
+                                ]
+                              }
                             }
                           },
                           "required": [
+                            "areas",
                             "overloadedCount",
                             "queueByUnit"
                           ]

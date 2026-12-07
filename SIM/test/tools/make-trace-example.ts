@@ -17,7 +17,7 @@ import { buildApp } from '../../api/server.ts';
 
 const HORIZON = 12;
 const ACCEPT_SHIFT = 4;
-const OUT = '../docs/TRACE-EXAMPLE.json';
+const OUT = '../docs/TZ_for_extern_ai/TRACE-EXAMPLE.json';
 
 const app = await buildApp();
 const created = await app.inject({
