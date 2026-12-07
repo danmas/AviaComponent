@@ -66,6 +66,15 @@ function readInitialTheme(): ThemeId {
   return 'obsidian';
 }
 
+/**
+ * Версия сборки на экране.
+ *
+ * Видна в шапке рядом с названием модели: по ней сверяют, что открыт именно
+ * развёрнутый билд, а не закешированная старая страница. Держим в одном месте
+ * с CHANGELOG и package.json.
+ */
+const APP_VERSION = '0.55.1';
+
 export default function App() {
   const [route, setRoute] = useState<RouteView>(() => parseHashRoute());
   const [designVariant, setDesignVariant] = useState<DesignVariantId>('spatial');
@@ -390,6 +399,9 @@ export default function App() {
             </div>
             <div className="text-[10px] font-mono text-slate-400 truncate hidden sm:block">
               {dataset ? dataset.label : 'Загрузка модели…'}
+            </div>
+            <div className="text-[9px] font-mono text-slate-500 truncate hidden sm:block">
+              версия {APP_VERSION}
             </div>
           </div>
         </div>
