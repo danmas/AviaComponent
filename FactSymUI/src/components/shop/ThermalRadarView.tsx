@@ -126,6 +126,7 @@ export const ThermalRadarView: React.FC<ThermalRadarViewProps> = ({
                     const isCurrent = s === snapshot.shift;
                     const opacity = heat < 0.08 ? 0.15 : 0.28 + heat * 0.68;
 
+                    const isHot = heat >= 0.42;
                     return (
                       <td key={s} className="p-1">
                         <button
@@ -140,14 +141,14 @@ export const ThermalRadarView: React.FC<ThermalRadarViewProps> = ({
                           }
                           title={`${area.areaName}, Смена ${s + 1}: пик очереди ${cell?.peakQueue ?? 0} дет., ожидание ${cell?.totalWaitMinutes ?? 0} мин, загрузка ${cell?.utilizationPct ?? 0}%`}
                           className={`w-full h-12 flex flex-col items-center justify-center border transition-all hover:scale-[1.03] ${
+                            isHot ? 'heatmap-hot' : ''
+                          } ${
                             isCurrent
                               ? 'border-cyan-300 ring-1 ring-cyan-400/50'
                               : 'border-slate-800/90 hover:border-slate-500'
                           }`}
                           style={{
-                            backgroundColor: bgHex,
-                            opacity: 1,
-                            backgroundImage: `linear-gradient(180deg, rgba(7,9,15,${1 - opacity}) 0%, rgba(7,9,15,${Math.max(0.1, 0.85 - opacity)}) 100%)`,
+                            backgroundColor: `color-mix(in srgb, ${bgHex} ${Math.round(opacity * 100)}%, var(--sim-bg-inset))`,
                           }}
                         >
                           <span className="text-xs font-mono font-bold tabular-nums text-white">

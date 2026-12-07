@@ -165,7 +165,7 @@ export const PlaybackBar: React.FC<PlaybackBarProps> = ({
             value={Math.round(minute)}
             onChange={(e) => onChangeMinute(Number(e.target.value))}
             style={{
-              background: `linear-gradient(to right, #22d3ee 0%, #22d3ee ${progressPct}%, #162033 ${progressPct}%, #162033 100%)`,
+              background: `linear-gradient(to right, var(--sim-accent-primary) 0%, var(--sim-accent-primary) ${progressPct}%, var(--sim-scrubber-track) ${progressPct}%, var(--sim-scrubber-track) 100%)`,
             }}
             className="w-full sim-scrubber cursor-pointer"
           />

@@ -17,14 +17,84 @@
   --color-neon-ice: #38bdf8;
 }
 
+/* ==========================================================================
+   Theme Tokens: 1) obsidian (default dark neon)
+                 2) daylight (light engineering drafting theme)
+                 3) industrial (warm carbon & phosphor amber console)
+   ========================================================================== */
+
+:root,
+html[data-theme="obsidian"] {
+  --sim-bg-canvas: #07090f;
+  --sim-bg-surface: #0b101b;
+  --sim-bg-elevated: #101726;
+  --sim-bg-inset: #070a12;
+  --sim-border: #1e293b;
+  --sim-border-strong: #334155;
+  --sim-accent-primary: #22d3ee;
+  --sim-scrubber-track: #162033;
+  --sim-ring-track: #1e293b;
+  --sim-ring-idle: #334155;
+  --sim-ring-fill-idle: #070a12;
+  --sim-svg-text: #e2e8f0;
+  --sim-svg-muted: #64748b;
+  --sim-grid-line: rgba(34, 211, 238, 0.045);
+  --sim-scroll-track: #090d16;
+  --sim-scroll-thumb: #233049;
+  --sim-scroll-thumb-hover: #334668;
+}
+
+html[data-theme="daylight"] {
+  color-scheme: light;
+  --sim-bg-canvas: #eef2f7;
+  --sim-bg-surface: #ffffff;
+  --sim-bg-elevated: #f1f5f9;
+  --sim-bg-inset: #f8fafc;
+  --sim-border: #cbd5e1;
+  --sim-border-strong: #94a3b8;
+  --sim-accent-primary: #0284c7;
+  --sim-scrubber-track: #cbd5e1;
+  --sim-ring-track: #e2e8f0;
+  --sim-ring-idle: #cbd5e1;
+  --sim-ring-fill-idle: #f8fafc;
+  --sim-svg-text: #0f172a;
+  --sim-svg-muted: #475569;
+  --sim-grid-line: rgba(15, 23, 42, 0.055);
+  --sim-scroll-track: #e2e8f0;
+  --sim-scroll-thumb: #94a3b8;
+  --sim-scroll-thumb-hover: #64748b;
+}
+
+html[data-theme="industrial"] {
+  color-scheme: dark;
+  --sim-bg-canvas: #100f0d;
+  --sim-bg-surface: #171512;
+  --sim-bg-elevated: #211e19;
+  --sim-bg-inset: #12100d;
+  --sim-border: #332e26;
+  --sim-border-strong: #4b4337;
+  --sim-accent-primary: #f59e0b;
+  --sim-scrubber-track: #2a2620;
+  --sim-ring-track: #332e26;
+  --sim-ring-idle: #4b4337;
+  --sim-ring-fill-idle: #12100d;
+  --sim-svg-text: #f5efe6;
+  --sim-svg-muted: #a69c8e;
+  --sim-grid-line: rgba(245, 158, 11, 0.055);
+  --sim-scroll-track: #14120f;
+  --sim-scroll-thumb: #3c362d;
+  --sim-scroll-thumb-hover: #574e41;
+}
+
 @layer base {
   html,
   body,
   #root {
     min-height: 100%;
-    background-color: #07090f;
-    color: #f1f5f9;
+    background-color: var(--sim-bg-canvas);
+    color: var(--sim-svg-text);
     font-family: var(--font-sans);
+    transition: background-color 180ms ease, color 180ms ease;
   }
 }
 
@@ -35,28 +105,28 @@
 /* Precision engineering blueprint background */
 .blueprint-grid {
   background-image:
-    linear-gradient(to right, rgba(34, 211, 238, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(34, 211, 238, 0.045) 1px, transparent 1px);
+    linear-gradient(to right, var(--sim-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--sim-grid-line) 1px, transparent 1px);
   background-size: 32px 32px;
 }
 
-/* Subtle dark scrollbar */
+/* Theme-aware scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #090d16;
+  background: var(--sim-scroll-track);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #233049;
+  background: var(--sim-scroll-thumb);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #334668;
+  background: var(--sim-scroll-thumb-hover);
 }
 
 @keyframes flow-dash {
@@ -83,13 +153,13 @@
   animation: heat-pulse 2.2s ease-in-out infinite;
 }
 
-/* Compact dark-neon playback scrubber */
+/* Compact theme-aware playback scrubber */
 .sim-scrubber {
   -webkit-appearance: none;
   appearance: none;
   height: 6px;
   border-radius: 2px;
-  background: #162033;
+  background: var(--sim-scrubber-track);
   outline: none;
 }
 
@@ -99,9 +169,9 @@
   width: 12px;
   height: 12px;
   border-radius: 2px;
-  background: #22d3ee;
-  border: 1px solid #07090f;
-  box-shadow: 0 0 8px rgba(34, 211, 238, 0.7);
+  background: var(--sim-accent-primary);
+  border: 1px solid var(--sim-bg-canvas);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--sim-accent-primary) 65%, transparent);
   cursor: pointer;
 }
 
@@ -109,9 +179,292 @@
   width: 12px;
   height: 12px;
   border-radius: 2px;
-  background: #22d3ee;
-  border: 1px solid #07090f;
-  box-shadow: 0 0 8px rgba(34, 211, 238, 0.7);
+  background: var(--sim-accent-primary);
+  border: 1px solid var(--sim-bg-canvas);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--sim-accent-primary) 65%, transparent);
   cursor: pointer;
 }
 
+/* ==========================================================================
+   DAYLIGHT THEME ("Чертёж" — Light High-Contrast Engineering Theme)
+   ========================================================================== */
+html[data-theme="daylight"] [class*="bg-[#07"],
+html[data-theme="daylight"] [class*="bg-[#08"] {
+  background-color: #f8fafc !important;
+}
+
+html[data-theme="daylight"] [class*="bg-[#09"],
+html[data-theme="daylight"] [class*="bg-[#0A"],
+html[data-theme="daylight"] [class*="bg-[#0B"],
+html[data-theme="daylight"] [class*="bg-[#0C"] {
+  background-color: #ffffff !important;
+}
+
+html[data-theme="daylight"] [class*="bg-[#0D"],
+html[data-theme="daylight"] [class*="bg-[#0E"],
+html[data-theme="daylight"] [class*="bg-[#0F"],
+html[data-theme="daylight"] [class*="bg-[#10"] {
+  background-color: #eef2f7 !important;
+}
+
+html[data-theme="daylight"] [class*="bg-[#07090F]"]:first-child {
+  background-color: #e8eef5 !important;
+}
+
+html[data-theme="daylight"] header {
+  background-color: rgba(255, 255, 255, 0.96) !important;
+}
+
+html[data-theme="daylight"] .bg-slate-900 {
+  background-color: #e2e8f0 !important;
+}
+
+html[data-theme="daylight"] .bg-slate-800 {
+  background-color: #cbd5e1 !important;
+}
+
+html[data-theme="daylight"] .border-slate-800,
+html[data-theme="daylight"] [class*="border-slate-800/"] {
+  border-color: #cbd5e1 !important;
+}
+
+html[data-theme="daylight"] .border-slate-700 {
+  border-color: #94a3b8 !important;
+}
+
+html[data-theme="daylight"] [class*="divide-slate-800"] > :not(:first-child) {
+  border-color: #e2e8f0 !important;
+}
+
+/* Daylight High-Contrast Text Ink */
+html[data-theme="daylight"] .text-white,
+html[data-theme="daylight"] .text-slate-100 {
+  color: #0f172a !important;
+}
+
+html[data-theme="daylight"] .text-slate-200 {
+  color: #1e293b !important;
+}
+
+html[data-theme="daylight"] .text-slate-300 {
+  color: #334155 !important;
+}
+
+html[data-theme="daylight"] .text-slate-400 {
+  color: #475569 !important;
+}
+
+html[data-theme="daylight"] .text-slate-500 {
+  color: #64748b !important;
+}
+
+html[data-theme="daylight"] .text-slate-600 {
+  color: #94a3b8 !important;
+}
+
+/* Preserve white text on hot saturated heatmap cells */
+html[data-theme="daylight"] .heatmap-hot,
+html[data-theme="daylight"] .heatmap-hot span {
+  color: #ffffff !important;
+}
+
+/* Daylight Calibrated Accent Inks (WCAG AA on Light Surfaces) */
+html[data-theme="daylight"] .text-cyan-200,
+html[data-theme="daylight"] .text-cyan-300,
+html[data-theme="daylight"] .text-cyan-400 {
+  color: #0369a1 !important;
+}
+
+html[data-theme="daylight"] .text-sky-200,
+html[data-theme="daylight"] .text-sky-300,
+html[data-theme="daylight"] .text-sky-400 {
+  color: #0284c7 !important;
+}
+
+html[data-theme="daylight"] .text-amber-200,
+html[data-theme="daylight"] .text-amber-300,
+html[data-theme="daylight"] .text-amber-400 {
+  color: #b45309 !important;
+}
+
+html[data-theme="daylight"] .text-orange-200,
+html[data-theme="daylight"] .text-orange-300,
+html[data-theme="daylight"] .text-orange-400 {
+  color: #c2410c !important;
+}
+
+html[data-theme="daylight"] .text-purple-200,
+html[data-theme="daylight"] .text-purple-300,
+html[data-theme="daylight"] .text-purple-400 {
+  color: #7e22ce !important;
+}
+
+html[data-theme="daylight"] .bg-cyan-400 {
+  background-color: #0284c7 !important;
+  color: #ffffff !important;
+}
+
+html[data-theme="daylight"] .bg-cyan-500 {
+  background-color: #0284c7 !important;
+  color: #ffffff !important;
+}
+
+html[data-theme="daylight"] .bg-amber-400 {
+  background-color: #d97706 !important;
+  color: #ffffff !important;
+}
+
+html[data-theme="daylight"] .border-cyan-400,
+html[data-theme="daylight"] .border-cyan-300 {
+  border-color: #0284c7 !important;
+}
+
+/* ==========================================================================
+   INDUSTRIAL THEME ("Графит-Янтарь" — Warm Carbon & Phosphor Amber Console)
+   ========================================================================== */
+html[data-theme="industrial"] [class*="bg-[#07"],
+html[data-theme="industrial"] [class*="bg-[#08"] {
+  background-color: #100f0d !important;
+}
+
+html[data-theme="industrial"] [class*="bg-[#09"],
+html[data-theme="industrial"] [class*="bg-[#0A"],
+html[data-theme="industrial"] [class*="bg-[#0B"],
+html[data-theme="industrial"] [class*="bg-[#0C"] {
+  background-color: #171512 !important;
+}
+
+html[data-theme="industrial"] [class*="bg-[#0D"],
+html[data-theme="industrial"] [class*="bg-[#0E"],
+html[data-theme="industrial"] [class*="bg-[#0F"],
+html[data-theme="industrial"] [class*="bg-[#10"] {
+  background-color: #211e19 !important;
+}
+
+html[data-theme="industrial"] header {
+  background-color: rgba(20, 18, 15, 0.96) !important;
+}
+
+html[data-theme="industrial"] .border-slate-800,
+html[data-theme="industrial"] [class*="border-slate-800/"] {
+  border-color: #332e26 !important;
+}
+
+html[data-theme="industrial"] .border-slate-700 {
+  border-color: #4b4337 !important;
+}
+
+html[data-theme="industrial"] [class*="divide-slate-800"] > :not(:first-child) {
+  border-color: #2b261f !important;
+}
+
+html[data-theme="industrial"] .bg-slate-900 {
+  background-color: #1c1915 !important;
+}
+
+html[data-theme="industrial"] .bg-slate-800 {
+  background-color: #2d2821 !important;
+}
+
+html[data-theme="industrial"] .text-slate-100,
+html[data-theme="industrial"] .text-white {
+  color: #f5efe6 !important;
+}
+
+html[data-theme="industrial"] .text-slate-200 {
+  color: #e6dfd3 !important;
+}
+
+html[data-theme="industrial"] .text-slate-300 {
+  color: #cfc5b4 !important;
+}
+
+html[data-theme="industrial"] .text-slate-400 {
+  color: #a69c8e !important;
+}
+
+html[data-theme="industrial"] .text-slate-500 {
+  color: #7d7468 !important;
+}
+
+/* Shift primary neon cyan accents to warm phosphor amber-gold in Industrial console */
+html[data-theme="industrial"] .text-cyan-200,
+html[data-theme="industrial"] .text-cyan-300,
+html[data-theme="industrial"] .text-cyan-400 {
+  color: #fbbf24 !important;
+}
+
+html[data-theme="industrial"] .border-cyan-400,
+html[data-theme="industrial"] .border-cyan-300,
+html[data-theme="industrial"] [class*="border-cyan-500"] {
+  border-color: rgba(245, 158, 11, 0.72) !important;
+}
+
+html[data-theme="industrial"] [class*="bg-cyan-500/"] {
+  background-color: rgba(245, 158, 11, 0.16) !important;
+}
+
+html[data-theme="industrial"] .bg-cyan-400,
+html[data-theme="industrial"] .bg-cyan-500 {
+  background-color: #f59e0b !important;
+  color: #12100d !important;
+}
+
+/* ---------------------------------------------------------------------------
+   Светлая тема: цветные бейджи, которых не было в исходной теме.
+
+   Замер контраста (canvas-нормализация, полупрозрачные фоны смешиваются с
+   предками) дал в светлой теме `Простой` — 1.22: эмеральд-300 на светлом фоне
+   не читается. Тема переопределяла slate/cyan/sky/amber/orange и purple, но
+   не эмеральд, розу, красный и остальные семейства.
+
+   Правка идёт тем же способом, что и в исходной теме — классом с `!important`.
+   Через переменную `--color-emerald-300` делать нельзя: проверил, стало хуже
+   (56 нечитаемых мест вместо 15), потому что переменная перебивает классовые
+   переопределения темы ниже по каскаду.
+   --------------------------------------------------------------------------- */
+
+html[data-theme="daylight"] .text-emerald-200,
+html[data-theme="daylight"] .text-emerald-300,
+html[data-theme="daylight"] .text-emerald-400 {
+  color: #047857 !important;
+}
+
+html[data-theme="daylight"] .text-rose-200,
+html[data-theme="daylight"] .text-rose-300,
+html[data-theme="daylight"] .text-rose-400 {
+  color: #be123c !important;
+}
+
+html[data-theme="daylight"] .text-red-200,
+html[data-theme="daylight"] .text-red-300,
+html[data-theme="daylight"] .text-red-400 {
+  color: #b91c1c !important;
+}
+
+html[data-theme="daylight"] .text-teal-200,
+html[data-theme="daylight"] .text-teal-300,
+html[data-theme="daylight"] .text-teal-400 {
+  color: #0f766e !important;
+}
+
+html[data-theme="daylight"] .text-lime-200,
+html[data-theme="daylight"] .text-lime-300 {
+  color: #4d7c0f !important;
+}
+
+html[data-theme="daylight"] .text-yellow-200,
+html[data-theme="daylight"] .text-yellow-300 {
+  color: #a16207 !important;
+}
+
+html[data-theme="daylight"] .text-violet-200,
+html[data-theme="daylight"] .text-violet-300,
+html[data-theme="daylight"] .text-violet-400 {
+  color: #5b21b6 !important;
+}
+
+/* Эмеральд-фон бейджа на светлом фоне: тёмный текст вместо светлого. */
+html[data-theme="daylight"] [class*="bg-emerald-500/"] {
+  background-color: rgba(4, 120, 87, 0.12) !important;
+}

@@ -2,6 +2,15 @@ export type MachineClass = 'discrete' | 'charge' | 'personnel';
 
 export type DesignVariantId = 'spatial' | 'thermal' | 'gantt';
 export type RouteView = 'shop' | 'office' | 'analytics';
+/**
+ * Цветовая тема.
+ *
+ * `obsidian` — тёмная неоновая (по умолчанию), `daylight` — светлая инженерная,
+ * `industrial` — тёмная тёплая. Цвета живут в CSS-переменных `--sim-*`
+ * (`index.css`), а не в коде компонентов: иначе каждая тема требовала бы правки
+ * в каждом компоненте.
+ */
+export type ThemeId = 'obsidian' | 'daylight' | 'industrial';
 
 export interface Area {
   areaId: string;

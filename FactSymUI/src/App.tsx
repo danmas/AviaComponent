@@ -3,13 +3,16 @@ import {
   Activity,
   Bell,
   Briefcase,
+  Cpu,
   Eye,
   Factory,
   Flame,
   GanttChartSquare,
   Map as MapIcon,
+  Moon,
   Radar,
   Search,
+  Sun,
 } from 'lucide-react';
 import { loadBundledDatasets, validateAndBuildDatasetFromJson } from './api/client';
 import { AlertCenterDrawer } from './components/alerts/AlertCenterDrawer';
@@ -34,6 +37,7 @@ import type {
   DesignVariantId,
   LoadedDataset,
   RouteView,
+  ThemeId,
 } from './types/sim';
 
 function parseHashRoute(): RouteView {
@@ -43,9 +47,40 @@ function parseHashRoute(): RouteView {
   return 'shop';
 }
 
+/**
+ * Тема из прошлого визита.
+ *
+ * Хранится в `localStorage`, а не в конфиге сервера: это личное предпочтение
+ * смотрящего, а не свойство партии. Неизвестное значение (старая тема, чужая
+ * запись) тихо сбрасывается на тёмную — экран не должен падать из-за настройки.
+ */
+function readInitialTheme(): ThemeId {
+  try {
+    const saved = window.localStorage.getItem('sim-theme-id');
+    if (saved === 'obsidian' || saved === 'daylight' || saved === 'industrial') {
+      return saved;
+    }
+  } catch {
+    // Доступ к хранилищу закрыт — работаем на теме по умолчанию.
+  }
+  return 'obsidian';
+}
+
 export default function App() {
   const [route, setRoute] = useState<RouteView>(() => parseHashRoute());
   const [designVariant, setDesignVariant] = useState<DesignVariantId>('spatial');
+  const [theme, setTheme] = useState<ThemeId>(() => readInitialTheme());
+
+  // Тема ставится атрибутом на `html`: цвета подставляет CSS из `index.css`.
+  // Компоненты про темы не знают — они читают переменные `--sim-*`.
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      window.localStorage.setItem('sim-theme-id', theme);
+    } catch {
+      // Хранилище недоступно: тема живёт до перезагрузки, это не ошибка.
+    }
+  }, [theme]);
 
   const [bundledData, setBundledData] = useState<{
     trace: LoadedDataset;
@@ -307,9 +342,9 @@ export default function App() {
   const criticalAlertsCount = alerts.filter((a) => a.severity === 'critical').length;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#07090F] text-slate-100">
+    <div className="min-h-screen flex flex-col bg-[#07090F] text-slate-100" style={{ backgroundColor: 'var(--sim-bg-canvas)' }}>
       {/* 3-Zone Top Header Bar (Wordmark — Navigation — Primary Alert Action) */}
-      <header className="sticky top-0 z-40 h-14 border-b border-slate-800 bg-[#0A0E17]/95 backdrop-blur-sm px-4 lg:px-6 flex items-center justify-between gap-4">
+      <header className="sticky top-0 z-40 h-14 border-b border-slate-800 bg-[#0A0E17]/95 backdrop-blur-sm px-4 lg:px-6 flex items-center justify-between gap-4" style={{ backgroundColor: 'var(--sim-bg-surface)' }}>
         {/* Left: Brand Wordmark */}
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-8 h-8 border border-cyan-400/70 bg-cyan-500/15 flex items-center justify-center shrink-0">
@@ -367,8 +402,57 @@ export default function App() {
           </button>
         </nav>
 
-        {/* Right: Single Primary Utility Action (Alerts & Push) */}
-        <div className="flex items-center shrink-0">
+        {/* Right: Theme Switcher + Alerts Utility */}
+        <div className="flex items-center gap-2 shrink-0">
+          {/* Темы: цвета подставляет CSS по `data-theme` на `html`. */}
+          <div
+            role="group"
+            aria-label="Цветовая тема"
+            className="flex items-center border border-slate-800 bg-[#07090F]"
+          >
+            <button
+              type="button"
+              onClick={() => setTheme('obsidian')}
+              title="Обсидиан — тёмная неоновая"
+              aria-pressed={theme === 'obsidian'}
+              className={`px-2 py-1.5 text-[11px] font-mono flex items-center gap-1 whitespace-nowrap transition-colors ${
+                theme === 'obsidian'
+                  ? 'bg-cyan-500/20 text-cyan-200'
+                  : 'text-slate-400 hover:text-slate-100'
+              }`}
+            >
+              <Moon className="w-3.5 h-3.5" />
+              <span className="hidden lg:inline">Тёмная</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTheme('daylight')}
+              title="Чертёж — светлая инженерная"
+              aria-pressed={theme === 'daylight'}
+              className={`px-2 py-1.5 text-[11px] font-mono border-l border-slate-800 flex items-center gap-1 whitespace-nowrap transition-colors ${
+                theme === 'daylight'
+                  ? 'bg-cyan-500/20 text-cyan-200'
+                  : 'text-slate-400 hover:text-slate-100'
+              }`}
+            >
+              <Sun className="w-3.5 h-3.5" />
+              <span className="hidden lg:inline">Светлая</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTheme('industrial')}
+              title="Индустриальная — тёплая тёмная"
+              aria-pressed={theme === 'industrial'}
+              className={`px-2 py-1.5 text-[11px] font-mono border-l border-slate-800 flex items-center gap-1 whitespace-nowrap transition-colors ${
+                theme === 'industrial'
+                  ? 'bg-cyan-500/20 text-cyan-200'
+                  : 'text-slate-400 hover:text-slate-100'
+              }`}
+            >
+              <Cpu className="w-3.5 h-3.5" />
+              <span className="hidden lg:inline">Цех</span>
+            </button>
+          </div>
           <button
             type="button"
             onClick={() => setAlertDrawerOpen(true)}

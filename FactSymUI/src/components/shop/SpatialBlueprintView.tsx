@@ -460,7 +460,7 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
             <text
               x={38}
               y={18}
-              fill="#64748b"
+              fill="var(--sim-svg-muted)"
               fontSize="10"
               fontFamily="JetBrains Mono, monospace"
             >
@@ -469,7 +469,7 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
             <text
               x={38}
               y={allCompact ? 242 : 312}
-              fill="#475569"
+              fill="var(--sim-svg-muted)"
               fontSize="10"
               fontFamily="JetBrains Mono, monospace"
             >
@@ -522,11 +522,11 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
               return (
                 <g key={`transit-${part.partId}`} transform={`translate(${x}, ${y})`}>
                   <circle r={11} fill={st.accentHex} fillOpacity={0.22} />
-                  <circle r={5.5} fill={st.accentHex} stroke="#07090F" strokeWidth={1.5} />
+                  <circle r={5.5} fill={st.accentHex} stroke="var(--sim-bg-canvas)" strokeWidth={1.5} />
                   <text
                     y={-12}
                     textAnchor="middle"
-                    fill="#e2e8f0"
+                    fill="var(--sim-svg-text)"
                     fontSize="9"
                     fontFamily="JetBrains Mono, monospace"
                   >
@@ -680,8 +680,8 @@ const CircularPartRing: React.FC<CircularPartRingProps> = ({
             cx={size / 2}
             cy={size / 2}
             r={r}
-            fill={busy ? `${coreColor}22` : '#070A12'}
-            stroke={busy ? '#1e293b' : '#334155'}
+            fill={busy ? `${coreColor}22` : 'var(--sim-ring-fill-idle)'}
+            stroke={busy ? 'var(--sim-ring-track)' : 'var(--sim-ring-idle)'}
             strokeWidth={busy ? strokeWidth : 1.5}
             strokeDasharray={busy ? undefined : '3 3'}
           />
@@ -919,7 +919,7 @@ const AreaStationCard: React.FC<AreaStationCardProps> = ({
                   const isCharge = m.resource.machineClass === 'charge';
                   const st = activePart ? getPartTypeStyle(activePart.typeId, allTypeIds) : null;
                   const pct = Math.round(m.activeProgress * 100);
-                  const ringColor = isCharge ? '#fb923c' : '#22d3ee';
+                  const ringColor = isCharge ? '#fb923c' : 'var(--sim-accent-primary)';
                   const coreColor = st?.accentHex ?? (isCharge ? '#fb923c' : '#22d3ee');
                   const ringSize = areaSnap.machines.length > 1 ? 46 : 56;
 
