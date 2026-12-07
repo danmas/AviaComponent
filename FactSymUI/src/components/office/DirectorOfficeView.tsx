@@ -12,6 +12,7 @@ import {
   FileCode2,
   History,
   Package,
+  Pause,
   Play,
   RotateCcw,
   Server,
@@ -21,6 +22,7 @@ import {
 } from 'lucide-react';
 import { simApi } from '../../api/client';
 import type {
+  ClockState,
   LoadedDataset,
   OfferComplexity,
   OfficeOffer,
@@ -225,6 +227,11 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
   const [office, setOffice] = useState<OfficeState>(() => buildInitialOfflineOffice(dataset));
   const [scenarios, setScenarios] = useState<ScenarioSummary[]>([]);
   const [liveSessionId, setLiveSessionId] = useState<string | null>(null);
+  /**
+   * Часы партии с сервера. `null` — часов ещё нет (сессия не создана или
+   * автономный режим без API).
+   */
+  const [clock, setClock] = useState<ClockState | null>(null);
   const [marketMode, setMarketMode] = useState<boolean>(true);
   const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null);
   const [selectedTermByOffer, setSelectedTermByOffer] = useState<
@@ -346,6 +353,12 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
           minute: liveOffice.minute ?? created.currentShift * 720,
           horizonShifts: created.horizonShifts,
         });
+        // Часы читаем и сразу пускаем: время должно идти само, а не ждать
+        // нажатия. Паузу руководитель ставит, когда хочет подумать.
+        const started = await simApi.startClock(created.id);
+        if (!cancelled) {
+          setClock(started);
+        }
       } catch {
         // Если /v1 недоступен (например, автономный превью-режим) — тихо работаем локально.
       }
@@ -400,11 +413,41 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
       }
     });
 
+    // Минуту показываем по часам сервера. Свой таймер только для отображения
+    // времени, а не для расчёта: состояние приходит по потоку, а минута —
+    // из `clock()`. Так экран не выдумывает время, а спрашивает его.
+    //
+    // Вместе с минутой перезапрашиваем и кабинет: события приходят только на
+    // границе смены, а внутри смены меняются склад, деньги и загрузка участков.
+    // Без этого экран показывал минуту, которая растёт, и цифры, которые стоят.
+    let lastMinute = -1;
+    const ticker = setInterval(() => {
+      void (async () => {
+        try {
+          const next = await simApi.getClock(liveSessionId);
+          if (cancelled) {
+            return;
+          }
+          setClock(next);
+          if (next.minute !== lastMinute && next.running) {
+            lastMinute = next.minute;
+            const fresh = await simApi.getOffice(liveSessionId);
+            if (!cancelled) {
+              setOffice((prev) => ({ ...fresh, horizonShifts: prev.horizonShifts }));
+            }
+          }
+        } catch {
+          // Сеть моргнула: следующая секунда догонит.
+        }
+      })();
+    }, 1000);
+
     return () => {
       cancelled = true;
       if (timer !== null) {
         clearTimeout(timer);
       }
+      clearInterval(ticker);
       disconnect();
     };
   }, [liveSessionId]);
@@ -690,6 +733,40 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
     setDecisionMadeThisShift(true);
   };
 
+  /**
+   * Пуск и пауза часов партии.
+   *
+   * Раньше здесь был только шаг на смену: время двигалось нажатием, а внутри
+   * смены стояло. Теперь время идёт само (ведёт сервер), а руководитель может
+   * его остановить, чтобы подумать, и продолжить с той же минуты. Ручного шага
+   * в живой партии нет: два способа двигать время дали бы двух хозяев у одной
+   * минуты — часы говорят «400», кнопка «смена 2».
+   */
+  const handleToggleClock = async () => {
+    if (!liveSessionId) {
+      return;
+    }
+    setApiBusy(true);
+    try {
+      const next = clock?.running
+        ? await simApi.pauseClock(liveSessionId)
+        : await simApi.startClock(liveSessionId);
+      setClock(next);
+      const nextOffice = await simApi.getOffice(liveSessionId);
+      setOffice((prev) => ({ ...nextOffice, horizonShifts: prev.horizonShifts }));
+    } catch (err) {
+      setApiStatusMsg(err instanceof Error ? err.message : 'Ошибка часов партии');
+    } finally {
+      setApiBusy(false);
+    }
+  };
+
+  /**
+   * Шаг на смену для автономного режима, где сервера нет.
+   *
+   * Оставлен только для него: в живой партии время двигают часы, и кнопка шага
+   * на экране не показывается.
+   */
   const handleAdvanceShift = async () => {
     if (liveSessionId) {
       setApiBusy(true);
@@ -866,11 +943,19 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
             <Briefcase className="w-4 h-4 text-sky-400" />
           </div>
           <div className="text-2xl font-mono font-bold tabular-nums text-slate-100 mt-1.5">
-            Смена {office.shift + 1}{' '}
-            <span className="text-sm font-normal text-slate-500">/ {office.horizonShifts ?? 12}</span>
+            Смена {(clock?.currentShift ?? office.shift) + 1}{' '}
+            <span className="text-sm font-normal text-slate-500">
+              / {clock?.horizonShifts ?? office.horizonShifts ?? 12}
+            </span>
           </div>
           <div className="text-[11px] font-mono tabular-nums text-slate-400 mt-1">
-            Минута {office.minute} · шаг вперёд +720 мин
+            {clock ? (
+              <>
+                Минута {clock.minute} · {clock.running ? 'время идёт' : 'пауза'}
+              </>
+            ) : (
+              <>Минута {office.minute} · шаг вперёд +720 мин</>
+            )}
           </div>
         </div>
 
@@ -905,10 +990,24 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
             <button
               type="button"
               disabled={apiBusy}
-              onClick={handleAdvanceShift}
+              onClick={liveSessionId ? handleToggleClock : handleAdvanceShift}
               className="flex-1 px-3 py-2 text-xs font-mono font-semibold bg-cyan-500 text-slate-950 hover:bg-cyan-400 transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
-              <FastForward className="w-3.5 h-3.5" /> Следующая смена (+720м)
+              {liveSessionId ? (
+                clock?.running ? (
+                  <>
+                    <Pause className="w-3.5 h-3.5" /> Пауза
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-3.5 h-3.5" /> Продолжить
+                  </>
+                )
+              ) : (
+                <>
+                  <FastForward className="w-3.5 h-3.5" /> Следующая смена (+720м)
+                </>
+              )}
             </button>
             <button
               type="button"

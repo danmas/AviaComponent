@@ -1,5 +1,6 @@
 import type {
   Area,
+  ClockState,
   FilmData,
   LoadedDataset,
   MachineType,
@@ -316,6 +317,29 @@ export class SimApiClient {
     });
   }
 
+  /**
+   * Часы партии: пуск, пауза, состояние.
+   *
+   * Время ведёт сервер, чтобы «сейчас» было одно на кабинет и цех. Экран не
+   * заводит своего таймера: две каденции дают расхождение картины.
+   */
+  async startClock(sessionId: string): Promise<ClockState> {
+    return this.requestJson(`/sessions/${encodeURIComponent(sessionId)}/start`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+  }
+
+  async pauseClock(sessionId: string): Promise<ClockState> {
+    return this.requestJson(`/sessions/${encodeURIComponent(sessionId)}/pause`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+  }
+
+  async getClock(sessionId: string): Promise<ClockState> {
+    return this.requestJson(`/sessions/${encodeURIComponent(sessionId)}/clock`);
+  }
   async rewindSession(
     sessionId: string,
     toMinute: number

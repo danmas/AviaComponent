@@ -293,7 +293,53 @@ interface Session {
    */
   scenarios: Scenario[];
   nextSeq: number;
+  /**
+   * Часы партии.
+   *
+   * Время идёт само от реального с реальным темпом: иначе «сейчас» у кабинета и
+   * цеха оказывается разным, и связка «решил → увидел, что стало» рвётся.
+   * Минуту ведёт сервер, а не экран: закрытая вкладка не должна
+   * останавливать производство.
+   *
+   * `elapsedMinutes` — сколько минут уже прожито (накоплено). При пуске
+   * запоминается `lastTickAt`, и текущая минута считается как накопленное плюс
+   * прошедшее с последнего тика. Так пауза и продолжение не теряют минуту.
+   */
+  clock: SessionClock;
   readonly listeners: Set<Sender>;
+}
+
+/**
+ * Состояние часов партии.
+ *
+ * Отдельный объект, а не поля рядом: часы останавливаются на откате, паузе и
+ * завершении партии, и держать три связанных поля вразброс — способ забыть
+ * остановить одно из них.
+ */
+interface SessionClock {
+  /** Сколько минут модели прожито. Копится тиком и не сбрасывается паузой. */
+  elapsedMinutes: number;
+  /** Идут ли часы. */
+  running: boolean;
+  /** Момент последнего тика, мс от эпохи. Нужен, чтобы не потерять дробную часть. */
+  lastTickAt: number | null;
+  /** Тикер процесса. `null`, когда часы стоят. */
+  timer: ReturnType<typeof setInterval> | null;
+}
+
+/**
+ * Часы партии наружу.
+ *
+ * `minute` — целое число: срез цеха отдаётся по целым минутам, и дробная часть
+ * на экране была бы шумом. Темп отдаётся вместе с минутой, чтобы экран не держал
+ * своего числа: иначе при смене темпа на сервере экраны разойдутся.
+ */
+export interface ClockState {
+  readonly running: boolean;
+  readonly minute: number;
+  readonly currentShift: number;
+  readonly horizonShifts: number;
+  readonly minutesPerSecond: number;
 }
 
 function isLevel(value: string): value is LevelName {
@@ -569,6 +615,126 @@ function publish(session: Session, event: Omit<SessionEvent, 'seq'>): SessionEve
   return stored;
 }
 
+/**
+ * Текущая минута партии: прожитое плюс то, что идёт прямо сейчас.
+ *
+ * Считается на чтение, а не хранится целым числом: тик раз в секунду не совпадает
+ * с моментом запроса, и без дробной части экран показывал бы минуту, отставшую на
+ * секунду. Дробь усекается при выдаче — срез отдаётся по целым минутам.
+ */
+function clockMinute(session: Session): number {
+  const clock = session.clock;
+  if (!clock.running || clock.lastTickAt === null) {
+    return clock.elapsedMinutes;
+  }
+  const sinceTick = (Date.now() - clock.lastTickAt) / 1000;
+  return clock.elapsedMinutes + sinceTick * CONTRACT_STAND.minutesPerSecond;
+}
+
+/**
+ * Остановить часы, сохранив прожитое.
+ *
+ * Накопление до остановки обязательно: иначе пауза теряла бы дробную часть, а
+ * откат — минуты, прошедшие после последнего тика.
+ */
+function clockStop(session: Session): void {
+  const clock = session.clock;
+  if (clock.timer !== null) {
+    clearInterval(clock.timer);
+    clock.timer = null;
+  }
+  if (clock.running) {
+    clock.elapsedMinutes = clockMinute(session);
+  }
+  clock.running = false;
+  clock.lastTickAt = null;
+}
+
+/**
+ * Пустить часы.
+ *
+ * Тик раз в секунду, шаг из контракта. `unref()` — чтобы тикер не держал процесс
+ * живым: сервер с открытой партией иначе не завершится по `SIGINT`.
+ *
+ * На границе смены публикуются события — те же, что раньше давала команда шага.
+ * Экран по ним читает срез, поэтому каждая минута отдельного события не требует.
+ */
+function clockStart(session: Session): void {
+  const clock = session.clock;
+  if (clock.running) {
+    return;
+  }
+  clock.running = true;
+  clock.lastTickAt = Date.now();
+  const timer = setInterval(() => {
+    if (!session.clock.running) {
+      return;
+    }
+    const minute = clockMinute(session);
+    const shift = Math.floor(minute / SHIFT_MINUTES);
+    if (shift > session.currentShift) {
+      // Пересекли границу смены: фиксируем прожитое до границы, чтобы шаг не
+      // «съел» лишние минуты следующей смены.
+      clock.elapsedMinutes = minute;
+      clock.lastTickAt = Date.now();
+      for (let next = session.currentShift + 1; next <= shift; next += 1) {
+        enterShift(session, next);
+      }
+    }
+  }, 1000);
+  // Тикер не должен удерживать процесс после закрытия сервера.
+  if (typeof timer.unref === 'function') {
+    timer.unref();
+  }
+  clock.timer = timer;
+}
+
+/**
+ * Перейти в новую смену: та же работа, что делала команда `advance`.
+ *
+ * Вынесено отдельно, потому что теперь смену двигают часы, а не запрос. Команда
+ * шага осталась для просмотра записей, где часов нет.
+ */
+function enterShift(session: Session, next: number): void {
+  session.currentShift = next;
+  // Партия игры не кончается: сыгранная смена отодвигает горизонт вперёд.
+  if (session.endless && session.currentShift >= session.horizonShifts - 1) {
+    session.horizonShifts = session.currentShift + SHIFT_WINDOW;
+  }
+  const at = session.currentShift * SHIFT_MINUTES;
+  publish(session, { at, type: 'shift-started', payload: { shift: session.currentShift } });
+  const slice = issue(session);
+  publish(session, { at, type: 'shift-completed', payload: { shift: session.currentShift } });
+  publish(session, {
+    at,
+    type: 'metrics-updated',
+    payload: { shift: session.currentShift, summary: slice.summary },
+  });
+  if (!session.endless && session.currentShift === session.horizonShifts - 1) {
+    publish(session, {
+      at,
+      type: 'session-finished',
+      payload: { shift: session.currentShift, horizonShifts: session.horizonShifts },
+    });
+    clockStop(session);
+  }
+}
+
+/**
+ * Часы партии наружу. Одна сборка на все ответы: иначе `start` и `clock` начнут
+ * расходиться по набору полей, и экран будет видеть разное в зависимости от того,
+ * каким запросом он спросил.
+ */
+function clockStateOf(session: Session): ClockState {
+  return {
+    running: session.clock.running,
+    minute: Math.floor(clockMinute(session)),
+    currentShift: session.currentShift,
+    horizonShifts: session.horizonShifts,
+    minutesPerSecond: CONTRACT_STAND.minutesPerSecond,
+  };
+}
+
 function view(session: Session, shift?: number): SessionView {
   const slice = issuedFor(session, shift);
   return {
@@ -641,6 +807,12 @@ export interface SessionStore {
   roles(id: string, shift?: number): RolesBody;
   decide(id: string, input: DecisionInput): { decision: DecisionRow; journal: DecisionRecord; event: SessionEvent };
   advance(id: string): { currentShift: number; summary: SummaryBody; events: readonly SessionEvent[] };
+  /** Пустить часы партии: время пойдёт само от реального. */
+  start(id: string): ClockState;
+  /** Остановить часы, сохранив прожитые минуты. */
+  pause(id: string): ClockState;
+  /** Текущее состояние часов: минута, смена, темп. */
+  clock(id: string): ClockState;
   trace(id: string): Trace;
   /** Фильм партии: самодостаточный слепок для внешнего рисовальщика. */
   film(id: string): Film;
@@ -744,6 +916,7 @@ export function createSessionStore(): SessionStore {
         scenarios: [],
         playback: false,
         nextSeq: 1,
+        clock: { elapsedMinutes: 0, running: false, lastTickAt: null, timer: null },
         listeners: new Set(),
       };
       issue(session);
@@ -914,12 +1087,18 @@ export function createSessionStore(): SessionStore {
       if (!Number.isInteger(index) || index < 0 || index > session.currentShift) {
         throw new ApiError(400, 'Номер смены кабинета — уже выданная смена.');
       }
+      // Минуту берём из часов, а не с границы смены. Раньше здесь была только
+      // смена, и кабинет показывал состояние на её начале: при живом ходе работы
+      // это «застывшие» цифры — ровно тот дефект, из-за которого экран не двигался.
+      const nowMinute =
+        shift === undefined ? Math.floor(clockMinute(session)) : index * SHIFT_MINUTES;
       return officeAt(session.gameCommands, {
         partTypes: session.partTypes,
         seed: session.seed,
         horizonShifts: session.horizonShifts,
         market: session.market,
         shift: index,
+        minute: nowMinute,
         ...(settled ? { settled } : {}),
       });
     },
@@ -1182,33 +1361,43 @@ export function createSessionStore(): SessionStore {
 
     advance(id) {
       const session = take(id);
+      // Ручной шаг остался только для просмотра записей, где часов партии нет.
+      // В живой партии время двигают часы, и второй способ дал бы двух хозяев
+      // у одной минуты: часы говорят «400», кнопка — «смена 2».
+      if (session.clock.running) {
+        throw new ApiError(409, 'Партия идёт: время двигается само. Поставьте паузу, чтобы шагнуть вручную.');
+      }
       if (!session.endless && session.currentShift >= session.horizonShifts - 1) {
         throw new ApiError(409, 'Сессия дошла до последней смены горизонта.');
       }
-      session.currentShift += 1;
-      // Партия игры не кончается: сыгранная смена отодвигает горизонт вперёд.
-      // Иначе одиннадцатая из двенадцати была бы последней и игра вставала бы.
-      if (session.endless && session.currentShift >= session.horizonShifts - 1) {
-        session.horizonShifts = session.currentShift + SHIFT_WINDOW;
-      }
-      const at = session.currentShift * SHIFT_MINUTES;
       const produced: SessionEvent[] = [];
-      produced.push(publish(session, { at, type: 'shift-started', payload: { shift: session.currentShift } }));
-      const slice = issue(session);
-      produced.push(publish(session, { at, type: 'shift-completed', payload: { shift: session.currentShift } }));
-      produced.push(publish(session, {
-        at,
-        type: 'metrics-updated',
-        payload: { shift: session.currentShift, summary: slice.summary },
-      }));
-      if (session.currentShift === session.horizonShifts - 1) {
-        produced.push(publish(session, {
-          at,
-          type: 'session-finished',
-          payload: { shift: session.currentShift, horizonShifts: session.horizonShifts },
-        }));
-      }
+      const before = session.events.length;
+      enterShift(session, session.currentShift + 1);
+      // Ручной шаг двигает и минуту: иначе кабинет после него показывал бы
+      // состояние на старой границе, то есть ровно тот дефект, что и был.
+      session.clock.elapsedMinutes = session.currentShift * SHIFT_MINUTES;
+      produced.push(...session.events.slice(before));
+      const slice = issuedFor(session, session.currentShift);
       return { currentShift: session.currentShift, summary: slice.summary, events: produced };
+    },
+
+    start(id) {
+      const session = take(id);
+      if (session.playback) {
+        throw new ApiError(409, 'Идёт просмотр записи: часы партии не запускаются.');
+      }
+      clockStart(session);
+      return clockStateOf(session);
+    },
+
+    pause(id) {
+      const session = take(id);
+      clockStop(session);
+      return clockStateOf(session);
+    },
+
+    clock(id) {
+      return clockStateOf(take(id));
     },
 
     attach(id, sender, lastSeq, options) {

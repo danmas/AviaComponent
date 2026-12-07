@@ -324,6 +324,20 @@ export interface OfficeAreaLoad {
   queuedPieces?: number;
 }
 
+/**
+ * Часы партии.
+ *
+ * Время ведёт сервер, чтобы «сейчас» было одно на кабинет и цех. Экран только
+ * просит пустить или остановить и читает минуту — своего таймера у него нет.
+ */
+export interface ClockState {
+  running: boolean;
+  minute: number;
+  currentShift: number;
+  horizonShifts: number;
+  minutesPerSecond: number;
+}
+
 export interface OfficeState {
   apiVersion: string;
   layer?: string;

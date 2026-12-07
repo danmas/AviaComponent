@@ -461,6 +461,24 @@ export async function buildApp(
     schema: { response: { 200: anyObject, 404: errorBody, 409: errorBody } },
   }, async (request) => versioned(store.advance((request.params as { id: string }).id)));
 
+  /**
+   * Часы партии: пуск, пауза, состояние.
+   *
+   * Время идёт на сервере, чтобы «сейчас» было одно на все экраны. Экран только
+   * просит пустить или остановить — своего таймера у него нет.
+   */
+  app.post(pathV1('/sessions/:id/start'), {
+    schema: { response: { 200: anyObject, 404: errorBody, 409: errorBody } },
+  }, async (request) => versioned(store.start((request.params as { id: string }).id)));
+
+  app.post(pathV1('/sessions/:id/pause'), {
+    schema: { response: { 200: anyObject, 404: errorBody } },
+  }, async (request) => versioned(store.pause((request.params as { id: string }).id)));
+
+  app.get(pathV1('/sessions/:id/clock'), {
+    schema: { response: { 200: anyObject, 404: errorBody } },
+  }, async (request) => versioned(store.clock((request.params as { id: string }).id)));
+
   app.get(pathV1('/sessions/:id/stream'), { websocket: true }, (socket, request) => {
     const { id } = request.params as { id: string };
     const query = request.query as { lastSeq?: unknown };
