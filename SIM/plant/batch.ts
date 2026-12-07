@@ -1,6 +1,6 @@
 import { pieces, type Pieces, type TearOffGround } from '../contract/quantity.ts';
 import type { SimInstant } from '../contract/time.ts';
-import { routeStepOf, partTypeById } from './stand.ts';
+import { PART_TYPES, routeStepOf, partTypeById, type PartType } from './stand.ts';
 import {
   closeOnArea,
   createParts,
@@ -65,11 +65,16 @@ function gate(
  * Операция несёт одну штуку: `planned` равен 1 или 0. Готова только первая
  * операция каждой детали, остальные открываются при передаче.
  */
-function operationsFor(batch: NewBatch, parts: readonly Part[], now: SimInstant): PlantOperation[] {
-  const type = partTypeById(batch.typeId);
+function operationsFor(
+  batch: NewBatch,
+  parts: readonly Part[],
+  now: SimInstant,
+  types: readonly PartType[] = PART_TYPES,
+): PlantOperation[] {
+  const type = partTypeById(batch.typeId, types);
   const operations: PlantOperation[] = [];
   for (const part of parts) {
-    routeOf(part).forEach((step, sequence) => {
+    routeOf(part, types).forEach((step, sequence) => {
       const planned = sequence === 0 ? pieces(1) : pieces(0);
       const opened = gate(batch, sequence, sequence === 0, planned, now);
       operations.push({
@@ -100,15 +105,19 @@ function operationsFor(batch: NewBatch, parts: readonly Part[], now: SimInstant)
  * Деталь — единица движения. Партия группирует детали и несёт срок,
  * приоритет и отрыв; размер приходит атрибутом.
  */
-export function launchBatch(state: PlantState, input: NewBatch): PlantState {
+export function launchBatch(
+  state: PlantState,
+  input: NewBatch,
+  types: readonly PartType[] = PART_TYPES,
+): PlantState {
   if (state.batches.some((batch) => batch.id === input.id)) {
     throw new Error(`Партия «${input.id}» уже есть.`);
   }
   if (input.qty <= 0) {
     throw new Error('Пустая партия не запускается.');
   }
-  const parts = createParts(input.id, input.typeId, input.qty, state.now);
-  let operations = operationsFor(input, parts, state.now);
+  const parts = createParts(input.id, input.typeId, input.qty, state.now, types);
+  let operations = operationsFor(input, parts, state.now, types);
   // Первая операция каждой детали открывается сразу: ворота предыдущего шага
   // у неё нет. Если материал или КД закрыты, `gate` оставил её не готовой.
   const readyParts = new Map<string, Part>();
@@ -317,8 +326,14 @@ export function startOperation(state: PlantState, operationId: string, resourceI
  * операция следующего шага получает план в одну штуку и снимает ворота
  * «предыдущая».
  */
-function deliver(state: PlantState, part: Part, batch: PlantBatch, now: SimInstant): PlantState {
-  const closed = closeOnArea(part, now, part.areaId as string, false);
+function deliver(
+  state: PlantState,
+  part: Part,
+  batch: PlantBatch,
+  now: SimInstant,
+  types: readonly PartType[] = PART_TYPES,
+): PlantState {
+  const closed = closeOnArea(part, now, part.areaId as string, false, types);
   if (closed.status === 'stock' || closed.status === 'not-ready') {
     const nextSequence = closed.status === 'not-ready' ? closed.sequence : part.sequence;
     const nextOperation = state.operations.find(
@@ -355,7 +370,13 @@ function deliver(state: PlantState, part: Part, batch: PlantBatch, now: SimInsta
  * уходит на следующий шаг маршрута, бракованная остаётся на участке и дальше
  * не идёт.
  */
-export function completeOperation(state: PlantState, operationId: string, done: Pieces, scrap: Pieces): PlantState {
+export function completeOperation(
+  state: PlantState,
+  operationId: string,
+  done: Pieces,
+  scrap: Pieces,
+  types: readonly PartType[] = PART_TYPES,
+): PlantState {
   const operation = requireOperation(state, operationId);
   if (operation.status !== 'running') {
     throw new Error('Закрывается только начатая операция.');
@@ -384,13 +405,13 @@ export function completeOperation(state: PlantState, operationId: string, done: 
   const part = requirePart(next, operation.partId);
   const batch = requireBatch(next, part.batchId);
   if (scrap > 0) {
-    const closed = closeOnArea(part, state.now, operation.areaId, true);
+    const closed = closeOnArea(part, state.now, operation.areaId, true, types);
     return { ...next, parts: next.parts.map((item) => (item.id === part.id ? closed : item)) };
   }
   if (good === 0) {
     return next;
   }
-  return deliver(next, part, batch, state.now);
+  return deliver(next, part, batch, state.now, types);
 }
 
 /**

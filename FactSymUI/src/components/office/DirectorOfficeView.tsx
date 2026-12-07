@@ -1,0 +1,1490 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  Briefcase,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Coins,
+  FastForward,
+  FileCode2,
+  History,
+  Package,
+  Play,
+  RotateCcw,
+  Server,
+  ShoppingCart,
+  Trash2,
+  XCircle,
+} from 'lucide-react';
+import { simApi } from '../../api/client';
+import type {
+  LoadedDataset,
+  OfferComplexity,
+  OfficeOffer,
+  OfficeOrder,
+  OfficePurchaseItem,
+  OfficeState,
+  ScenarioSummary,
+} from '../../types/sim';
+import { formatRubles } from '../../utils/visualTokens';
+
+interface DirectorOfficeViewProps {
+  dataset: LoadedDataset;
+  onOpenShopReview: (atMinute?: number) => void;
+  onLiveDatasetLoaded: (dataset: LoadedDataset) => void;
+}
+
+const COMPLEXITY_META: Record<OfferComplexity, { label: string; badgeClass: string }> = {
+  simple: {
+    label: 'Простой',
+    badgeClass: 'border-emerald-500/40 bg-emerald-500/12 text-emerald-300',
+  },
+  medium: {
+    label: 'Средний',
+    badgeClass: 'border-amber-500/40 bg-amber-500/12 text-amber-300',
+  },
+  complex: {
+    label: 'Сложный',
+    badgeClass: 'border-purple-500/40 bg-purple-500/12 text-purple-300',
+  },
+};
+
+const MARKET_TYPE_FALLBACK: Readonly<Record<string, { name: string; route: string[] }>> = {
+  'Т': { name: 'Втулка простая', route: ['Токарная ЧПУ', 'Склад ГП'] },
+  'Ф': { name: 'Кронштейн плоский', route: ['Фрезерная', 'Склад ГП'] },
+  'Т-Ф': { name: 'Фланец базовый', route: ['Токарная ЧПУ', 'Фрезерная', 'Склад ГП'] },
+  'Т-Ф-К': { name: 'Корпус контрольный', route: ['Токарная ЧПУ', 'Фрезерная', 'Окончательный контроль', 'Склад ГП'] },
+  'Т-Ф-Тер': { name: 'Вал закалённый', route: ['Токарная ЧПУ', 'Фрезерная', 'Термообработка', 'Склад ГП'] },
+  'Т-Ф-Сл-К': { name: 'Рычаг слесарный', route: ['Токарная ЧПУ', 'Фрезерная', 'Слесарная', 'Окончательный контроль', 'Склад ГП'] },
+  'Т-Ф-Тер-Сл-К': { name: 'Вал силовой', route: ['Токарная ЧПУ', 'Фрезерная', 'Термообработка', 'Слесарная', 'Окончательный контроль', 'Склад ГП'] },
+  'Т-Ф-Тер-Сл-Исп-К': { name: 'Узел ответственный', route: ['Токарная ЧПУ', 'Фрезерная', 'Термообработка', 'Слесарная', 'Испытательная', 'Окончательный контроль', 'Склад ГП'] },
+};
+
+function buildInitialOfflineOffice(dataset: LoadedDataset): OfficeState {
+  const priceMap = new Map(dataset.prices.map((p) => [p.typeId, p]));
+  const types = dataset.partTypes;
+
+  // Generate authentic incoming batch of 10 offers derived strictly from real catalog prices & routes
+  const offerBlueprints: Array<{
+    id: string;
+    lines: Array<{ typeId: string; pieces: number }>;
+  }> = [
+    { id: 'offer-1', lines: [{ typeId: types[0]?.id ?? 'тип-1', pieces: 2 }] },
+    { id: 'offer-2', lines: [{ typeId: types[1]?.id ?? 'тип-2', pieces: 3 }] },
+    { id: 'offer-3', lines: [{ typeId: types[2]?.id ?? 'тип-3', pieces: 2 }] },
+    {
+      id: 'offer-4',
+      lines: [
+        { typeId: types[0]?.id ?? 'тип-1', pieces: 2 },
+        { typeId: types[1]?.id ?? 'тип-2', pieces: 2 },
+      ],
+    },
+    { id: 'offer-5', lines: [{ typeId: types[2]?.id ?? 'тип-3', pieces: 4 }] },
+    { id: 'offer-6', lines: [{ typeId: types[1]?.id ?? 'тип-2', pieces: 5 }] },
+    { id: 'offer-7', lines: [{ typeId: types[0]?.id ?? 'тип-1', pieces: 3 }] },
+    {
+      id: 'offer-8',
+      lines: [
+        { typeId: types[1]?.id ?? 'тип-2', pieces: 2 },
+        { typeId: types[2]?.id ?? 'тип-3', pieces: 2 },
+      ],
+    },
+    { id: 'offer-9', lines: [{ typeId: types[0]?.id ?? 'тип-1', pieces: 1 }] },
+    { id: 'offer-10', lines: [{ typeId: types[2]?.id ?? 'тип-3', pieces: 3 }] },
+  ];
+
+  const offers: OfficeOffer[] = offerBlueprints.map((bp) => {
+    let basePay = 0;
+    let material = 0;
+    let needsFurnace = false;
+
+    for (const line of bp.lines) {
+      const pr = priceMap.get(line.typeId);
+      basePay += (pr?.pricePerPiece ?? 2500) * line.pieces;
+      material += (pr?.materialPerPiece ?? 1300) * line.pieces;
+      const pt = types.find((t) => t.id === line.typeId);
+      if (pt?.route.some((r) => r.areaId === 'area-heat')) {
+        needsFurnace = true;
+      }
+    }
+
+    const shortPay = Math.round(basePay * 1.2);
+    const midPay = Math.round(basePay);
+    const longPay = Math.round(basePay * 0.85);
+    const shortShifts = needsFurnace ? 2 : 1;
+    const midShifts = needsFurnace ? 4 : 2;
+    const longShifts = needsFurnace ? 6 : 4;
+
+    return {
+      id: bp.id,
+      lines: bp.lines,
+      material,
+      blockedArea: null,
+      terms: [
+        {
+          kind: 'short',
+          label: 'короткий',
+          shifts: shortShifts,
+          payment: shortPay,
+          profit: shortPay - material,
+          risky: needsFurnace,
+        },
+        {
+          kind: 'mid',
+          label: 'обычный',
+          shifts: midShifts,
+          payment: midPay,
+          profit: midPay - material,
+          risky: false,
+        },
+        {
+          kind: 'long',
+          label: 'длинный',
+          shifts: longShifts,
+          payment: longPay,
+          profit: longPay - material,
+          risky: false,
+        },
+      ],
+    };
+  });
+
+  const purchases: OfficePurchaseItem[] = [
+    {
+      typeId: 'type-turn-a',
+      name: 'Токарный ЧПУ А',
+      areaId: 'area-cnc-turn',
+      areaName: 'Токарная ЧПУ',
+      machineClass: 'discrete',
+      price: 20000,
+      owned: dataset.resources.filter((r) => r.typeId === 'type-turn-a').length,
+    },
+    {
+      typeId: 'type-turn-b',
+      name: 'Токарный ЧПУ Б',
+      areaId: 'area-cnc-turn',
+      areaName: 'Токарная ЧПУ',
+      machineClass: 'discrete',
+      price: 20000,
+      owned: dataset.resources.filter((r) => r.typeId === 'type-turn-b').length,
+    },
+    {
+      typeId: 'type-mill',
+      name: 'Фрезерный станок',
+      areaId: 'area-mill',
+      areaName: 'Фрезерная',
+      machineClass: 'discrete',
+      price: 20000,
+      owned: dataset.resources.filter((r) => r.typeId === 'type-mill').length,
+    },
+    {
+      typeId: 'type-heat',
+      name: 'Печь термообработки (садка до 8)',
+      areaId: 'area-heat',
+      areaName: 'Термообработка',
+      machineClass: 'charge',
+      price: 45000,
+      owned: dataset.resources.filter((r) => r.typeId === 'type-heat').length,
+    },
+  ];
+
+  const areas = dataset.areas
+    .filter((a) => a.role === 'processing')
+    .map((a) => ({
+      areaId: a.areaId,
+      areaName: a.areaName,
+      loadPct: 0,
+      machinesCount: dataset.resources.filter((r) => r.areaId === a.areaId).length,
+    }));
+
+  return {
+    apiVersion: 'v1',
+    layer: 'office',
+    shift: 0,
+    minute: 0,
+    horizonShifts: dataset.horizonShifts || 12,
+    warehouse: { capacity: 2000, stored: 0, filled: 0, orders: [] },
+    money: { balance: 15000, income: 0, expense: 0 },
+    offers,
+    purchases,
+    orders: [],
+    areas,
+    outcome: { balance: 15000, onTime: 0, missed: 0, penalties: 0 },
+    journal: [],
+  };
+}
+
+export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
+  dataset,
+  onOpenShopReview,
+  onLiveDatasetLoaded,
+}) => {
+  const [office, setOffice] = useState<OfficeState>(() => buildInitialOfflineOffice(dataset));
+  const [scenarios, setScenarios] = useState<ScenarioSummary[]>([]);
+  const [liveSessionId, setLiveSessionId] = useState<string | null>(null);
+  const [marketMode, setMarketMode] = useState<boolean>(true);
+  const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null);
+  const [selectedTermByOffer, setSelectedTermByOffer] = useState<
+    Record<string, 'short' | 'mid' | 'long'>
+  >({});
+  const [apiBusy, setApiBusy] = useState(false);
+  const [apiStatusMsg, setApiStatusMsg] = useState<string | null>(null);
+  const [openApiInfo, setOpenApiInfo] = useState<{
+    version: string;
+    pathCount: number;
+    paths: string[];
+  } | null>(null);
+  const [showIntegrationPanel, setShowIntegrationPanel] = useState(false);
+  const [decisionMadeThisShift, setDecisionMadeThisShift] = useState(false);
+
+  const areaNameById = useMemo(
+    () => new Map(dataset.areas.map((a) => [a.areaId, a.areaName])),
+    [dataset.areas]
+  );
+
+  const partTypeInfo = useMemo(() => {
+    const map = new Map<string, { name: string; route: string[]; hasFurnace: boolean; hasControl: boolean }>();
+    for (const [id, info] of Object.entries(MARKET_TYPE_FALLBACK)) {
+      map.set(id, {
+        name: info.name,
+        route: info.route,
+        hasFurnace: info.route.includes('Термообработка'),
+        hasControl:
+          info.route.includes('Окончательный контроль') || info.route.includes('Испытательная'),
+      });
+    }
+    for (const pt of dataset.partTypes) {
+      const routeNames = pt.route.map((step) => areaNameById.get(step.areaId) ?? step.areaId);
+      map.set(pt.id, {
+        name: pt.name,
+        route: routeNames,
+        hasFurnace: pt.route.some((s) => s.areaId === 'area-heat' || s.machineClass === 'charge'),
+        hasControl: pt.route.some((s) => s.areaId === 'area-final' || s.areaId === 'area-test'),
+      });
+    }
+    return map;
+  }, [dataset.partTypes, areaNameById]);
+
+  // Live API (Variant A: relative /v1) handlers
+  const handleInspectOpenApi = async () => {
+    setApiBusy(true);
+    setApiStatusMsg(null);
+    try {
+      const schema = await simApi.getOpenApiSchema();
+      const paths = Object.keys(schema.paths ?? {});
+      setOpenApiInfo({
+        version: schema.info?.version ?? schema.openapi ?? 'v1',
+        pathCount: paths.length,
+        paths,
+      });
+      setApiStatusMsg(`Подключено к /v1/openapi.json (${paths.length} путей).`);
+    } catch (err) {
+      setApiStatusMsg(
+        err instanceof Error
+          ? `Сервер /v1 недоступен в локальном превью (${err.message}). Работает автономный кабинет директора.`
+          : 'Сервер /v1 недоступен. Работает автономный кабинет директора.'
+      );
+    } finally {
+      setApiBusy(false);
+    }
+  };
+
+  const handleConnectLiveSession = async (useMarket: boolean = marketMode) => {
+    setApiBusy(true);
+    setApiStatusMsg(null);
+    try {
+      const created = await simApi.createSession({
+        seed: 42,
+        level: 'clean',
+        overlay: 'incoming',
+        endless: true,
+        market: useMarket,
+      });
+      const liveOffice = await simApi.getOffice(created.id);
+      setLiveSessionId(created.id);
+      setSelectedOfferId(null);
+      setOffice({
+        ...liveOffice,
+        minute: liveOffice.minute ?? created.currentShift * 720,
+        horizonShifts: created.horizonShifts,
+      });
+      setApiStatusMsg(
+        `Живая сессия ${created.id} создана (${useMarket ? 'Рынок заказов' : 'Классика'}) через /v1/sessions.`
+      );
+    } catch (err) {
+      setApiStatusMsg(
+        err instanceof Error
+          ? `Не удалось создать сессию на /v1: ${err.message}`
+          : 'Не удалось создать сессию на /v1.'
+      );
+    } finally {
+      setApiBusy(false);
+    }
+  };
+
+  // Автоподключение к живому «Рынку заказов» при открытии кабинета на одном порту с /v1.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const created = await simApi.createSession({
+          seed: 42,
+          level: 'clean',
+          overlay: 'incoming',
+          endless: true,
+          market: true,
+        });
+        const liveOffice = await simApi.getOffice(created.id);
+        if (cancelled) return;
+        setLiveSessionId(created.id);
+        setSelectedOfferId(null);
+        setOffice({
+          ...liveOffice,
+          minute: liveOffice.minute ?? created.currentShift * 720,
+          horizonShifts: created.horizonShifts,
+        });
+      } catch {
+        // Если /v1 недоступен (например, автономный превью-режим) — тихо работаем локально.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const syncLiveTraceToShop = async (sessionId: string) => {
+    try {
+      const [catalog, trace] = await Promise.all([
+        simApi.getCatalog(),
+        simApi.getTrace(sessionId),
+      ]);
+      onLiveDatasetLoaded({
+        sourceKind: 'live-api',
+        label: `Живая сессия ${sessionId}`,
+        areas: catalog.areas,
+        resources: catalog.resources,
+        machineTypes: catalog.machineTypes,
+        partTypes: catalog.partTypes,
+        prices: dataset.prices,
+        orders: [],
+        commands: [],
+        events: trace.events,
+        traceFrames: trace.frames ?? [],
+        hasValidTraceFrames: Array.isArray(trace.frames) && trace.frames.length > 0,
+        shiftMinutes: trace.meta?.shiftMinutes ?? 720,
+        horizonShifts: trace.meta?.horizonShifts ?? 12,
+        // Текущая минута живой сессии: разбор открывается на ней, а не на
+        // выдуманной 360, иначе цех пуст при живых партиях.
+        startMinute: office.minute,
+      });
+    } catch {
+      // Fall back to current dataset if live trace fetch fails
+    }
+  };
+
+  // Director Decision Handlers (Live /v1 when connected, otherwise deterministic local simulation)
+  const handleTakeOffer = async (offer: OfficeOffer, termKind?: 'short' | 'mid' | 'long') => {
+    const isMarketLot = offer.term !== undefined;
+    const effectiveTermKind = isMarketLot ? offer.term! : (termKind ?? offer.terms[0]?.kind ?? 'mid');
+    const term = offer.terms.find((t) => t.kind === effectiveTermKind) ?? offer.terms[0];
+    if (!term) return;
+
+    if (liveSessionId) {
+      setApiBusy(true);
+      try {
+        const nextOffice = await simApi.postOfficeDecision(liveSessionId, {
+          type: 'take',
+          offerId: offer.id,
+          ...(isMarketLot ? {} : { term: effectiveTermKind }),
+          at: office.minute,
+        });
+        setOffice({ ...nextOffice, horizonShifts: office.horizonShifts });
+        setSelectedOfferId((prev) => (prev === offer.id ? null : prev));
+        setDecisionMadeThisShift(true);
+      } catch (err) {
+        setApiStatusMsg(err instanceof Error ? err.message : 'Ошибка принятия заказа');
+      } finally {
+        setApiBusy(false);
+      }
+      return;
+    }
+
+    const dueMinute = office.minute + term.shifts * 720;
+    const newOrder: OfficeOrder = {
+      id: offer.id,
+      phase: 'taken',
+      phaseLabel: 'готова к запуску',
+      term: term.kind,
+      termLabel: term.label,
+      risky: term.risky,
+      payment: term.payment,
+      due: dueMinute,
+      paid: 0,
+      result: 0,
+      material: offer.material,
+      launchBlocked:
+        office.money.balance < offer.material
+          ? `Запуск отклонён: материал стоит ${offer.material}, на счёте ${office.money.balance}.`
+          : null,
+      lines: offer.lines,
+    };
+
+    setOffice((prev) => ({
+      ...prev,
+      offers: prev.offers.filter((o) => o.id !== offer.id),
+      orders: [newOrder, ...prev.orders],
+      journal: [
+        {
+          at: prev.minute,
+          shift: prev.shift,
+          type: 'take',
+          summary: `Принят ${offer.id} (${term.label}, срок мин. ${dueMinute}, выручка ${formatRubles(term.payment)})`,
+        },
+        ...prev.journal,
+      ],
+    }));
+    setSelectedOfferId((prev) => (prev === offer.id ? null : prev));
+    setDecisionMadeThisShift(true);
+  };
+
+  const handleRejectOffer = async (offer: OfficeOffer) => {
+    if (liveSessionId) {
+      setApiBusy(true);
+      try {
+        const nextOffice = await simApi.postOfficeDecision(liveSessionId, {
+          type: 'reject',
+          offerId: offer.id,
+          at: office.minute,
+        });
+        setOffice({ ...nextOffice, horizonShifts: office.horizonShifts });
+        setSelectedOfferId((prev) => (prev === offer.id ? null : prev));
+      } catch (err) {
+        setApiStatusMsg(err instanceof Error ? err.message : 'Ошибка отклонения');
+      } finally {
+        setApiBusy(false);
+      }
+      return;
+    }
+
+    setOffice((prev) => ({
+      ...prev,
+      offers: prev.offers.filter((o) => o.id !== offer.id),
+      journal: [
+        {
+          at: prev.minute,
+          shift: prev.shift,
+          type: 'reject',
+          summary: `Отклонён входящий заказ ${offer.id}`,
+        },
+        ...prev.journal,
+      ],
+    }));
+    setSelectedOfferId((prev) => (prev === offer.id ? null : prev));
+  };
+
+  const handleLaunchOrder = async (order: OfficeOrder) => {
+    if (liveSessionId) {
+      setApiBusy(true);
+      try {
+        const nextOffice = await simApi.postOfficeDecision(liveSessionId, {
+          type: 'launch',
+          orderId: order.id,
+          at: office.minute,
+        });
+        setOffice({ ...nextOffice, horizonShifts: office.horizonShifts });
+        await syncLiveTraceToShop(liveSessionId);
+        setDecisionMadeThisShift(true);
+      } catch (err) {
+        setApiStatusMsg(err instanceof Error ? err.message : 'Ошибка запуска');
+      } finally {
+        setApiBusy(false);
+      }
+      return;
+    }
+
+    if (office.money.balance < order.material) {
+      setApiStatusMsg(
+        `Запуск отклонён: материал стоит ${order.material}, на счёте ${office.money.balance}.`
+      );
+      return;
+    }
+
+    setOffice((prev) => {
+      const nextBalance = prev.money.balance - order.material;
+      const nextExpense = prev.money.expense + order.material;
+      const nextOrders = prev.orders.map((o) =>
+        o.id === order.id
+          ? { ...o, phase: 'launched' as const, phaseLabel: 'в производстве', launchBlocked: null }
+          : o.phase === 'taken'
+            ? {
+                ...o,
+                launchBlocked:
+                  nextBalance < o.material
+                    ? `Запуск отклонён: материал стоит ${o.material}, на счёте ${nextBalance}.`
+                    : null,
+              }
+            : o
+      );
+
+      // Update numeric area load based on launched pieces (no shopfloor queues exposed!)
+      const addedLoadByArea = new Map<string, number>();
+      for (const line of order.lines ?? []) {
+        const pt = dataset.partTypes.find((t) => t.id === line.typeId);
+        if (!pt) continue;
+        for (const step of pt.route) {
+          if (step.machineClass === null) continue;
+          addedLoadByArea.set(
+            step.areaId,
+            (addedLoadByArea.get(step.areaId) ?? 0) + line.pieces * (step.baseMinutes >= 1440 ? 22 : 11)
+          );
+        }
+      }
+
+      const nextAreas = prev.areas.map((a) => ({
+        ...a,
+        loadPct: Math.min(
+          100,
+          (a.loadPct ?? Math.round((a.load ?? 0) * 100)) +
+            Math.round((addedLoadByArea.get(a.areaId) ?? 0) / Math.max(1, a.machinesCount ?? 1))
+        ),
+      }));
+
+      return {
+        ...prev,
+        money: { ...prev.money, balance: nextBalance, expense: nextExpense },
+        orders: nextOrders,
+        areas: nextAreas,
+        outcome: prev.outcome ? { ...prev.outcome, balance: nextBalance } : null,
+        journal: [
+          {
+            at: prev.minute,
+            shift: prev.shift,
+            type: 'launch',
+            summary: `Запущен в цех ${order.id} (сырьё −${formatRubles(order.material)})`,
+          },
+          ...prev.journal,
+        ],
+      };
+    });
+    setDecisionMadeThisShift(true);
+  };
+
+  const handlePurchaseMachine = async (item: OfficePurchaseItem) => {
+    const label = item.name ?? item.typeName ?? item.typeId;
+    if (liveSessionId) {
+      setApiBusy(true);
+      try {
+        const nextOffice = await simApi.postOfficeDecision(liveSessionId, {
+          type: 'buy',
+          areaId: item.areaId,
+          typeId: item.typeId,
+          at: office.minute,
+        });
+        setOffice({ ...nextOffice, horizonShifts: office.horizonShifts });
+        setDecisionMadeThisShift(true);
+      } catch (err) {
+        setApiStatusMsg(err instanceof Error ? err.message : 'Ошибка покупки оборудования');
+      } finally {
+        setApiBusy(false);
+      }
+      return;
+    }
+
+    if (office.money.balance < item.price) {
+      setApiStatusMsg(
+        `Недостаточно средств для покупки «${label}»: требуется ${formatRubles(item.price)}.`
+      );
+      return;
+    }
+
+    setOffice((prev) => {
+      const nextBalance = prev.money.balance - item.price;
+      return {
+        ...prev,
+        money: {
+          ...prev.money,
+          balance: nextBalance,
+          expense: prev.money.expense + item.price,
+        },
+        purchases: prev.purchases.map((p) =>
+          p.typeId === item.typeId ? { ...p, owned: (p.owned ?? 0) + 1 } : p
+        ),
+        areas: prev.areas.map((a) =>
+          a.areaId === item.areaId
+            ? {
+                ...a,
+                machinesCount: (a.machinesCount ?? 1) + 1,
+                loadPct: Math.round((a.loadPct ?? Math.round((a.load ?? 0) * 100)) * 0.72),
+              }
+            : a
+        ),
+        outcome: prev.outcome ? { ...prev.outcome, balance: nextBalance } : null,
+        journal: [
+          {
+            at: prev.minute,
+            shift: prev.shift,
+            type: 'purchase',
+            summary: `Куплено оборудование «${label}» (−${formatRubles(item.price)})`,
+          },
+          ...prev.journal,
+        ],
+      };
+    });
+    setDecisionMadeThisShift(true);
+  };
+
+  const handleAdvanceShift = async () => {
+    if (liveSessionId) {
+      setApiBusy(true);
+      try {
+        await simApi.advanceShift(liveSessionId);
+        const nextOffice = await simApi.getOffice(liveSessionId);
+        // Минуту берём из ответа, а не считаем shift * 720: сервер знает
+        // точную минуту, на которую посчитан кабинет. Своя арифметика
+        // расходится, когда партия шагнула внутрь смены.
+        setOffice({
+          ...nextOffice,
+          horizonShifts: office.horizonShifts,
+        });
+        await syncLiveTraceToShop(liveSessionId);
+        setDecisionMadeThisShift(true);
+      } catch (err) {
+        setApiStatusMsg(err instanceof Error ? err.message : 'Ошибка шага смены');
+      } finally {
+        setApiBusy(false);
+      }
+      return;
+    }
+
+    const horizon = office.horizonShifts ?? 12;
+    if (office.shift >= horizon) {
+      setApiStatusMsg(`Сессия дошла до последней смены горизонта (${horizon} смен).`);
+      return;
+    }
+
+    setOffice((prev) => {
+      const nextShift = prev.shift + 1;
+      const nextMinute = nextShift * 720;
+      let addedIncome = 0;
+      let onTimeInc = 0;
+      let storedInc = 0;
+
+      const nextOrders = prev.orders.map((ord) => {
+        if (ord.phase === 'launched' && ord.due !== null && nextMinute >= ord.due - 360) {
+          addedIncome += ord.payment;
+          onTimeInc += 1;
+          storedInc += (ord.lines ?? []).reduce((s, l) => s + l.pieces, 0);
+          return {
+            ...ord,
+            phase: 'done' as const,
+            phaseLabel: 'выполнен',
+            paid: ord.payment,
+            result: ord.payment - ord.material,
+          };
+        }
+        return ord;
+      });
+
+      const nextBalance = prev.money.balance + addedIncome;
+      const refreshedOrders = nextOrders.map((ord) =>
+        ord.phase === 'taken'
+          ? {
+              ...ord,
+              launchBlocked:
+                nextBalance < ord.material
+                  ? `Запуск отклонён: материал стоит ${ord.material}, на счёте ${nextBalance}.`
+                  : null,
+            }
+          : ord
+      );
+      const nextStored = Math.min(prev.warehouse.capacity, prev.warehouse.stored + storedInc);
+
+      return {
+        ...prev,
+        shift: nextShift,
+        minute: nextMinute,
+        money: {
+          ...prev.money,
+          balance: nextBalance,
+          income: prev.money.income + addedIncome,
+        },
+        warehouse: {
+          ...prev.warehouse,
+          stored: nextStored,
+          filled: Math.round((nextStored / prev.warehouse.capacity) * 100),
+        },
+        orders: refreshedOrders,
+        areas: prev.areas.map((a) => ({
+          ...a,
+          loadPct: Math.max(0, (a.loadPct ?? Math.round((a.load ?? 0) * 100)) - 18),
+        })),
+        outcome: prev.outcome
+          ? {
+              ...prev.outcome,
+              balance: nextBalance,
+              onTime: prev.outcome.onTime + onTimeInc,
+            }
+          : null,
+        journal: [
+          {
+            at: nextMinute,
+            shift: nextShift,
+            type: 'advance',
+            summary: `Смена ${nextShift} завершена (+720 мин)${addedIncome > 0 ? `, поступления +${formatRubles(addedIncome)}` : ''}`,
+          },
+          ...prev.journal,
+        ],
+      };
+    });
+    setDecisionMadeThisShift(true);
+  };
+
+  const handleRewind = async () => {
+    if (office.journal.length === 0) {
+      setApiStatusMsg('Переигрывать нечего: решений ещё нет.');
+      return;
+    }
+
+    if (liveSessionId) {
+      setApiBusy(true);
+      try {
+        const res = await simApi.rewindSession(liveSessionId, 0);
+        setOffice({ ...res.office, minute: res.cutoff, horizonShifts: office.horizonShifts });
+        setScenarios(Array.isArray(res.scenarios) ? res.scenarios : []);
+        setSelectedOfferId(null);
+        setApiStatusMsg(`Откат к мин. ${res.cutoff} выполнен.`);
+      } catch (err) {
+        setApiStatusMsg(err instanceof Error ? err.message : 'Ошибка отката');
+      } finally {
+        setApiBusy(false);
+      }
+      return;
+    }
+
+    const sc: ScenarioSummary = {
+      id: `sc-${scenarios.length + 1}-${office.minute}`,
+      name: `до отката, смена ${office.shift + 1}`,
+      createdAt: new Date().toISOString(),
+      cutoff: office.minute,
+      dropped: office.journal.length,
+      kept: 0,
+      orders: office.orders.length,
+      outcome: office.outcome ?? { balance: office.money.balance, onTime: 0, missed: 0, penalties: 0 },
+    };
+    setScenarios((prev) => [sc, ...prev].slice(0, 20));
+    setOffice(buildInitialOfflineOffice(dataset));
+    setSelectedOfferId(null);
+    setDecisionMadeThisShift(false);
+    setApiStatusMsg(`Сценарий «${sc.name}» сохранён автоматически. Партия сброшена к смене 1.`);
+  };
+
+  const warehouseFillPct =
+    office.warehouse.filled <= 1 && office.warehouse.stored > 0
+      ? Math.round(office.warehouse.filled * 100)
+      : Math.round(office.warehouse.filled);
+
+  const isAnyMarketOffer = office.offers.some((o) => o.term !== undefined || o.expiresAt !== undefined);
+
+  return (
+    <div className="space-y-5">
+      {/* Top Executive KPI Strip (Strictly Director's Asymmetry: NO shopfloor queues/machines) */}
+      <div className="grid grid-cols-1 md:grid-cols-4 border border-slate-800 bg-[#0B101B]">
+        <div className="p-4 border-b md:border-b-0 md:border-r border-slate-800">
+          <div className="flex items-center justify-between text-[11px] font-mono uppercase tracking-wider text-slate-400">
+            <span>Счёт предприятия</span>
+            <Coins className="w-4 h-4 text-cyan-400" />
+          </div>
+          <div className="text-2xl font-mono font-bold tabular-nums text-white mt-1.5">
+            {formatRubles(office.money.balance)}
+          </div>
+          <div className="flex items-center gap-3 mt-1 text-[11px] font-mono tabular-nums text-slate-400">
+            <span>Приход: {formatRubles(office.money.income)}</span>
+            <span>Расход: {formatRubles(office.money.expense)}</span>
+          </div>
+        </div>
+
+        <div className="p-4 border-b md:border-b-0 md:border-r border-slate-800">
+          <div className="flex items-center justify-between text-[11px] font-mono uppercase tracking-wider text-slate-400">
+            <span>Текущая смена</span>
+            <Briefcase className="w-4 h-4 text-sky-400" />
+          </div>
+          <div className="text-2xl font-mono font-bold tabular-nums text-slate-100 mt-1.5">
+            Смена {office.shift + 1}{' '}
+            <span className="text-sm font-normal text-slate-500">/ {office.horizonShifts ?? 12}</span>
+          </div>
+          <div className="text-[11px] font-mono tabular-nums text-slate-400 mt-1">
+            Минута {office.minute} · шаг вперёд +720 мин
+          </div>
+        </div>
+
+        <div className="p-4 border-b md:border-b-0 md:border-r border-slate-800">
+          <div className="flex items-center justify-between text-[11px] font-mono uppercase tracking-wider text-slate-400">
+            <span>Склад готовой продукции</span>
+            <Package className="w-4 h-4 text-sky-400" />
+          </div>
+          <div className="text-2xl font-mono font-bold tabular-nums text-slate-100 mt-1.5">
+            {office.warehouse.stored}{' '}
+            <span className="text-sm font-normal text-slate-500">/ {office.warehouse.capacity}</span>
+          </div>
+          <div className="text-[11px] font-mono text-slate-400 mt-1">
+            Заполнено {warehouseFillPct}% · отгрузка через 360 мин
+          </div>
+        </div>
+
+        <div className="p-4 flex flex-col justify-between bg-[#0E1525]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+              Управление ходом
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowIntegrationPanel((v) => !v)}
+              className="text-[11px] font-mono text-cyan-400 hover:text-cyan-200 flex items-center gap-1"
+            >
+              <Server className="w-3.5 h-3.5" /> {liveSessionId ? 'API /v1' : 'Стыковка /v1'}
+            </button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 mt-2">
+            <button
+              type="button"
+              disabled={apiBusy}
+              onClick={handleAdvanceShift}
+              className="flex-1 px-3 py-2 text-xs font-mono font-semibold bg-cyan-500 text-slate-950 hover:bg-cyan-400 transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap"
+            >
+              <FastForward className="w-3.5 h-3.5" /> Следующая смена (+720м)
+            </button>
+            <button
+              type="button"
+              disabled={apiBusy}
+              onClick={handleRewind}
+              title="Откат к началу с сохранением сценария"
+              className="px-2.5 py-2 text-xs font-mono border border-slate-700 text-slate-300 hover:border-amber-400 hover:text-amber-200 transition-colors"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Post-Decision Shopfloor Review Banner (Preserving Strict Asymmetry Workflow) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border border-cyan-500/35 bg-cyan-500/8">
+        <div className="text-xs text-slate-200">
+          <strong className="text-cyan-300 font-semibold">Принцип кабинета директора:</strong>{' '}
+          очереди и состояние станков скрыты до принятия решения. После шага смены откройте разбор,
+          чтобы сравнить показатели кабинета с реальным движением деталей в цехе.
+        </div>
+        <button
+          type="button"
+          onClick={() => onOpenShopReview(office.minute > 0 ? office.minute : undefined)}
+          className="px-3.5 py-1.5 text-xs font-mono font-semibold border border-cyan-400 bg-cyan-500/20 text-cyan-200 hover:bg-cyan-500/30 transition-colors inline-flex items-center gap-1.5 shrink-0"
+        >
+          {decisionMadeThisShift ? 'Открыть разбор смены в цехе' : 'Перейти к разбору цеха'}
+          <ArrowRight className="w-3.5 h-3.5" />
+        </button>
+      </div>
+
+      {/* Optional Variant A API & OpenAPI Connection Panel */}
+      {(showIntegrationPanel || apiStatusMsg) && (
+        <div className="border border-slate-800 bg-[#0D1321] p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-mono text-slate-200">
+              <FileCode2 className="w-4 h-4 text-cyan-400" />
+              <span>
+                Вариант A (один адрес <code className="text-cyan-300">/v1</code>, hash-маршруты,
+                без CORS)
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex border border-slate-700 text-[11px] font-mono">
+                <button
+                  type="button"
+                  onClick={() => setMarketMode(true)}
+                  className={`px-2.5 py-1 transition-colors ${
+                    marketMode
+                      ? 'bg-cyan-500/20 text-cyan-200'
+                      : 'bg-[#07090F] text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  Рынок заказов
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMarketMode(false)}
+                  className={`px-2.5 py-1 border-l border-slate-700 transition-colors ${
+                    !marketMode
+                      ? 'bg-cyan-500/20 text-cyan-200'
+                      : 'bg-[#07090F] text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  Классика
+                </button>
+              </div>
+              <button
+                type="button"
+                disabled={apiBusy}
+                onClick={handleInspectOpenApi}
+                className="px-3 py-1 text-xs font-mono border border-slate-700 bg-[#07090F] text-slate-200 hover:border-cyan-400"
+              >
+                GET /v1/openapi.json
+              </button>
+              <button
+                type="button"
+                disabled={apiBusy}
+                onClick={() => handleConnectLiveSession(marketMode)}
+                className="px-3 py-1 text-xs font-mono border border-cyan-500/60 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25"
+              >
+                POST /v1/sessions {marketMode ? '(рынок)' : '(классика)'}
+              </button>
+            </div>
+          </div>
+
+          {apiStatusMsg && (
+            <div className="text-xs font-mono text-amber-200 bg-amber-500/10 border border-amber-500/35 px-3 py-2">
+              {apiStatusMsg}
+            </div>
+          )}
+
+          {openApiInfo && (
+            <div className="text-[11px] font-mono text-slate-400 border-t border-slate-800 pt-2">
+              Схема OpenAPI ({openApiInfo.version}), маршрутов: {openApiInfo.pathCount} —{' '}
+              <span className="text-slate-300">{openApiInfo.paths.slice(0, 6).join(', ')}…</span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Main Split: Incoming Offers (Left) + Active Orders, Area Numeric Load, Purchases (Right) */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        {/* Incoming Orders Queue — click row to inspect details BEFORE taking */}
+        <div className="xl:col-span-7 border border-slate-800 bg-[#0B101B]">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-slate-800 bg-[#101726]">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-100">
+                {isAnyMarketOffer
+                  ? `Рынок заказов — входящие лоты (${office.offers.length})`
+                  : `Входящие предложения заказов (${office.offers.length})`}
+              </h2>
+              <p className="text-xs text-slate-400">
+                Нажмите на предложение, чтобы посмотреть состав, маршрут, срок и затраты на сырьё перед принятием
+              </p>
+            </div>
+          </div>
+
+          <div className="divide-y divide-slate-800/80 max-h-[680px] overflow-y-auto">
+            {office.offers.length === 0 ? (
+              <div className="p-8 text-center text-xs font-mono text-slate-500">
+                {isAnyMarketOffer
+                  ? 'На витрине сейчас нет свободных лотов. Перейдите к следующей смене — появятся новые заказы.'
+                  : 'Все предложения текущего пакета обработаны. Перейдите к следующей смене.'}
+              </div>
+            ) : (
+              office.offers.map((offer) => {
+                const isExpanded = selectedOfferId === offer.id;
+                const isMarketLot = offer.term !== undefined;
+                const totalPieces = offer.lines.reduce((sum, l) => sum + l.pieces, 0);
+                const chosenTermKind = isMarketLot
+                  ? offer.term!
+                  : (selectedTermByOffer[offer.id] ?? offer.terms[1]?.kind ?? offer.terms[0]?.kind ?? 'mid');
+                const activeTerm =
+                  offer.terms.find((t) => t.kind === chosenTermKind) ?? offer.terms[0];
+                const materialShortfall = Math.max(0, offer.material - office.money.balance);
+                const remainingShifts =
+                  offer.expiresAt !== undefined
+                    ? Math.max(0, Math.ceil((offer.expiresAt - office.minute) / 720))
+                    : null;
+                const complexityBadge = offer.complexity ? COMPLEXITY_META[offer.complexity] : null;
+                const penalty = activeTerm ? Math.round(activeTerm.payment * 0.6) : 0;
+
+                return (
+                  <div
+                    key={offer.id}
+                    className={`transition-colors ${
+                      isExpanded ? 'bg-[#0F1729]' : 'hover:bg-[#0E1422]'
+                    }`}
+                  >
+                    {/* Compact Summary Row — strictly toggles preview, NEVER takes the order */}
+                    <button
+                      type="button"
+                      onClick={() => setSelectedOfferId(isExpanded ? null : offer.id)}
+                      className="w-full text-left px-4 py-3.5 flex flex-wrap items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-sm font-bold text-slate-100">
+                            {offer.id}
+                          </span>
+                          {complexityBadge && (
+                            <span
+                              className={`px-1.5 py-0.5 text-[10px] font-mono uppercase border ${complexityBadge.badgeClass}`}
+                            >
+                              {complexityBadge.label}
+                            </span>
+                          )}
+                          <span className="text-xs font-mono text-cyan-300">
+                            {offer.lines.map((l) => `${l.typeId} × ${l.pieces} шт.`).join(' + ')}
+                          </span>
+                          <span className="text-[11px] font-mono text-slate-400">
+                            (всего {totalPieces} шт.)
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono tabular-nums text-slate-400">
+                          {activeTerm && (
+                            <span>
+                              Срок:{' '}
+                              <strong className="text-slate-200">
+                                {activeTerm.label} ({activeTerm.shifts} см.)
+                              </strong>
+                            </span>
+                          )}
+                          {activeTerm && (
+                            <span>
+                              Оплата:{' '}
+                              <strong className="text-cyan-300">
+                                {formatRubles(activeTerm.payment)}
+                              </strong>
+                            </span>
+                          )}
+                          <span>
+                            Сырьё:{' '}
+                            <strong
+                              className={materialShortfall > 0 ? 'text-amber-300' : 'text-slate-200'}
+                            >
+                              {formatRubles(offer.material)}
+                            </strong>
+                          </span>
+                          {remainingShifts !== null && (
+                            <span className="inline-flex items-center gap-1 text-slate-400">
+                              <Clock className="w-3 h-3" /> на рынке: ещё {remainingShifts} см.
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0 text-xs font-mono text-cyan-400">
+                        <span>{isExpanded ? 'Скрыть детали' : 'Подробнее'}</span>
+                        {isExpanded ? (
+                          <ChevronUp className="w-4 h-4" />
+                        ) : (
+                          <ChevronDown className="w-4 h-4" />
+                        )}
+                      </div>
+                    </button>
+
+                    {/* Expanded Detail Preview Panel */}
+                    {isExpanded && (
+                      <div className="px-4 pb-4 pt-1 border-t border-slate-800/80 space-y-3.5">
+                        {/* Composition & Routes */}
+                        <div className="space-y-1.5">
+                          <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                            Состав заказа и технологические маршруты
+                          </div>
+                          <div className="space-y-1.5">
+                            {offer.lines.map((line) => {
+                              const info = partTypeInfo.get(line.typeId);
+                              return (
+                                <div
+                                  key={line.typeId}
+                                  className="px-3 py-2 border border-slate-800 bg-[#070A11] text-xs font-mono space-y-1"
+                                >
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <span className="text-slate-100 font-semibold">
+                                      {line.typeId}
+                                      {info ? ` — ${info.name}` : ''}
+                                    </span>
+                                    <span className="text-cyan-300 font-bold tabular-nums">
+                                      {line.pieces} шт.
+                                    </span>
+                                  </div>
+                                  {info && info.route.length > 0 && (
+                                    <div className="text-[11px] text-slate-400">
+                                      Маршрут: {info.route.join(' → ')}
+                                    </div>
+                                  )}
+                                  {info && (info.hasFurnace || info.hasControl) && (
+                                    <div className="flex flex-wrap gap-2 pt-0.5 text-[10px]">
+                                      {info.hasFurnace && (
+                                        <span className="px-1.5 py-0.5 border border-amber-500/40 bg-amber-500/10 text-amber-300">
+                                          Печь (садка 8 шт., 1440 мин · {Math.ceil(line.pieces / 8)} сад.)
+                                        </span>
+                                      )}
+                                      {info.hasControl && (
+                                        <span className="px-1.5 py-0.5 border border-sky-500/40 bg-sky-500/10 text-sky-300">
+                                          Контроль годности (возможен брак)
+                                        </span>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {/* Term Selection (Classic) or Fixed Market Condition (Market) */}
+                        <div className="space-y-1.5">
+                          <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                            {isMarketLot
+                              ? 'Условия рынка (срок фиксирован заказчиком)'
+                              : 'Выберите срок исполнения (выбор не принимает заказ сразу)'}
+                          </div>
+                          <div
+                            className={`grid grid-cols-1 ${
+                              offer.terms.length > 1 ? 'sm:grid-cols-3' : ''
+                            } gap-2`}
+                          >
+                            {offer.terms.map((t) => {
+                              const isSelected = t.kind === chosenTermKind;
+                              return (
+                                <button
+                                  key={t.kind}
+                                  type="button"
+                                  onClick={() => {
+                                    if (!isMarketLot) {
+                                      setSelectedTermByOffer((prev) => ({
+                                        ...prev,
+                                        [offer.id]: t.kind,
+                                      }));
+                                    }
+                                  }}
+                                  className={`text-left p-2.5 border transition-colors ${
+                                    isSelected
+                                      ? 'border-cyan-400 bg-cyan-500/12'
+                                      : t.risky
+                                        ? 'border-purple-500/45 bg-purple-500/8 hover:border-purple-400'
+                                        : 'border-slate-800 bg-[#070A11] hover:border-slate-600'
+                                  }`}
+                                >
+                                  <div className="flex items-center justify-between text-xs font-mono">
+                                    <span className="font-semibold text-slate-100 uppercase">
+                                      {t.label}
+                                    </span>
+                                    <span className="text-slate-300 tabular-nums">
+                                      {t.shifts} см. (до мин. {office.minute + t.shifts * 720})
+                                    </span>
+                                  </div>
+                                  <div className="mt-1.5 flex items-baseline justify-between font-mono tabular-nums">
+                                    <span className="text-sm font-bold text-cyan-300">
+                                      {formatRubles(t.payment)}
+                                    </span>
+                                    <span className="text-[11px] text-slate-400">
+                                      маржа {formatRubles(t.profit)}
+                                    </span>
+                                  </div>
+                                  {t.risky && (
+                                    <div className="mt-1 text-[10px] font-mono text-purple-300">
+                                      ▲ плотный срок (риск срыва)
+                                    </div>
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {/* Economics & Pre-check Warnings */}
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] font-mono tabular-nums">
+                          <div className="px-3 py-2 border border-slate-800 bg-[#070A11]">
+                            <div className="text-slate-400">Материал на запуск</div>
+                            <div className="text-slate-100 font-bold mt-0.5">
+                              {formatRubles(offer.material)}
+                            </div>
+                          </div>
+                          <div className="px-3 py-2 border border-slate-800 bg-[#070A11]">
+                            <div className="text-slate-400">Штраф при срыве (60%)</div>
+                            <div className="text-rose-300 font-bold mt-0.5">
+                              −{formatRubles(penalty)}
+                            </div>
+                          </div>
+                          <div className="px-3 py-2 border border-slate-800 bg-[#070A11]">
+                            <div className="text-slate-400">
+                              {offer.expiresAt !== undefined ? 'Уйдёт с рынка' : 'Остаток после сырья'}
+                            </div>
+                            <div className="text-slate-100 font-bold mt-0.5">
+                              {offer.expiresAt !== undefined
+                                ? `мин. ${offer.expiresAt}`
+                                : formatRubles(office.money.balance - offer.material)}
+                            </div>
+                          </div>
+                        </div>
+
+                        {(materialShortfall > 0 || offer.blockedArea) && (
+                          <div className="px-3 py-2 border border-amber-500/40 bg-amber-500/10 text-xs font-mono text-amber-200 space-y-0.5">
+                            {offer.blockedArea && (
+                              <div className="flex items-center gap-1.5">
+                                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                                <span>
+                                  Нет оборудования на участке «{offer.blockedArea}» — запуск будет заблокирован.
+                                </span>
+                              </div>
+                            )}
+                            {materialShortfall > 0 && (
+                              <div className="flex items-center gap-1.5">
+                                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                                <span>
+                                  На запуск сейчас не хватает {formatRubles(materialShortfall)} (материал{' '}
+                                  {formatRubles(offer.material)}, на счёте {formatRubles(office.money.balance)}).
+                                  Заказ можно взять в портфель и запустить после поступлений.
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Explicit Confirmation Actions */}
+                        <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                          <button
+                            type="button"
+                            disabled={apiBusy}
+                            onClick={() => handleRejectOffer(offer)}
+                            className="px-3 py-1.5 text-xs font-mono border border-slate-700 text-slate-300 hover:border-rose-400 hover:text-rose-200 inline-flex items-center gap-1.5"
+                          >
+                            <XCircle className="w-3.5 h-3.5" /> Отклонить
+                          </button>
+                          <button
+                            type="button"
+                            disabled={apiBusy || Boolean(offer.blockedArea)}
+                            onClick={() => handleTakeOffer(offer, chosenTermKind)}
+                            className="px-4 py-1.5 text-xs font-mono font-semibold bg-cyan-500 text-slate-950 hover:bg-cyan-400 disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
+                          >
+                            <Check className="w-3.5 h-3.5" /> Принять заказ
+                            {activeTerm ? ` (${activeTerm.label}, ${activeTerm.shifts} см.)` : ''}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+
+        {/* Right Column: Active Orders, Numeric Area Load, Machine Showcase, Journal */}
+        <div className="xl:col-span-5 space-y-5">
+          {/* Active Orders & Launch — with explicit material & refusal diagnostics */}
+          <div className="border border-slate-800 bg-[#0B101B]">
+            <div className="px-4 py-3 border-b border-slate-800 bg-[#101726]">
+              <h2 className="text-sm font-semibold text-slate-100">
+                Портфель принятых заказов ({office.orders.length})
+              </h2>
+            </div>
+            <div className="divide-y divide-slate-800/80 max-h-[320px] overflow-y-auto">
+              {office.orders.length === 0 ? (
+                <div className="p-5 text-xs font-mono text-slate-500 text-center">
+                  Откройте предложение слева, проверьте детали и нажмите «Принять заказ».
+                </div>
+              ) : (
+                office.orders.map((ord) => {
+                  const isTaken = ord.phase === 'taken';
+                  const deficit = Math.max(0, ord.material - office.money.balance);
+                  const refusalText = isTaken
+                    ? (ord.launchBlocked ??
+                      (deficit > 0
+                        ? `Запуск отклонён: материал стоит ${ord.material}, на счёте ${office.money.balance}.`
+                        : null))
+                    : null;
+                  const isDone = ord.phase === 'done' || ord.phase === 'paid';
+                  const isFailed =
+                    ord.phase === 'failed' || ord.phase === 'penalized' || ord.phase === 'missed';
+
+                  return (
+                    <div key={ord.id} className="px-4 py-3 space-y-2 text-xs">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2 font-mono">
+                            <span className="font-bold text-slate-100">{ord.id}</span>
+                            <span className="text-slate-400">({ord.termLabel})</span>
+                            <span
+                              className={
+                                isDone
+                                  ? 'text-emerald-300'
+                                  : isFailed
+                                    ? 'text-rose-300'
+                                    : ord.phase === 'launched'
+                                      ? 'text-cyan-300'
+                                      : 'text-amber-300'
+                              }
+                            >
+                              · {ord.phaseLabel}
+                            </span>
+                          </div>
+                          <div className="font-mono text-[11px] text-slate-400 tabular-nums mt-0.5">
+                            Выручка {formatRubles(ord.payment)} · материал {formatRubles(ord.material)}
+                            {ord.due !== null ? ` · Срок мин. ${ord.due}` : ''}
+                          </div>
+                          {ord.paid > 0 && (
+                            <div className="font-mono text-[11px] text-emerald-300 tabular-nums mt-0.5">
+                              Оплачено: {formatRubles(ord.paid)} (итог {formatRubles(ord.result)})
+                            </div>
+                          )}
+                        </div>
+
+                        {isTaken && (
+                          <button
+                            type="button"
+                            disabled={apiBusy || Boolean(refusalText)}
+                            onClick={() => handleLaunchOrder(ord)}
+                            title={refusalText ?? 'Запустить партию в цех'}
+                            className={`px-3 py-1.5 text-xs font-mono font-semibold border shrink-0 inline-flex items-center gap-1 transition-colors ${
+                              refusalText
+                                ? 'border-slate-700 bg-[#07090F] text-slate-500 cursor-not-allowed'
+                                : 'bg-cyan-500/20 border-cyan-400 text-cyan-200 hover:bg-cyan-500/30'
+                            }`}
+                          >
+                            <Play className="w-3 h-3" /> Запустить
+                          </button>
+                        )}
+                      </div>
+
+                      {refusalText && (
+                        <div className="px-2.5 py-2 border border-rose-500/40 bg-rose-500/10 font-mono text-[11px] text-rose-200 space-y-0.5">
+                          <div>материал {ord.material}</div>
+                          <div>{refusalText}</div>
+                          {deficit > 0 && (
+                            <div className="font-semibold text-amber-200">
+                              не хватает {deficit}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+
+          {/* Numeric Area Load ONLY (No shop floor queues!) */}
+          <div className="border border-slate-800 bg-[#0B101B]">
+            <div className="px-4 py-2.5 border-b border-slate-800 bg-[#101726] flex items-center justify-between">
+              <h2 className="text-xs font-mono uppercase tracking-wider text-slate-300">
+                Сводная загрузка участков (числом)
+              </h2>
+              <span className="text-[10px] font-mono text-slate-500">без очередей</span>
+            </div>
+            <div className="p-3.5 grid grid-cols-2 gap-2">
+              {office.areas.map((a) => {
+                const loadPct = a.loadPct ?? Math.round((a.load ?? 0) * 100);
+                return (
+                  <div
+                    key={a.areaId}
+                    className="border border-slate-800 bg-[#070A12] px-3 py-2 font-mono"
+                  >
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-slate-300 truncate">{a.areaName}</span>
+                      <span className="text-cyan-300 font-bold tabular-nums">{loadPct}%</span>
+                    </div>
+                    <div className="h-1 bg-slate-800 mt-1.5 overflow-hidden">
+                      <div
+                        className={`h-full ${loadPct >= 100 ? 'bg-amber-400' : 'bg-cyan-400'}`}
+                        style={{ width: `${Math.min(100, loadPct)}%` }}
+                      />
+                    </div>
+                    {a.machinesCount !== undefined && (
+                      <div className="text-[10px] text-slate-500 mt-1 tabular-nums">
+                        единиц: {a.machinesCount}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Equipment Purchase Showcase */}
+          <div className="border border-slate-800 bg-[#0B101B]">
+            <div className="px-4 py-2.5 border-b border-slate-800 bg-[#101726] flex items-center gap-2">
+              <ShoppingCart className="w-3.5 h-3.5 text-cyan-400" />
+              <h2 className="text-xs font-mono uppercase tracking-wider text-slate-300">
+                Витрина оборудования
+              </h2>
+            </div>
+            <div className="divide-y divide-slate-800/70">
+              {office.purchases.map((item) => {
+                const canAfford = office.money.balance >= item.price;
+                const label = item.name ?? item.typeName ?? item.typeId;
+                return (
+                  <div
+                    key={`${item.areaId}-${item.typeId}`}
+                    className="px-4 py-2.5 flex items-center justify-between gap-2 text-xs"
+                  >
+                    <div>
+                      <div className="font-medium text-slate-200">{label}</div>
+                      <div className="text-[11px] font-mono text-slate-500 tabular-nums">
+                        {item.areaName ?? item.areaId}
+                        {item.owned !== undefined ? ` · в парке: ${item.owned}` : ''}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={apiBusy || !canAfford}
+                      onClick={() => handlePurchaseMachine(item)}
+                      className={`px-2.5 py-1.5 text-xs font-mono tabular-nums border transition-colors shrink-0 ${
+                        canAfford
+                          ? 'border-cyan-500/60 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25'
+                          : 'border-slate-800 bg-[#07090F] text-slate-600 cursor-not-allowed'
+                      }`}
+                    >
+                      Купить · {formatRubles(item.price)}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Scenarios & Journal */}
+          <div className="border border-slate-800 bg-[#0B101B]">
+            <div className="px-4 py-2.5 border-b border-slate-800 bg-[#101726] flex items-center justify-between">
+              <span className="text-xs font-mono uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                <History className="w-3.5 h-3.5 text-slate-400" />
+                Журнал решений ({office.journal.length}) и сценарии ({scenarios.length})
+              </span>
+            </div>
+            <div className="p-3 space-y-2 max-h-[190px] overflow-y-auto text-[11px] font-mono">
+              {scenarios.map((sc) => (
+                <div
+                  key={sc.id}
+                  className="flex items-center justify-between px-2.5 py-1.5 border border-purple-500/35 bg-purple-500/8 text-purple-200"
+                >
+                  <span className="truncate">
+                    Сценарий: {sc.name} (баланс {formatRubles(sc.outcome.balance)})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setScenarios((prev) => prev.filter((x) => x.id !== sc.id))}
+                    className="text-purple-300 hover:text-white ml-2"
+                    title="Удалить сценарий"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                </div>
+              ))}
+              {office.journal.length === 0 ? (
+                <div className="text-slate-500 text-center py-2">Решений пока не зафиксировано</div>
+              ) : (
+                office.journal.map((j, idx) => {
+                  const text =
+                    j.summary ??
+                    (j.action ? `${j.action}${j.consequence ? ` — ${j.consequence}` : ''}` : '');
+                  return (
+                    <div
+                      key={`${j.at}-${idx}`}
+                      className="flex items-start justify-between gap-2 text-slate-300 border-b border-slate-800/50 pb-1.5"
+                    >
+                      <span>{text}</span>
+                      <span className="text-slate-500 tabular-nums shrink-0">м.{j.at}</span>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

@@ -1,0 +1,396 @@
+export type MachineClass = 'discrete' | 'charge' | 'personnel';
+
+export type DesignVariantId = 'spatial' | 'thermal' | 'gantt';
+export type RouteView = 'shop' | 'office' | 'analytics';
+
+export interface Area {
+  areaId: string;
+  areaName: string;
+  role: 'processing' | 'warehouse';
+  machineClass: MachineClass | null;
+  machineClassLabel: string | null;
+  decidesFitness: boolean;
+  routeStep: number;
+  evidenceNote?: string;
+}
+
+export interface Resource {
+  id: string;
+  areaId: string;
+  machineClass: MachineClass;
+  typeId: string;
+  typeName: string;
+  speed: number;
+  chargePieces: number | null;
+}
+
+export interface MachineType {
+  id: string;
+  name: string;
+  speed: number;
+  chargePieces: number | null;
+}
+
+export interface RouteStep {
+  machineClass: MachineClass | null;
+  areaId: string;
+  baseMinutes: number;
+  spread: number;
+  effort: {
+    kind: 'machine-hour' | 'charge-day' | 'person-hour';
+    amount: number;
+  } | null;
+}
+
+export interface PartType {
+  id: string;
+  name: string;
+  route: RouteStep[];
+}
+
+export interface PriceEntry {
+  typeId: string;
+  pricePerPiece: number;
+  materialPerPiece: number;
+}
+
+export interface FilmOrder {
+  id: string;
+  typeIds: string[];
+  pieces: number;
+  batchIds: string[];
+  launchedAt: number;
+}
+
+export interface SimCommand {
+  type: 'take' | 'reject' | 'purchase' | 'launch' | string;
+  offerId?: string;
+  orderId?: string;
+  typeId?: string;
+  term?: 'short' | 'mid' | 'long';
+  at: number;
+}
+
+export interface SimEventBase {
+  at: number;
+  type: string;
+}
+
+export interface OrderRegisteredEvent extends SimEventBase {
+  type: 'order-registered';
+  orderId: string;
+  contractDue: number | null;
+}
+
+export interface BatchAppearedEvent extends SimEventBase {
+  type: 'batch-appeared';
+  batchId: string;
+  orderId: string;
+  appearedAt: number;
+  qty: number;
+}
+
+export interface OperationReadyEvent extends SimEventBase {
+  type: 'operation-ready';
+  operationId: string;
+  batchId: string;
+  areaId: string;
+  readyAt: number;
+}
+
+export interface OperationStartedEvent extends SimEventBase {
+  type: 'operation-started';
+  operationId: string;
+  batchId: string;
+  areaId: string;
+  resourceId: string;
+  startedAt: number;
+}
+
+export interface OperationCompletedEvent extends SimEventBase {
+  type: 'operation-completed';
+  operationId: string;
+  batchId: string;
+  resourceId: string | null;
+  done: number;
+  good: number;
+}
+
+export interface PartEvent extends SimEventBase {
+  type: 'part-appeared' | 'part-ready' | 'part-started' | 'part-closed' | 'part-stock';
+  partId: string;
+  batchId: string;
+  typeId: string;
+  areaId: string;
+  sequence: number;
+}
+
+export interface DecisionAppliedEvent extends SimEventBase {
+  type: 'decision-applied';
+  decisionType: string;
+  batchId: string;
+  appliedAt: number;
+  rank: number | null;
+}
+
+export type SimEvent =
+  | OrderRegisteredEvent
+  | BatchAppearedEvent
+  | OperationReadyEvent
+  | OperationStartedEvent
+  | OperationCompletedEvent
+  | PartEvent
+  | DecisionAppliedEvent;
+
+export interface MetricBlock<T> {
+  value: T;
+  coverage: number;
+}
+
+export interface TraceFrame {
+  shift: number;
+  at: number;
+  metrics?: {
+    portfolio?: MetricBlock<{
+      openCount: number;
+      remainderNormHours: number;
+      ordersWithoutNorm: number;
+    }>;
+    overload?: MetricBlock<{
+      overloadedCount: number;
+      queueByUnit: Array<{ areaId?: string; unit?: string; count?: number }>;
+    }>;
+    acceptedShift?: MetricBlock<{
+      normHours: number;
+      masterCloses: number;
+      workerCloses: number;
+      duplicateFacts: number;
+    }>;
+    scheduleRisk?: MetricBlock<{
+      overdue: number;
+      onTime: number;
+      unevaluated: number;
+    }>;
+  };
+  batches?: Array<{
+    batchId: string;
+    areaId: string;
+    status: string;
+    waitedMinutes: number;
+  }>;
+  parts?: Array<{
+    partId: string;
+    batchId: string;
+    typeId: string;
+    areaId: string;
+    status: string;
+    sequence: number;
+    waitedMinutes: number;
+  }>;
+  machines?: Array<{
+    id: string;
+    machineClass: MachineClass;
+    busy: boolean;
+    partId: string | null;
+    partIds: string[];
+  }>;
+}
+
+export interface FilmOutcome {
+  balance: number;
+  onTime: number;
+  missed: number;
+  penalties: number;
+}
+
+export interface FilmData {
+  apiVersion: string;
+  filmVersion: number;
+  meta?: {
+    horizonShifts?: number;
+    shiftMinutes?: number;
+  };
+  areas: Area[];
+  resources: Resource[];
+  machineTypes: MachineType[];
+  partTypes: PartType[];
+  prices: PriceEntry[];
+  orders?: FilmOrder[];
+  commands?: SimCommand[];
+  events: SimEvent[];
+  frames?: TraceFrame[];
+  outcome?: FilmOutcome;
+}
+
+export interface TraceData {
+  apiVersion: string;
+  meta?: {
+    horizonShifts?: number;
+    shiftMinutes?: number;
+  };
+  events: SimEvent[];
+  frames?: TraceFrame[];
+}
+
+export interface LoadedDataset {
+  sourceKind: 'bundled-trace' | 'bundled-film' | 'uploaded-file' | 'live-api';
+  label: string;
+  areas: Area[];
+  resources: Resource[];
+  machineTypes: MachineType[];
+  partTypes: PartType[];
+  prices: PriceEntry[];
+  orders: FilmOrder[];
+  commands: SimCommand[];
+  events: SimEvent[];
+  /** Validated shift frames strictly from trace (never from film.json due to off-by-one shift bug). */
+  traceFrames: TraceFrame[];
+  hasValidTraceFrames: boolean;
+  shiftMinutes: number;
+  horizonShifts: number;
+  /**
+   * Минута, на которой находится живая сессия. Приходит только от `live-api`:
+   * у неё нет «всех событий сразу», цех на текущей минуте, и начинать показ
+   * с выдуманной минуты (360) значит рисовать пустой цех при живых партиях.
+   */
+  startMinute?: number;
+  outcome?: FilmOutcome;
+}
+
+export interface OfferTerm {
+  kind: 'short' | 'mid' | 'long';
+  label: string;
+  shifts: number;
+  payment: number;
+  profit: number;
+  risky: boolean;
+}
+
+export type OfferComplexity = 'simple' | 'medium' | 'complex';
+
+export interface OfficeOffer {
+  id: string;
+  lines: Array<{ typeId: string; pieces: number }>;
+  material: number;
+  blockedArea: string | null;
+  terms: OfferTerm[];
+  /** Поля генератора «Рынок заказов» (sim-order-market). */
+  templateId?: string;
+  complexity?: OfferComplexity;
+  term?: 'short' | 'mid' | 'long';
+  shifts?: number;
+  payment?: number;
+  publishedAt?: number;
+  expiresAt?: number;
+}
+
+export interface OfficeOrder {
+  id: string;
+  phase: 'taken' | 'launched' | 'done' | 'failed' | 'paid' | 'penalized' | 'missed';
+  phaseLabel: string;
+  term: 'short' | 'mid' | 'long';
+  termLabel: string;
+  risky: boolean;
+  payment: number;
+  due: number | null;
+  paid: number;
+  result: number;
+  material: number;
+  launchBlocked: string | null;
+  lines?: Array<{ typeId: string; pieces: number }>;
+  batchIds?: string[];
+}
+
+export interface OfficePurchaseItem {
+  typeId: string;
+  name?: string;
+  typeName?: string;
+  areaId: string;
+  areaName?: string;
+  machineClass: MachineClass;
+  price: number;
+  owned?: number;
+  affordable?: boolean;
+  opens?: string[];
+}
+
+export interface OfficeAreaLoad {
+  areaId: string;
+  areaName: string;
+  loadPct?: number;
+  load?: number;
+  coverage?: number;
+  machinesCount?: number;
+  queuedPieces?: number;
+}
+
+export interface OfficeState {
+  apiVersion: string;
+  layer?: string;
+  shift: number;
+  minute: number;
+  horizonShifts?: number;
+  warehouse: {
+    capacity: number;
+    stored: number;
+    filled: number;
+    orders: Array<
+      | string
+      | {
+          orderId: string;
+          stockedAt: number;
+          pickupAt: number;
+          waiting: number;
+          pieces: number;
+        }
+    >;
+  };
+  money: {
+    balance: number;
+    income: number;
+    expense: number;
+  };
+  offers: OfficeOffer[];
+  purchases: OfficePurchaseItem[];
+  orders: OfficeOrder[];
+  areas: OfficeAreaLoad[];
+  outcome: FilmOutcome | null;
+  journal: Array<{
+    at: number;
+    shift?: number;
+    type?: string;
+    summary?: string;
+    action?: string;
+    consequence?: string;
+  }>;
+}
+
+export interface ScenarioSummary {
+  id: string;
+  name: string;
+  createdAt: string;
+  cutoff: number;
+  dropped: number;
+  kept: number;
+  orders: number;
+  outcome: FilmOutcome;
+}
+
+export interface AlertThresholds {
+  waitMinutes: number;
+  queueLength: number;
+  deadlineRiskMinutes: number;
+  browserPushEnabled: boolean;
+}
+
+export interface AlertItem {
+  id: string;
+  at: number;
+  severity: 'critical' | 'warning' | 'info';
+  category: 'wait' | 'queue' | 'deadline' | 'pickup';
+  title: string;
+  detail: string;
+  areaId?: string;
+  partId?: string;
+  orderId?: string;
+}

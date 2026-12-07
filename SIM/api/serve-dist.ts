@@ -10,7 +10,9 @@ import { portFromEnv, startApi } from './server.ts';
 import { parseOrigins } from './cors.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const DIST = path.resolve(HERE, '..', 'ui', 'dist');
+const DIST = process.env['SIM_UI_DIST']
+  ? path.resolve(process.env['SIM_UI_DIST'])
+  : path.resolve(HERE, '..', '..', 'FactSymUI', 'dist');
 
 async function main(): Promise<void> {
   const port = portFromEnv();
@@ -24,7 +26,7 @@ async function main(): Promise<void> {
     cors: origins === undefined ? { origins: [] } : parseOrigins(origins),
     statics: { root: DIST },
   });
-  process.stdout.write(`Экран и API: http://${host}:${port}/\n`);
+  process.stdout.write(`Экран (${DIST}) и API: http://${host}:${port}/\n`);
   void app;
 }
 

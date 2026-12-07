@@ -370,6 +370,19 @@ async function main(): Promise<void> {
       url: pathV1(`/sessions/${rwId}/scenarios/${scenarioId}`),
     })).json());
 
+    // Режим рынка заказов: объединяет поля лота (templateId, complexity, term,
+    // shifts, payment, publishedAt, expiresAt) как необязательные в OfficeOffer.
+    const marketSession = await app.inject({
+      method: 'POST',
+      url: pathV1('/sessions'),
+      payload: { seed: SEED, level: 'clean', overlay: 'none', market: true },
+    });
+    const marketId = (marketSession.json() as { id: string }).id;
+    record('OfficeResponse', (await app.inject({
+      method: 'GET',
+      url: pathV1(`/sessions/${marketId}/office`),
+    })).json());
+
     const openapi = {
       x_generated: true,
       'x-generated-by': 'node --experimental-strip-types api/schema.ts',
@@ -400,6 +413,8 @@ async function main(): Promise<void> {
                       level: { type: 'string', enum: ['clean', 'late', 'paper', 'empty'] },
                       overlay: { type: 'string', enum: ['none', 'urgent', 'breakdown', 'scrap', 'incoming'] },
                       horizonShifts: { type: 'integer', minimum: 10, maximum: 15 },
+                      endless: { type: 'boolean' },
+                      market: { type: 'boolean' },
                     },
                   },
                 },

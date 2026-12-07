@@ -1,0 +1,391 @@
+import type {
+  Area,
+  FilmData,
+  LoadedDataset,
+  MachineType,
+  OfficeState,
+  PartType,
+  Resource,
+  ScenarioSummary,
+  TraceData,
+} from '../types/sim';
+
+const SUPPORTED_API_VERSION = 'v1';
+const SUPPORTED_FILM_VERSION = 1;
+
+export class ApiVersionError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ApiVersionError';
+  }
+}
+
+export class SimHttpError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = 'SimHttpError';
+    this.status = status;
+  }
+}
+
+function assertApiVersion(payload: unknown): void {
+  if (!payload || typeof payload !== 'object') {
+    throw new ApiVersionError('Некорректный ответ сервера: ожидался JSON-объект.');
+  }
+  const version = (payload as { apiVersion?: unknown }).apiVersion;
+  if (version !== SUPPORTED_API_VERSION) {
+    throw new ApiVersionError(
+      `Неподдерживаемая версия протокола apiVersion="${String(version)}". Ожидается "${SUPPORTED_API_VERSION}".`
+    );
+  }
+}
+
+export function validateAndBuildDatasetFromJson(
+  raw: unknown,
+  label: string,
+  fallbackCatalog?: {
+    areas: Area[];
+    resources: Resource[];
+    machineTypes: MachineType[];
+    partTypes: PartType[];
+    prices: FilmData['prices'];
+  }
+): LoadedDataset {
+  if (!raw || typeof raw !== 'object') {
+    throw new Error('Файл не содержит корректного JSON-объекта.');
+  }
+
+  const obj = raw as Record<string, unknown>;
+  if (obj.apiVersion !== SUPPORTED_API_VERSION) {
+    throw new ApiVersionError(
+      `Файл имеет неподдерживаемый apiVersion="${String(obj.apiVersion)}". Требуется "v1".`
+    );
+  }
+
+  const isFilm = 'filmVersion' in obj;
+  if (isFilm) {
+    if (obj.filmVersion !== SUPPORTED_FILM_VERSION) {
+      throw new ApiVersionError(
+        `Неподдерживаемая версия слепка filmVersion="${String(obj.filmVersion)}". Требуется 1.`
+      );
+    }
+    const film = raw as FilmData;
+    return {
+      sourceKind: label.includes('FILM-EXAMPLE') ? 'bundled-film' : 'uploaded-file',
+      label,
+      areas: film.areas ?? [],
+      resources: film.resources ?? [],
+      machineTypes: film.machineTypes ?? [],
+      partTypes: film.partTypes ?? [],
+      prices: film.prices ?? [],
+      orders: film.orders ?? [],
+      commands: film.commands ?? [],
+      events: Array.isArray(film.events) ? film.events : [],
+      // frames[] из film.json годные: сдвиг нумерации смены и дубль кадра
+      // устранены в двигателе (снимок берётся после финального выбора минуты,
+      // метка — now / SHIFT_MINUTES - 1). Проверено: 14 кадров на 14 смен,
+      // at = shift * 720, повторов нет.
+      traceFrames: Array.isArray(film.frames) ? film.frames : [],
+      hasValidTraceFrames: Array.isArray(film.frames) && film.frames.length > 0,
+      shiftMinutes: film.meta?.shiftMinutes ?? 720,
+      horizonShifts: film.meta?.horizonShifts ?? 12,
+      outcome: film.outcome,
+    };
+  }
+
+  // Otherwise treat as TraceData (events + valid frames[], paired with catalog)
+  const trace = raw as TraceData;
+  if (!Array.isArray(trace.events)) {
+    throw new Error('В загруженном JSON отсутствует массив events[].');
+  }
+  if (!fallbackCatalog) {
+    throw new Error(
+      'Файл следа не содержит справочников (areas/resources/partTypes). Сначала загрузите каталог или film.json.'
+    );
+  }
+
+  return {
+    sourceKind: label.includes('TRACE-EXAMPLE') ? 'bundled-trace' : 'uploaded-file',
+    label,
+    areas: fallbackCatalog.areas,
+    resources: fallbackCatalog.resources,
+    machineTypes: fallbackCatalog.machineTypes,
+    partTypes: fallbackCatalog.partTypes,
+    prices: fallbackCatalog.prices,
+    orders: [],
+    commands: [],
+    events: trace.events,
+    traceFrames: Array.isArray(trace.frames) ? trace.frames : [],
+    hasValidTraceFrames: Array.isArray(trace.frames) && trace.frames.length > 0,
+    shiftMinutes: trace.meta?.shiftMinutes ?? 720,
+    horizonShifts: trace.meta?.horizonShifts ?? 12,
+  };
+}
+
+/**
+ * Loads bundled real model datasets from public/assets/aistudio/ using relative paths
+ * so both AI Studio preview and Variant A static deployment work seamlessly.
+ */
+export async function loadBundledDatasets(): Promise<{
+  film: LoadedDataset;
+  trace: LoadedDataset;
+  catalog: {
+    areas: Area[];
+    resources: Resource[];
+    machineTypes: MachineType[];
+    partTypes: PartType[];
+    prices: FilmData['prices'];
+  };
+}> {
+  const [filmRes, traceRes] = await Promise.all([
+    fetch('./assets/aistudio/FILM-EXAMPLE.json'),
+    fetch('./assets/aistudio/TRACE-EXAMPLE.json'),
+  ]);
+
+  if (!filmRes.ok) {
+    throw new Error(`Не удалось загрузить FILM-EXAMPLE (${filmRes.status})`);
+  }
+  if (!traceRes.ok) {
+    throw new Error(`Не удалось загрузить TRACE-EXAMPLE (${traceRes.status})`);
+  }
+
+  const filmJson = (await filmRes.json()) as FilmData;
+  const traceJson = (await traceRes.json()) as TraceData;
+
+  const catalog = {
+    areas: filmJson.areas,
+    resources: filmJson.resources,
+    machineTypes: filmJson.machineTypes,
+    partTypes: filmJson.partTypes,
+    prices: filmJson.prices,
+  };
+
+  const film = validateAndBuildDatasetFromJson(
+    filmJson,
+    'FILM-EXAMPLE (игровая партия, 86 событий)',
+    catalog
+  );
+  film.sourceKind = 'bundled-film';
+
+  const trace = validateAndBuildDatasetFromJson(
+    traceJson,
+    'TRACE-EXAMPLE (стенд 12 смен, 877 событий)',
+    catalog
+  );
+  trace.sourceKind = 'bundled-trace';
+
+  return { film, trace, catalog };
+}
+
+/**
+ * Centralized Variant A HTTP + WebSocket client.
+ * All requests go to relative `/v1/...` (same host/port as SIM/ui/dist on :3477, zero CORS).
+ */
+export class SimApiClient {
+  private baseUrl: string;
+
+  constructor(baseUrl = './v1') {
+    this.baseUrl = baseUrl.replace(/\/+$/, '');
+  }
+
+  private async requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+    const res = await fetch(`${this.baseUrl}${path}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(init?.headers ?? {}),
+      },
+      ...init,
+    });
+
+    const text = await res.text();
+    let parsed: unknown = null;
+    try {
+      parsed = text ? JSON.parse(text) : null;
+    } catch {
+      if (!res.ok) {
+        throw new SimHttpError(res.status, `HTTP ${res.status}: ${text.slice(0, 180)}`);
+      }
+      throw new Error('Ответ сервера не является корректным JSON.');
+    }
+
+    if (!res.ok) {
+      const serverMsg =
+        parsed && typeof parsed === 'object' && 'error' in parsed
+          ? String((parsed as { error: unknown }).error)
+          : `HTTP ${res.status}`;
+      throw new SimHttpError(res.status, serverMsg);
+    }
+
+    if (path !== '/openapi.json') {
+      assertApiVersion(parsed);
+    }
+
+    return parsed as T;
+  }
+
+  async getOpenApiSchema(): Promise<{
+    openapi: string;
+    info?: { title?: string; version?: string };
+    paths: Record<string, unknown>;
+  }> {
+    return this.requestJson('/openapi.json');
+  }
+
+  async getCatalog(): Promise<{
+    areas: Area[];
+    resources: Resource[];
+    machineTypes: MachineType[];
+    partTypes: PartType[];
+  }> {
+    const [areasRes, resourcesRes, typesRes] = await Promise.all([
+      this.requestJson<{ apiVersion: string; areas: Area[]; resources: Resource[] }>('/areas'),
+      this.requestJson<{
+        apiVersion: string;
+        resources: Resource[];
+        machineTypes: MachineType[];
+      }>('/resources'),
+      this.requestJson<{ apiVersion: string; types: PartType[] }>('/part-types'),
+    ]);
+
+    return {
+      areas: areasRes.areas,
+      resources: resourcesRes.resources ?? areasRes.resources,
+      machineTypes: resourcesRes.machineTypes ?? [],
+      partTypes: typesRes.types ?? [],
+    };
+  }
+
+  async createSession(params: {
+    seed?: number;
+    level?: string;
+    overlay?: string;
+    endless?: boolean;
+    market?: boolean;
+  }): Promise<{
+    apiVersion: string;
+    id: string;
+    currentShift: number;
+    horizonShifts: number;
+    minutesPerSecond: number;
+  }> {
+    return this.requestJson('/sessions', {
+      method: 'POST',
+      body: JSON.stringify({
+        seed: params.seed ?? 42,
+        level: params.level ?? 'clean',
+        overlay: params.overlay ?? 'incoming',
+        endless: params.endless ?? false,
+        ...(params.market === undefined ? {} : { market: params.market }),
+      }),
+    });
+  }
+
+  async getOffice(sessionId: string): Promise<OfficeState> {
+    return this.requestJson(`/sessions/${encodeURIComponent(sessionId)}/office`);
+  }
+
+  async postOfficeDecision(
+    sessionId: string,
+    body:
+      | { type: 'take'; offerId: string; term?: 'short' | 'mid' | 'long'; at: number }
+      | { type: 'reject'; offerId: string; at: number }
+      | { type: 'buy'; areaId: string; typeId: string; at: number }
+      | { type: 'launch'; orderId: string; at: number }
+  ): Promise<OfficeState> {
+    return this.requestJson(`/sessions/${encodeURIComponent(sessionId)}/office`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
+  async postPriorityDecision(
+    sessionId: string,
+    body: { type: 'priority'; batchId: string; rank: number | null; at: number }
+  ): Promise<unknown> {
+    return this.requestJson(`/sessions/${encodeURIComponent(sessionId)}/decisions`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
+  async advanceShift(sessionId: string): Promise<unknown> {
+    return this.requestJson(`/sessions/${encodeURIComponent(sessionId)}/advance`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+  }
+
+  async rewindSession(
+    sessionId: string,
+    toMinute: number
+  ): Promise<{
+    apiVersion: string;
+    shift: number;
+    cutoff: number;
+    kept: number;
+    dropped: number;
+    scenario: ScenarioSummary | null;
+    scenarios: ScenarioSummary[];
+    office: OfficeState;
+  }> {
+    return this.requestJson(`/sessions/${encodeURIComponent(sessionId)}/rewind`, {
+      method: 'POST',
+      body: JSON.stringify({ to: toMinute }),
+    });
+  }
+
+  async getScenarios(sessionId: string): Promise<{ scenarios: ScenarioSummary[] }> {
+    return this.requestJson(`/sessions/${encodeURIComponent(sessionId)}/scenarios`);
+  }
+
+  async deleteScenario(sessionId: string, scenarioId: string): Promise<void> {
+    await this.requestJson(
+      `/sessions/${encodeURIComponent(sessionId)}/scenarios/${encodeURIComponent(scenarioId)}`,
+      { method: 'DELETE' }
+    );
+  }
+
+  async getTrace(sessionId: string): Promise<TraceData> {
+    return this.requestJson(`/sessions/${encodeURIComponent(sessionId)}/trace`);
+  }
+
+  async getFilm(sessionId: string): Promise<FilmData> {
+    return this.requestJson(`/sessions/${encodeURIComponent(sessionId)}/film`);
+  }
+
+  connectEventStream(
+    sessionId: string,
+    lastSeq: number,
+    onEvent: (data: unknown) => void,
+    onStatusChange?: (connected: boolean) => void
+  ): () => void {
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsUrl = `${protocol}//${window.location.host}/v1/sessions/${encodeURIComponent(sessionId)}/stream?lastSeq=${encodeURIComponent(String(lastSeq))}`;
+    let ws: WebSocket | null = null;
+    try {
+      ws = new WebSocket(wsUrl);
+      ws.onopen = () => onStatusChange?.(true);
+      ws.onclose = () => onStatusChange?.(false);
+      ws.onerror = () => onStatusChange?.(false);
+      ws.onmessage = (evt) => {
+        try {
+          onEvent(JSON.parse(evt.data));
+        } catch {
+          // Ignore malformed frames
+        }
+      };
+    } catch {
+      onStatusChange?.(false);
+    }
+    return () => {
+      try {
+        ws?.close();
+      } catch {
+        // Ignore close errors
+      }
+    };
+  }
+}
+
+export const simApi = new SimApiClient('./v1');

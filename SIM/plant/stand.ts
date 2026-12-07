@@ -319,10 +319,10 @@ export const PART_TYPES: readonly PartType[] = [
   },
 ];
 
-export function partTypeById(typeId: string): PartType {
-  const found = PART_TYPES.find((type) => type.id === typeId);
+export function partTypeById(typeId: string, types: readonly PartType[] = PART_TYPES): PartType {
+  const found = types.find((type) => type.id === typeId);
   if (!found) {
-    throw new Error(`Тип детали «${typeId}» не найден в каталоге стенда.`);
+    throw new Error(`Тип детали «${typeId}» не найден в каталоге.`);
   }
   return found;
 }

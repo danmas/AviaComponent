@@ -96,12 +96,14 @@ export function stateOf(
     readonly seed: number;
     readonly horizonShifts: number;
     readonly partTypes: readonly PartType[];
+    readonly market?: boolean;
   },
 ): GameState {
   return replay(commands, {
     seed: options.seed,
     horizonShifts: options.horizonShifts,
     partTypes: options.partTypes,
+    ...(options.market === undefined ? {} : { market: options.market }),
   });
 }
 
@@ -136,6 +138,7 @@ export function planRewind(
     readonly seed: number;
     readonly horizonShifts: number;
     readonly partTypes: readonly PartType[];
+    readonly market?: boolean;
   },
 ): Plan {
   if (!Number.isInteger(cutoff) || cutoff < 0) {
@@ -185,6 +188,7 @@ export function scenarioOutcomeMatches(
     readonly seed: number;
     readonly horizonShifts: number;
     readonly partTypes: readonly PartType[];
+    readonly market?: boolean;
   },
 ): boolean {
   const state = stateOf(scenario.kept, options);

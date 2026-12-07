@@ -60,23 +60,23 @@ export interface Part {
   readonly history: readonly PartEvent[];
 }
 
-export function requireType(part: Part): PartType {
-  return partTypeById(part.typeId);
+export function requireType(part: Part, types: readonly PartType[] = PART_TYPES): PartType {
+  return partTypeById(part.typeId, types);
 }
 
 /** Маршрут детали: массив шагов её типа. */
-export function routeOf(part: Part): PartType['route'] {
-  return requireType(part).route;
+export function routeOf(part: Part, types: readonly PartType[] = PART_TYPES): PartType['route'] {
+  return requireType(part, types).route;
 }
 
 /** Последний шаг маршрута — склад. */
-export function isLastStep(part: Part): boolean {
-  return part.sequence >= routeOf(part).length - 1;
+export function isLastStep(part: Part, types: readonly PartType[] = PART_TYPES): boolean {
+  return part.sequence >= routeOf(part, types).length - 1;
 }
 
 /** Участок следующего шага маршрута. null — деталь на последнем шаге. */
-export function nextAreaOf(part: Part): string | null {
-  const route = routeOf(part);
+export function nextAreaOf(part: Part, types: readonly PartType[] = PART_TYPES): string | null {
+  const route = routeOf(part, types);
   const next = route[part.sequence + 1];
   return next === undefined ? null : next.areaId;
 }
@@ -91,11 +91,17 @@ export function nextAreaOf(part: Part): string | null {
  * id детали включает id партии и номер штуки: так он стабилен между
  * прогонами и от него можно считать разброс длительности.
  */
-export function createParts(batchId: string, typeId: string, count: number, at: SimInstant): readonly Part[] {
+export function createParts(
+  batchId: string,
+  typeId: string,
+  count: number,
+  at: SimInstant,
+  types: readonly PartType[] = PART_TYPES,
+): readonly Part[] {
   if (!Number.isInteger(count) || count <= 0) {
     throw new Error('Партия создаётся из целого положительного числа деталей.');
   }
-  const type = partTypeById(typeId);
+  const type = partTypeById(typeId, types);
   const first = type.route[0];
   if (first === undefined) {
     throw new Error(`У типа «${typeId}» пустой маршрут.`);
@@ -149,7 +155,13 @@ export function takeRunning(part: Part, at: SimInstant, areaId: string): Part {
  * Закрытие на участке: деталь передана дальше, признана браком или пришла
  * на склад. Следующий шаг берётся из маршрута её типа.
  */
-export function closeOnArea(part: Part, at: SimInstant, areaId: string, scrap: boolean): Part {
+export function closeOnArea(
+  part: Part,
+  at: SimInstant,
+  areaId: string,
+  scrap: boolean,
+  types: readonly PartType[] = PART_TYPES,
+): Part {
   if (part.status !== 'running') {
     throw new Error(`Закрывается только деталь в работе, а «${part.id}» в состоянии «${part.status}».`);
   }
@@ -167,7 +179,7 @@ export function closeOnArea(part: Part, at: SimInstant, areaId: string, scrap: b
       { at, type: 'stock', areaId, sequence: part.sequence, note: 'на складе' },
     );
   }
-  const route = routeOf(part);
+  const route = routeOf(part, types);
   const next = route[part.sequence + 1];
   if (next === undefined) {
     throw new Error(`У детали «${part.id}» маршрут кончился на участке «${areaId}», а склада в нём нет.`);
@@ -207,11 +219,11 @@ export function waitedMinutes(part: Part, now: SimInstant): number {
 }
 
 /** Проверка: тип детали есть в каталоге и участок входит в его маршрут. */
-export function assertPartInRoute(part: Part): void {
+export function assertPartInRoute(part: Part, types: readonly PartType[] = PART_TYPES): void {
   if (part.areaId === null) {
     return;
   }
-  const type = requireType(part);
+  const type = requireType(part, types);
   if (routeStepOf(type, part.areaId) === null) {
     throw new Error(`Деталь «${part.id}» стоит на участке «${part.areaId}», которого нет в маршруте «${type.id}».`);
   }

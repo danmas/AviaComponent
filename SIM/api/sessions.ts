@@ -7,7 +7,7 @@ import type { UnitKind } from '../contract/units.ts';
 import type { PriorityOrder } from '../plant/engine.ts';
 import { shopSlice } from '../plant/state.ts';
 import type { PlantState } from '../plant/state.ts';
-import { readCatalog } from '../plant/catalog.ts';
+import { MARKET_PART_TYPES, readCatalog } from '../plant/catalog.ts';
 import {
   planRewind,
   pastMinuteRefusal,
@@ -220,6 +220,8 @@ export interface CreateSessionInput {
    * Стенд режим не включает, его горизонт остаётся 10–15 смен.
    */
   readonly endless?: boolean;
+  /** Включить генератор «Рынок заказов» (sim-order-market). По умолчанию false. */
+  readonly market?: boolean;
 }
 
 export interface DecisionInput {
@@ -263,6 +265,7 @@ interface Session {
    */
   horizonShifts: number;
   readonly endless: boolean;
+  readonly market: boolean;
   currentShift: number;
   readonly decisions: DecisionRow[];
   readonly createdAt: string;
@@ -404,6 +407,7 @@ function gameSlice(session: Session): IssuedSlice {
     partTypes: session.partTypes,
     seed: session.seed,
     horizonShifts: session.horizonShifts,
+    market: session.market,
   });
   const at = session.currentShift * SHIFT_MINUTES;
   const shop = shopAt(state, Math.min(at, session.horizonShifts * SHIFT_MINUTES));
@@ -662,9 +666,12 @@ function requiredText(value: string | undefined, message: string): string {
   return text;
 }
 
-function officeCommand(input: OfficeActInput, at: number): GameCommand {
+function officeCommand(input: OfficeActInput, at: number, market: boolean): GameCommand {
   if (input.type === 'take') {
     const offerId = requiredText(input.offerId, 'Взятие заказа требует идентификатор.');
+    if (market && input.term === undefined) {
+      return { type: 'take', offerId, at };
+    }
     const term = input.term ?? '';
     if (!isTermKind(term)) {
       throw new ApiError(400, 'Срок обещания: short, mid или long.');
@@ -714,6 +721,9 @@ export function createSessionStore(): SessionStore {
       if (!Number.isInteger(horizonShifts) || horizonShifts < CONTRACT_STAND.horizonShiftsMin || horizonShifts > CONTRACT_STAND.horizonShiftsMax) {
         throw new ApiError(400, horizonMessage());
       }
+      const market = input.market === true;
+      const catalog = readCatalog();
+      const partTypes = market && catalog.source === 'default' ? MARKET_PART_TYPES : catalog.types;
       const session: Session = {
         id: randomUUID(),
         seed: input.seed,
@@ -721,6 +731,7 @@ export function createSessionStore(): SessionStore {
         overlay: input.overlay,
         horizonShifts,
         endless: input.endless === true && input.horizonShifts === undefined,
+        market,
         currentShift: 0,
         decisions: [],
         createdAt: new Date().toISOString(),
@@ -728,7 +739,7 @@ export function createSessionStore(): SessionStore {
         events: [],
         decisionJournal: [],
         gameCommands: [],
-        partTypes: readCatalog().types,
+        partTypes,
         record: null,
         scenarios: [],
         playback: false,
@@ -754,6 +765,7 @@ export function createSessionStore(): SessionStore {
         partTypes: session.partTypes,
         seed: session.seed,
         horizonShifts: session.horizonShifts,
+        market: session.market,
       });
       const at = minute ?? (shift ?? 0) * SHIFT_MINUTES;
       try {
@@ -771,6 +783,7 @@ export function createSessionStore(): SessionStore {
         partTypes: session.partTypes,
         seed: session.seed,
         horizonShifts: session.horizonShifts,
+        market: session.market,
       });
       const outcome = outcomeSnapshot(settle(state));
       return buildFilm({
@@ -891,6 +904,7 @@ export function createSessionStore(): SessionStore {
           partTypes: session.partTypes,
           seed: session.seed,
           horizonShifts: session.horizonShifts,
+          market: session.market,
           shift: index,
           minute,
           ...(settled ? { settled } : {}),
@@ -901,9 +915,10 @@ export function createSessionStore(): SessionStore {
         throw new ApiError(400, 'Номер смены кабинета — уже выданная смена.');
       }
       return officeAt(session.gameCommands, {
-          partTypes: session.partTypes,
+        partTypes: session.partTypes,
         seed: session.seed,
         horizonShifts: session.horizonShifts,
+        market: session.market,
         shift: index,
         ...(settled ? { settled } : {}),
       });
@@ -933,12 +948,13 @@ export function createSessionStore(): SessionStore {
         throw new ApiError(400, 'Минута за горизонтом сессии.');
       }
       const at = input.at;
-      const command = officeCommand(input, at);
+      const command = officeCommand(input, at, session.market);
       try {
         replay([...session.gameCommands, command], {
           partTypes: session.partTypes,
           seed: session.seed,
           horizonShifts: session.horizonShifts,
+          market: session.market,
         });
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Решение кабинета отклонено.';
@@ -947,9 +963,10 @@ export function createSessionStore(): SessionStore {
       session.gameCommands.push(command);
       const index = Math.min(Math.floor(at / SHIFT_MINUTES), session.horizonShifts - 1);
       return officeAt(session.gameCommands, {
-          partTypes: session.partTypes,
+        partTypes: session.partTypes,
         seed: session.seed,
         horizonShifts: session.horizonShifts,
+        market: session.market,
         shift: index,
         minute: at,
       });
@@ -977,6 +994,7 @@ export function createSessionStore(): SessionStore {
           seed: session.seed,
           horizonShifts: session.horizonShifts,
           partTypes: session.partTypes,
+          market: session.market,
         });
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Переигровка отклонена.';
@@ -1026,6 +1044,7 @@ export function createSessionStore(): SessionStore {
           partTypes: session.partTypes,
           seed: session.seed,
           horizonShifts: session.horizonShifts,
+          market: session.market,
           shift: session.currentShift,
           minute: to,
         }),
@@ -1064,6 +1083,7 @@ export function createSessionStore(): SessionStore {
         partTypes: session.partTypes,
         seed: session.seed,
         horizonShifts: session.horizonShifts,
+        market: session.market,
       });
       return gameTrace(state, session.level, session.overlay);
     },
@@ -1105,6 +1125,7 @@ export function createSessionStore(): SessionStore {
             partTypes: session.partTypes,
             seed: session.seed,
             horizonShifts: session.horizonShifts,
+            market: session.market,
           }),
           session.level,
           session.overlay,

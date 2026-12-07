@@ -150,6 +150,8 @@ export interface ShopRunInput {
   readonly launches?: readonly ScheduledLaunch[];
   /** Станки после нулевой минуты. Пусто на стенде: физика прежняя. */
   readonly arrivals?: readonly ScheduledArrival[];
+  /** Каталог типов деталей прогона. Пусто — константа стенда PART_TYPES. */
+  readonly partTypes?: readonly PartType[];
 }
 
 interface Job {
@@ -283,7 +285,7 @@ export function runShop(input: ShopRunInput): ShopRun {
       if (launch.at !== now) {
         throw new Error('Часы цеха проскочили минуту запуска партии.');
       }
-      shop = launchBatch(shop, launch.batch);
+      shop = launchBatch(shop, launch.batch, input.partTypes);
       dueByBatch.set(launch.batch.id, launch.due);
       count += 1;
     }
@@ -373,7 +375,7 @@ export function runShop(input: ShopRunInput): ShopRun {
     if (part === undefined) {
       throw new Error(`Деталь «${operation.partId}» операции «${operation.id}» не найдена.`);
     }
-    return partTypeById(part.typeId);
+    return partTypeById(part.typeId, input.partTypes);
   }
 
   /** Время, которое участок занят этой деталью. Норма типа плюс разброс. */
@@ -397,7 +399,7 @@ export function runShop(input: ShopRunInput): ShopRun {
       if (scrap > portion) {
         throw new Error(`Брак операции «${job.operationId}» больше порции.`);
       }
-      shop = completeOperation(shop, job.operationId, pieces(portion), pieces(scrap));
+      shop = completeOperation(shop, job.operationId, pieces(portion), pieces(scrap), input.partTypes);
       const index = jobs.findIndex((item) => item.operationId === job.operationId && item.finishAt === job.finishAt);
       if (index < 0) {
         throw new Error(`Работа «${job.operationId}» уже снята.`);

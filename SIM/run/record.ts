@@ -20,7 +20,12 @@ export interface GameRecord {
 function copyCommand(command: GameCommand): GameCommand {
   switch (command.type) {
     case 'take':
-      return { type: 'take', offerId: command.offerId, term: command.term, at: command.at };
+      return {
+        type: 'take',
+        offerId: command.offerId,
+        ...(command.term === undefined ? {} : { term: command.term }),
+        at: command.at,
+      };
     case 'reject':
       return { type: 'reject', offerId: command.offerId, at: command.at };
     case 'buy':

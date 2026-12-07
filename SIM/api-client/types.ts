@@ -523,6 +523,15 @@ export type TraceResponse = {
             readonly unit: string;
             readonly amount: number;
           }[];
+          readonly areas: readonly {
+            readonly areaId: string;
+            readonly areaName: string;
+            readonly load: number;
+            readonly overloaded: boolean;
+            readonly queueUnit: string;
+            readonly queueAmount: number;
+            readonly problem: string;
+          }[];
         };
         readonly coverage: number;
       };
@@ -574,6 +583,7 @@ export type OfficeResponse = {
   readonly apiVersion: string;
   readonly layer: string;
   readonly shift: number;
+  readonly minute: number;
   readonly warehouse: {
     readonly capacity: number;
     readonly stored: number;
@@ -607,6 +617,13 @@ export type OfficeResponse = {
       readonly profit: number;
       readonly risky: boolean;
     }[];
+    readonly templateId?: string;
+    readonly complexity?: string;
+    readonly term?: string;
+    readonly shifts?: number;
+    readonly payment?: number;
+    readonly publishedAt?: number;
+    readonly expiresAt?: number;
   }[];
   readonly purchases: readonly {
     readonly areaId: string;
@@ -925,6 +942,15 @@ export type FilmResponse = {
         readonly value: {
           readonly overloadedCount: number;
           readonly queueByUnit: readonly unknown[];
+          readonly areas: readonly {
+            readonly areaId: string;
+            readonly areaName: string;
+            readonly load: number;
+            readonly overloaded: boolean;
+            readonly queueUnit: string;
+            readonly queueAmount: number;
+            readonly problem: string;
+          }[];
         };
         readonly coverage: number;
       };
@@ -1013,6 +1039,7 @@ export type RewindResponse = {
   readonly office: {
     readonly layer: string;
     readonly shift: number;
+    readonly minute: number;
     readonly warehouse: {
       readonly capacity: number;
       readonly stored: number;

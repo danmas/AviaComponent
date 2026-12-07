@@ -8,7 +8,7 @@ import { createRng } from '../contract/rng.ts';
 import { CONTRACT_STAND } from '../contract/stand.ts';
 import { instant, nextShiftStart, SHIFT_MINUTES, shiftWindow } from '../contract/time.ts';
 import { launchBatch } from '../plant/batch.ts';
-import { typeOf } from '../plant/catalog.ts';
+import { MARKET_PART_TYPES, typeOf } from '../plant/catalog.ts';
 import { runShop, type ScheduledArrival, type ScheduledLaunch, type ShopCompletion, type ShopPickup, type ShopShipment, type ShopStart } from '../plant/engine.ts';
 import {
   AREAS,
@@ -16,7 +16,6 @@ import {
   areaById,
   machineTypeById,
   PART_TYPES,
-  partTypeById,
   PLANT_STAND,
   routeStepOf,
   type MachineClass,
@@ -49,6 +48,11 @@ import {
   type PricePosition,
   type TermKind,
 } from '../system/market.ts';
+import {
+  marketLotsUpTo,
+  type MarketLot,
+  type PartComplexity,
+} from '../system/market-generator.ts';
 import type { LevelName, OverlayName } from './levels.ts';
 import { buildTrace, type Trace, type TraceFrameSource } from './trace.ts';
 
@@ -116,6 +120,8 @@ export interface GameOrder {
 export interface GameState {
   readonly seed: number;
   readonly horizonShifts: number;
+  /** Режим «Рынок заказов» (sim-order-market). По умолчанию false — прежние GAME_OFFERS. */
+  readonly market: boolean;
   readonly catalog: readonly PricePosition[];
   /** Типы деталей, по которым идут партии этой партии. Маршрут живёт в типе. */
   readonly partTypes: readonly PartType[];
@@ -141,18 +147,19 @@ export interface GameOptions {
   readonly seed?: number;
   readonly horizonShifts?: number;
   readonly opening?: number;
+  /** Включить генератор «Рынок заказов». По умолчанию false — эталоны на GAME_OFFERS. */
+  readonly market?: boolean;
   readonly offers?: readonly GameOffer[];
   readonly fleet?: readonly MachinePassport[];
   readonly catalog?: readonly PricePosition[];
   /**
-   * Каталог типов деталей. Не передан — берётся константа стенда: так тесты и
-   * прогон стенда не зависят от редактируемого файла.
+   * Каталог типов деталей. Не передан — берётся константа стенда (или MARKET_PART_TYPES при market=true).
    */
   readonly partTypes?: readonly PartType[];
 }
 
 export type GameCommand =
-  | { readonly type: 'take'; readonly offerId: string; readonly term: TermKind; readonly at: number }
+  | { readonly type: 'take'; readonly offerId: string; readonly term?: TermKind; readonly at: number }
   | { readonly type: 'reject'; readonly offerId: string; readonly at: number }
   | { readonly type: 'buy'; readonly areaId: string; readonly typeId: string; readonly at: number }
   | { readonly type: 'launch'; readonly orderId: string; readonly at: number };
@@ -173,6 +180,14 @@ export interface OfficeOffer {
   /** Имя участка, без станка которого запуск закрыт. null — запуск открыт. */
   readonly blockedArea: string | null;
   readonly terms: readonly OfficeTerm[];
+  /** Поля рынка заказов (присутствуют в режиме market=true). */
+  readonly templateId?: string;
+  readonly complexity?: PartComplexity;
+  readonly term?: TermKind;
+  readonly shifts?: number;
+  readonly payment?: number;
+  readonly publishedAt?: number;
+  readonly expiresAt?: number;
 }
 
 export interface OfficePurchase {
@@ -327,16 +342,19 @@ export function openGame(options: GameOptions = {}): GameState {
   if (!Number.isInteger(seed)) {
     throw new Error('Seed игры — целое число.');
   }
-  const partTypes = options.partTypes ?? PART_TYPES;
+  const market = options.market === true;
+  const partTypes = options.partTypes ?? (market ? MARKET_PART_TYPES : PART_TYPES);
+  const initialOffers = market ? [] : presentedOffers(options.offers ?? GAME_OFFERS);
   return {
     seed,
     horizonShifts,
+    market,
     partTypes,
     // Цена выводится из тех же маршрутов, по которым пойдут детали: иначе
     // редактор каталога менял бы путь, а оплата оставалась прежней.
     catalog: options.catalog ?? priceCatalogOf(partTypes),
-    offers: presentedOffers(options.offers ?? GAME_OFFERS),
-    incoming: presentedOffers(options.offers ?? GAME_OFFERS),
+    offers: initialOffers,
+    incoming: initialOffers,
     rejected: [],
     orders: [],
     fleet: options.fleet ?? gameFleet(),
@@ -424,12 +442,46 @@ function postPay(state: GameState, amount: number, at: number, ref: string): Gam
  * Порция обязана быть неизменной, пока её не решат целиком.
  */
 function refillIncoming(state: GameState): GameState {
+  if (state.market) {
+    return state;
+  }
   const taken = new Set([...state.orders.map((order) => order.id), ...state.rejected]);
   const pending = state.incoming.filter((offer) => !taken.has(offer.id));
   if (pending.length > 0) {
     return state;
   }
   return { ...state, incoming: nextPortion(state, taken) };
+}
+
+/** Все лоты рынка до указанной минуты с учётом уже забранных заказов. */
+export function marketLotsAt(state: GameState, minute: number): readonly MarketLot[] {
+  const raw = marketLotsUpTo({
+    seed: state.seed,
+    types: state.partTypes,
+    catalog: state.catalog,
+    untilMinute: minute,
+    openingBalance: state.account.opening,
+    furnaceChargePieces: PLANT_STAND.furnaceChargePieces,
+  });
+  const claimed = new Map<string, number>();
+  for (const order of state.orders) {
+    claimed.set(order.id, order.takenAt);
+  }
+  return raw.map((lot) => {
+    const claimedAt = claimed.get(lot.id);
+    if (claimedAt === undefined) {
+      return lot;
+    }
+    return { ...lot, claimedBy: 'director-1', claimedAt };
+  });
+}
+
+/** Активные лоты на витрине рынка в указанную минуту. */
+export function visibleMarketLots(state: GameState, minute: number): readonly MarketLot[] {
+  const rejected = new Set(state.rejected);
+  return marketLotsAt(state, minute).filter(
+    (lot) => lot.publishedAt <= minute && minute < lot.expiresAt && lot.claimedBy === null && !rejected.has(lot.id),
+  );
 }
 
 export function visibleOffers(state: GameState): readonly GameOffer[] {
@@ -454,13 +506,65 @@ function offerById(state: GameState, offerId: string): GameOffer {
   return offer;
 }
 
-export function take(state: GameState, offerId: string, term: TermKind, at: number): GameState {
+function activeMarketLot(state: GameState, offerId: string, moment: number): MarketLot {
+  const lots = marketLotsAt(state, moment);
+  const lot = lots.find((item) => item.id === offerId);
+  if (lot === undefined) {
+    throw new Error(`Заказ «${offerId}» ещё не появился на рынке или не существует.`);
+  }
+  if (lot.claimedBy !== null) {
+    throw new Error(`Заказ «${offerId}» уже забран с рынка.`);
+  }
+  if (state.rejected.includes(offerId)) {
+    throw new Error(`Заказ «${offerId}» уже отклонён.`);
+  }
+  if (moment < lot.publishedAt) {
+    throw new Error(`Заказ «${offerId}» ещё не появился на рынке.`);
+  }
+  if (moment >= lot.expiresAt) {
+    throw new Error(`Заказ «${offerId}» уже истёк и ушёл с рынка.`);
+  }
+  return lot;
+}
+
+export function take(state: GameState, offerId: string, term: TermKind | undefined, at: number): GameState {
   const moment = atMinute(at);
-  if (!isTermKind(term)) {
+  if (state.market) {
+    const lot = activeMarketLot(state, offerId, moment);
+    if (term !== undefined && term !== lot.term) {
+      throw new Error(`Срок заказа «${offerId}» диктует рынок (${lot.term}), а передан ${term}.`);
+    }
+    const order: GameOrder = {
+      id: lot.id,
+      lines: lot.lines,
+      term: lot.term,
+      shifts: lot.shifts,
+      risky: lot.risky,
+      payment: lot.payment,
+      due: moment + lot.shifts * SHIFT_MINUTES,
+      takenAt: moment,
+      launchedAt: null,
+      finishedAt: null,
+      phase: 'taken',
+      materialSpent: 0,
+      penalty: 0,
+      paid: 0,
+    };
+    return note(
+      { ...state, orders: [...state.orders, order] },
+      moment,
+      'take-order',
+      lot.id,
+      `взять заказ ${lot.id}, срок ${lot.shifts} смен`,
+      lot.risky ? 'срок короче расчётного и помечен как рискованный' : 'срок не короче расчётного',
+      String(lot.payment),
+    );
+  }
+  if (term === undefined || !isTermKind(term)) {
     throw new Error('Срок обещания: короткий, обычный или длинный.');
   }
   const offer = offerById(state, offerId);
-  const calculated = manufacturingShifts(offer.lines);
+  const calculated = manufacturingShifts(offer.lines, state.partTypes);
   const shifts = termLength(calculated, term);
   const payment = paymentOf(basePayment(offer.lines, state.catalog), term);
   const risky = isRisky(shifts, calculated);
@@ -494,7 +598,11 @@ export function take(state: GameState, offerId: string, term: TermKind, at: numb
 
 export function reject(state: GameState, offerId: string, at: number): GameState {
   const moment = atMinute(at);
-  offerById(state, offerId);
+  if (state.market) {
+    activeMarketLot(state, offerId, moment);
+  } else {
+    offerById(state, offerId);
+  }
   return note(
     refillIncoming({ ...state, rejected: [...state.rejected, offerId].sort() }),
     moment,
@@ -605,7 +713,7 @@ export function launchBlock(
  * иначе экран показывал бы не то, чем сервер руководствуется.
  */
 export function launchRefusal(state: GameState, order: GameOrder, at: number): string | null {
-  const block = launchBlock(order.lines, gateMachines(state), at);
+  const block = launchBlock(order.lines, gateMachines(state), at, state.partTypes);
   if (block !== null) {
     return block;
   }
@@ -720,7 +828,7 @@ function commandRank(command: GameCommand): number {
  * зависеть от того, как совпали номера: цена защиты — две строки.
  */
 function offerNumberOf(id: string): number {
-  const match = /^offer-(\d+)$/.exec(id);
+  const match = /^(?:offer|mkt)-(\d+)$/.exec(id);
   return match?.[1] === undefined ? Number.MAX_SAFE_INTEGER : Number(match[1]);
 }
 
@@ -815,7 +923,7 @@ function drive(
         designDocReady: true,
       };
       if (launchedAt === 0) {
-        shop = launchBatch(shop, batch);
+        shop = launchBatch(shop, batch, state.partTypes);
       } else {
         launches.push({ at: launchedAt, due: order.due, batch });
       }
@@ -832,6 +940,7 @@ function drive(
     controlRng: createRng(state.seed),
     controlEnabled: false,
     horizonShifts,
+    partTypes: state.partTypes,
     // Склад игры конечен, и заказчик приезжает не сразу: собранный заказ
     // стоит на складе заданное время. Стенд ничего из этого не передаёт.
     warehouseCapacity: CONTRACT_STAND.warehouseCapacity,
@@ -1111,29 +1220,46 @@ function phaseLabel(phase: OrderPhase): string {
   }
 }
 
-function areaRows(state: GameState): OfficeArea[] {
+/**
+ * Загрузка участков на минуту: по фактическому среху цеха, а не по плану партии.
+ *
+ * Раньше считался план на весь заказ — сумма норм по маршруту, делённая на
+ * смену. Величина не зависела от минуты вовсе: замер давал `load: 0.25` на
+ * минутах 0, 200, 1440 и 2880 подряд, и даже после того, как заказ был оплачен
+ * и цех освободился. Экран показывал это как факт (`coverage: 1`), то есть
+ * руководитель видел «Токарная загружена на 25 %» и на пустом цехе, и на
+ * занятом.
+ *
+ * Теперь берётся срез цеха на минуту (`shopAt`) и считаются операции, которые
+ * действительно идут: занятые единицы к их числу на участке. Участок без работы
+ * отдаёт ноль с `coverage: 1` — это честный ноль, а не «не считали»;
+ * `coverage: 0` остаётся только у партии, в которой ничего не запускали.
+ */
+function areaRows(state: GameState, minute: number): OfficeArea[] {
   const launched = state.orders.filter((order) => order.launchedAt !== null);
+  const shop = launched.length === 0 ? null : shopAt(state, minute);
   const rows: OfficeArea[] = [];
   for (const area of AREAS) {
     if (area.role.role !== 'processing') {
       continue;
     }
-    let plan = 0;
-    for (const order of launched) {
-      for (const line of order.lines) {
-        const step = routeStepOf(partTypeById(line.typeId), area.areaId);
-        if (step === null || step.machineClass === null) {
-          continue;
-        }
-        plan += step.machineClass === 'charge' ? step.baseMinutes : step.baseMinutes * line.pieces;
-      }
+    if (shop === null) {
+      rows.push({ areaId: area.areaId, areaName: area.areaName, load: 0, coverage: 0 });
+      continue;
     }
-    const capacity = area.role.machineClass === 'charge' ? SHIFT_MINUTES * 2 : SHIFT_MINUTES;
+    const units = shop.resources.filter((resource) => resource.areaId === area.areaId);
+    // Занятая единица — та, на которой сейчас идёт операция. Печь держит садку
+    // целиком: у неё одна единица и одна садка, поэтому она либо занята, либо нет.
+    const busy = units.filter((resource) =>
+      shop.operations.some(
+        (operation) => operation.resourceId === resource.id && operation.status === 'running',
+      ),
+    ).length;
     rows.push({
       areaId: area.areaId,
       areaName: area.areaName,
-      load: plan / capacity,
-      coverage: launched.length === 0 ? 0 : 1,
+      load: units.length === 0 ? 0 : busy / units.length,
+      coverage: 1,
     });
   }
   return rows;
@@ -1181,8 +1307,13 @@ export function typesOpenedBy(areaId: string, types: readonly PartType[] = PART_
     .map((type) => type.id);
 }
 
-function blockedAreaName(lines: readonly OfferLine[], machines: readonly GateMachine[], at: number): string | null {
-  const text = launchBlock(lines, machines, at);
+function blockedAreaName(
+  lines: readonly OfferLine[],
+  machines: readonly GateMachine[],
+  at: number,
+  types: readonly PartType[] = PART_TYPES,
+): string | null {
+  const text = launchBlock(lines, machines, at, types);
   if (text === null) {
     return null;
   }
@@ -1212,34 +1343,60 @@ export function officeOf(
   finished: boolean,
   minute: number = shift * SHIFT_MINUTES,
 ): OfficeBody {
-  const openIds = new Set([...state.orders.map((order) => order.id), ...state.rejected]);
-  const moment = shift * SHIFT_MINUTES;
-  // Входящие не кончаются: когда все решены, подвозится следующая порция.
-  // Иначе бесконечная партия упирается в пустой кабинет.
-  const offers = visibleOffers(state).map((offer) => {
-    const calculated = manufacturingShifts(offer.lines);
-    const base = basePayment(offer.lines, state.catalog);
-    const material = materialCost(offer.lines, state.catalog);
-    const terms = (['short', 'mid', 'long'] as const).map((kind) => {
-      const shifts = termLength(calculated, kind);
-      const payment = paymentOf(base, kind);
-      return {
-        kind,
-        label: TERM_LABEL[kind],
-        shifts,
-        payment,
-        profit: payment - material,
-        risky: isRisky(shifts, calculated),
-      };
-    });
-    return {
-      id: offer.id,
-      lines: offer.lines,
-      material,
-      blockedArea: blockedAreaName(offer.lines, gateMachines(state), moment),
-      terms,
-    };
-  });
+  // Минута клиента, а не граница смены. Раньше здесь стояло
+  // `shift * SHIFT_MINUTES`, и всё, что считается по времени, показывало
+  // состояние на начало смены: загрузка участков не двигалась внутри смены, а
+  // лоты рынка отбирались по чужой минуте.
+  const moment = minute;
+  const machines = gateMachines(state);
+  const offers: OfficeOffer[] = state.market
+    ? visibleMarketLots(state, minute).map((lot) => ({
+        id: lot.id,
+        templateId: lot.templateId,
+        complexity: lot.complexity,
+        lines: lot.lines,
+        term: lot.term,
+        shifts: lot.shifts,
+        payment: lot.payment,
+        material: lot.material,
+        publishedAt: lot.publishedAt,
+        expiresAt: lot.expiresAt,
+        blockedArea: blockedAreaName(lot.lines, machines, minute, state.partTypes),
+        terms: [
+          {
+            kind: lot.term,
+            label: TERM_LABEL[lot.term],
+            shifts: lot.shifts,
+            payment: lot.payment,
+            profit: lot.payment - lot.material,
+            risky: lot.risky,
+          },
+        ],
+      }))
+    : visibleOffers(state).map((offer) => {
+        const calculated = manufacturingShifts(offer.lines, state.partTypes);
+        const base = basePayment(offer.lines, state.catalog);
+        const material = materialCost(offer.lines, state.catalog);
+        const terms = (['short', 'mid', 'long'] as const).map((kind) => {
+          const shifts = termLength(calculated, kind);
+          const payment = paymentOf(base, kind);
+          return {
+            kind,
+            label: TERM_LABEL[kind],
+            shifts,
+            payment,
+            profit: payment - material,
+            risky: isRisky(shifts, calculated),
+          };
+        });
+        return {
+          id: offer.id,
+          lines: offer.lines,
+          material,
+          blockedArea: blockedAreaName(offer.lines, machines, moment, state.partTypes),
+          terms,
+        };
+      });
   const purchases: OfficePurchase[] = SALE.map((sale) => {
     const area = areaById(sale.areaId);
     const type = machineTypeById(sale.typeId);
@@ -1251,7 +1408,7 @@ export function officeOf(
       typeName: type.name,
       machineClass,
       price: machinePriceOf(machineClass),
-      opens: typesOpenedBy(sale.areaId),
+      opens: typesOpenedBy(sale.areaId, state.partTypes),
     };
   });
   return {
@@ -1286,7 +1443,7 @@ export function officeOf(
       // чтобы экран не заводил второе правило и не разошёлся с ним.
       launchBlocked: order.phase === 'taken' ? launchRefusal(state, order, moment) : null,
     })),
-    areas: areaRows(state),
+    areas: areaRows(state, moment),
     outcome: finished ? outcomeOf(state) : null,
     journal: state.journal.map((row) => ({
       at: row.at,
@@ -1356,6 +1513,8 @@ export function officeAt(
     readonly settled?: boolean;
     /** Каталог типов партии. Не передан — константа стенда. */
     readonly partTypes?: readonly PartType[];
+    /** Режим «Рынок заказов». */
+    readonly market?: boolean;
   },
 ): OfficeBody {
   const until = input.minute ?? input.shift * SHIFT_MINUTES;
@@ -1367,6 +1526,7 @@ export function officeAt(
       seed: input.seed,
       horizonShifts: input.horizonShifts,
       ...(input.partTypes === undefined ? {} : { partTypes: input.partTypes }),
+      ...(input.market === undefined ? {} : { market: input.market }),
     }),
     until,
   );

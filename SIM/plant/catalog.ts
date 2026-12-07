@@ -38,6 +38,113 @@ export function defaultCatalog(): PartTypeCatalog {
   return { source: 'default', types: PART_TYPES };
 }
 
+const STEP_TURN: PartRouteStep = {
+  machineClass: 'discrete',
+  areaId: 'area-cnc-turn',
+  baseMinutes: 60,
+  spread: 0.1,
+  effort: quantity('machine-hour', 1),
+};
+
+const STEP_MILL: PartRouteStep = {
+  machineClass: 'discrete',
+  areaId: 'area-mill',
+  baseMinutes: 60,
+  spread: 0.1,
+  effort: quantity('machine-hour', 1),
+};
+
+const STEP_HEAT: PartRouteStep = {
+  machineClass: 'charge',
+  areaId: 'area-heat',
+  baseMinutes: 1440,
+  spread: 0,
+  effort: quantity('charge-day', 1),
+};
+
+const STEP_BENCH: PartRouteStep = {
+  machineClass: 'personnel',
+  areaId: 'area-bench',
+  baseMinutes: 90,
+  spread: 0.1,
+  effort: quantity('person-hour', 1.5),
+};
+
+const STEP_TEST: PartRouteStep = {
+  machineClass: 'personnel',
+  areaId: 'area-test',
+  baseMinutes: 60,
+  spread: 0.1,
+  effort: quantity('person-hour', 1),
+};
+
+const STEP_FINAL: PartRouteStep = {
+  machineClass: 'personnel',
+  areaId: 'area-final',
+  baseMinutes: 30,
+  spread: 0.1,
+  effort: quantity('person-hour', 0.5),
+};
+
+const STEP_FG: PartRouteStep = {
+  machineClass: null,
+  areaId: 'area-fg',
+  baseMinutes: 0,
+  spread: 0,
+  effort: null,
+};
+
+/**
+ * Каталог типов деталей рынка заказов (sim-order-market).
+ *
+ * Код типа читается человеком (Т, Ф, Тер, Сл, Исп, К), а маршрут хранится
+ * отдельно списком шагов и всегда заканчивается складом ГП. Три уровня
+ * сложности: простые (1–2 операции, 0% брака, без печи), средние (3–4),
+ * сложные (5–6, полный цикл).
+ */
+export const MARKET_PART_TYPES: readonly PartType[] = [
+  {
+    id: 'Т',
+    name: 'Втулка простая',
+    route: [STEP_TURN, STEP_FG],
+  },
+  {
+    id: 'Ф',
+    name: 'Кронштейн плоский',
+    route: [STEP_MILL, STEP_FG],
+  },
+  {
+    id: 'Т-Ф',
+    name: 'Фланец базовый',
+    route: [STEP_TURN, STEP_MILL, STEP_FG],
+  },
+  {
+    id: 'Т-Ф-К',
+    name: 'Корпус контрольный',
+    route: [STEP_TURN, STEP_MILL, STEP_FINAL, STEP_FG],
+  },
+  {
+    id: 'Т-Ф-Тер',
+    name: 'Вал закалённый',
+    route: [STEP_TURN, STEP_MILL, STEP_HEAT, STEP_FG],
+  },
+  {
+    id: 'Т-Ф-Сл-К',
+    name: 'Рычаг слесарный',
+    route: [STEP_TURN, STEP_MILL, STEP_BENCH, STEP_FINAL, STEP_FG],
+  },
+  {
+    id: 'Т-Ф-Тер-Сл-К',
+    name: 'Вал силовой',
+    route: [STEP_TURN, STEP_MILL, STEP_HEAT, STEP_BENCH, STEP_FINAL, STEP_FG],
+  },
+  {
+    id: 'Т-Ф-Тер-Сл-Исп-К',
+    name: 'Узел ответственный',
+    route: [STEP_TURN, STEP_MILL, STEP_HEAT, STEP_BENCH, STEP_TEST, STEP_FINAL, STEP_FG],
+  },
+];
+
 /**
  * Проверка каталога до записи. Возвращает список причин отказа: пустой список —
  * каталог согласован.

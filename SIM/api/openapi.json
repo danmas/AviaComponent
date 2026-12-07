@@ -60,6 +60,12 @@
                     "type": "integer",
                     "minimum": 10,
                     "maximum": 15
+                  },
+                  "endless": {
+                    "type": "boolean"
+                  },
+                  "market": {
+                    "type": "boolean"
                   }
                 }
               }
@@ -3280,6 +3286,27 @@
                       "shifts"
                     ]
                   }
+                },
+                "templateId": {
+                  "type": "string"
+                },
+                "complexity": {
+                  "type": "string"
+                },
+                "term": {
+                  "type": "string"
+                },
+                "shifts": {
+                  "type": "integer"
+                },
+                "payment": {
+                  "type": "integer"
+                },
+                "publishedAt": {
+                  "type": "integer"
+                },
+                "expiresAt": {
+                  "type": "integer"
                 }
               },
               "required": [

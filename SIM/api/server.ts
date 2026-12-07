@@ -180,6 +180,7 @@ export async function buildApp(
           overlay: { type: 'string' },
           horizonShifts: { type: 'integer' },
           endless: { type: 'boolean' },
+          market: { type: 'boolean' },
         },
       },
       response: { 201: anyObject, 400: errorBody },
@@ -191,6 +192,7 @@ export async function buildApp(
       level: body.level,
       overlay: body.overlay,
       ...(body.endless === undefined ? {} : { endless: body.endless }),
+      ...(body.market === undefined ? {} : { market: body.market }),
     };
     const created = body.horizonShifts === undefined
       ? store.create(input)
