@@ -8,13 +8,23 @@ import {
   Factory,
   Flame,
   GanttChartSquare,
+  Gamepad2,
   Map as MapIcon,
+  Monitor,
   Moon,
   Radar,
   Search,
   Sun,
 } from 'lucide-react';
 import { loadBundledDatasets, simApi, validateAndBuildDatasetFromJson } from './api/client';
+import { GameIsometricShopView } from './components/shop/GameIsometricShopView';
+import { MachineTierGalleryModal } from './components/shop/MachineTierGalleryModal';
+import {
+  DEFAULT_MACHINE_TIERS,
+  type MachineTier,
+  type MachineTierPreviewMap,
+  type MachineLineId,
+} from './utils/gameAssets';
 import { AlertCenterDrawer } from './components/alerts/AlertCenterDrawer';
 import { AnalyticsView } from './components/analytics/AnalyticsView';
 import { DirectorOfficeView } from './components/office/DirectorOfficeView';
@@ -73,12 +83,31 @@ function readInitialTheme(): ThemeId {
  * развёрнутый билд, а не закешированная старая страница. Держим в одном месте
  * с CHANGELOG и package.json.
  */
-const APP_VERSION = '0.55.2';
+const APP_VERSION = '0.56.0';
 
 export default function App() {
   const [route, setRoute] = useState<RouteView>(() => parseHashRoute());
   const [designVariant, setDesignVariant] = useState<DesignVariantId>('spatial');
   const [theme, setTheme] = useState<ThemeId>(() => readInitialTheme());
+
+  /**
+   * Стиль интерфейса: `game` — изометрическая миниатюра цеха с юмором,
+   * `simulator` — прежний инженерный вид. Механику не меняет: считается всё
+   * теми же данными, отличается только отрисовка цеха.
+   */
+  const [presentationMode, setPresentationMode] = useState<'game' | 'simulator'>(() => {
+    try {
+      const saved = window.localStorage.getItem('sim-presentation-mode');
+      if (saved === 'game' || saved === 'simulator') return saved;
+    } catch {
+      // Хранилище недоступно — работаем в инженерном виде.
+    }
+    return 'simulator';
+  });
+
+  /** Галерея уровней станков: витрина картинок, на механику не влияет. */
+  const [machineGalleryOpen, setMachineGalleryOpen] = useState(false);
+  const [previewTiers, setPreviewTiers] = useState<MachineTierPreviewMap>(DEFAULT_MACHINE_TIERS);
 
   // Тема ставится атрибутом на `html`: цвета подставляет CSS из `index.css`.
   // Компоненты про темы не знают — они читают переменные `--sim-*`.
@@ -90,6 +119,29 @@ export default function App() {
       // Хранилище недоступно: тема живёт до перезагрузки, это не ошибка.
     }
   }, [theme]);
+
+  // Режим представления переживает перезагрузку: директор выбирает его один раз.
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('sim-presentation-mode', presentationMode);
+    } catch {
+      // Хранилище недоступно: режим живёт до перезагрузки, это не ошибка.
+    }
+  }, [presentationMode]);
+
+  /** Выбор уровня в галерее — только предпросмотр картинки, не покупка. */
+  const handleChangePreviewTier = (lineId: MachineLineId, tier: MachineTier) => {
+    setPreviewTiers((prev) => ({ ...prev, [lineId]: tier }));
+  };
+
+  /** «Поставить все» — уровни всех линий сразу, чтобы сравнить цех целиком. */
+  const handleSetAllPreviewTiers = (tier: MachineTier) => {
+    setPreviewTiers((prev) => {
+      const next = { ...prev };
+      for (const key of Object.keys(next) as MachineLineId[]) next[key] = tier;
+      return next;
+    });
+  };
 
   const [bundledData, setBundledData] = useState<{
     trace: LoadedDataset;
@@ -450,6 +502,42 @@ export default function App() {
 
         {/* Right: Theme Switcher + Alerts Utility */}
         <div className="flex items-center gap-2 shrink-0">
+          {/* Стиль интерфейса: «Игра» — изометрия, «Симулятор» — инженерный вид. */}
+          <div
+            role="group"
+            aria-label="Стиль интерфейса"
+            className="flex items-center border border-slate-800 bg-[#07090F]"
+          >
+            <button
+              type="button"
+              onClick={() => setPresentationMode('simulator')}
+              title="Симулятор — инженерный чертёж цеха"
+              aria-pressed={presentationMode === 'simulator'}
+              className={`px-2 py-1.5 text-[11px] font-mono flex items-center gap-1 whitespace-nowrap transition-colors ${
+                presentationMode === 'simulator'
+                  ? 'bg-cyan-500/20 text-cyan-200'
+                  : 'text-slate-400 hover:text-slate-100'
+              }`}
+            >
+              <Monitor className="w-3.5 h-3.5" />
+              <span className="hidden lg:inline">Симулятор</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setPresentationMode('game')}
+              title="Игра — изометрическая миниатюра цеха"
+              aria-pressed={presentationMode === 'game'}
+              className={`px-2 py-1.5 text-[11px] font-mono border-l border-slate-800 flex items-center gap-1 whitespace-nowrap transition-colors ${
+                presentationMode === 'game'
+                  ? 'bg-cyan-500/20 text-cyan-200'
+                  : 'text-slate-400 hover:text-slate-100'
+              }`}
+            >
+              <Gamepad2 className="w-3.5 h-3.5" />
+              <span className="hidden lg:inline">Игра</span>
+            </button>
+          </div>
+
           {/* Темы: цвета подставляет CSS по `data-theme` на `html`. */}
           <div
             role="group"
@@ -755,7 +843,22 @@ export default function App() {
             {/* Main Viewport + Per-Part Routing Card Inspector Split */}
             <div className="flex flex-col xl:flex-row gap-4 items-start">
               <div className="flex-1 min-w-0 w-full">
-                {designVariant === 'spatial' && (
+                {/* Игровой режим: та же модель и те же данные, другая отрисовка. */}
+                {presentationMode === 'game' ? (
+                  <GameIsometricShopView
+                    index={timelineIndex}
+                    snapshot={snapshot}
+                    selectedPartId={selectedPartId}
+                    selectedMachineId={selectedMachineId}
+                    filterOrderId={filterOrderId}
+                    filterTypeId={filterTypeId}
+                    showHeatmap={showHeatmap}
+                    previewTiers={previewTiers}
+                    onOpenGallery={() => setMachineGalleryOpen(true)}
+                    onSelectPart={(pid) => setSelectedPartId(pid)}
+                    onSelectMachine={(mid) => setSelectedMachineId(mid)}
+                  />
+                ) : designVariant === 'spatial' && (
                   <SpatialBlueprintView
                     index={timelineIndex}
                     snapshot={snapshot}
@@ -850,6 +953,15 @@ export default function App() {
         onRequestBrowserPush={handleRequestBrowserPush}
         onSendTestNotification={handleSendTestNotification}
         onSelectAlert={handleSelectAlert}
+      />
+
+      {/* Галерея уровней станков: витрина картинок, покупки не совершает. */}
+      <MachineTierGalleryModal
+        open={machineGalleryOpen}
+        previewTiers={previewTiers}
+        onChangePreviewTier={handleChangePreviewTier}
+        onSetAllPreviewTiers={handleSetAllPreviewTiers}
+        onClose={() => setMachineGalleryOpen(false)}
       />
     </div>
   );
