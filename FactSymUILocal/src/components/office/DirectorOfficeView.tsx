@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -232,6 +232,9 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
    * автономный режим без API).
    */
   const [clock, setClock] = useState<ClockState | null>(null);
+  // Сессия, для которой цех уже получил первый снимок: повторные синхронизации
+  // обновляют только данные, не возвращая прокрутку цеха назад.
+  const traceSyncedRef = useRef<string | null>(null);
   const [marketMode, setMarketMode] = useState<boolean>(true);
   const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null);
   const [selectedTermByOffer, setSelectedTermByOffer] = useState<
@@ -422,6 +425,10 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
     // Без этого экран показывал минуту, которая растёт, и цифры, которые стоят.
     let lastMinute = -1;
     let syncedShift = -1;
+    // живой срез цеха обновляем не чаще одного раза в 3 секунды: минуты идут
+    // быстрее, чем успевает прийти ответ API, а лишние запросы не нужны.
+    const LIVE_TRACE_REFRESH_MS = 3000;
+    let lastTraceSyncAt = 0;
     const ticker = setInterval(() => {
       void (async () => {
         try {
@@ -439,8 +446,18 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
             // Цех кормим живой партией, чтобы он не оставался на записи эталона:
             // иначе в цеху движение от прокрутки TRACE-EXAMPLE, а в кабинете —
             // от часов, и два экрана живут в разных временах.
-            if (next.currentShift !== syncedShift) {
+            //
+            // Данные цеха берутся не только на границе смены: склад, участки и
+            // партии меняются внутри смены, а смена — это 720 минут, то есть
+            // около часа реального времени. Обновляя срез только при смене
+            // смены, цех замирал на снимке, снятом в её начале, и показывал
+            // пустой цех при живых деталях. Поэтому переснимаем срез с шагом
+            // в минуту игрового времени, но не чаще, чем раз в LIVE_TRACE_REFRESH_MS.
+            const shiftChanged = next.currentShift !== syncedShift;
+            const staleByTime = Date.now() - lastTraceSyncAt >= LIVE_TRACE_REFRESH_MS;
+            if (shiftChanged || staleByTime) {
               syncedShift = next.currentShift;
+              lastTraceSyncAt = Date.now();
               await syncLiveTraceToShop(liveSessionId);
             }
           }
@@ -466,6 +483,13 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
         simApi.getCatalog(),
         simApi.getTrace(sessionId),
       ]);
+      // Первым снимок садимся на текущую минуту: у живой сессии кадров мало,
+      // и цех на дефолтной 360 выглядел пустым при живых партиях.
+      // Дальше минуту ведёт серверный таймер, и повторная синхронизация
+      // обновляет только данные — иначе каждый запрос возвращал бы цех на
+      // минуту кабинета и прокрутка назад была бы невозможна.
+      const firstSync = traceSyncedRef.current !== sessionId;
+      traceSyncedRef.current = sessionId;
       onLiveDatasetLoaded({
         sourceKind: 'live-api',
         label: `Живая сессия ${sessionId}`,
@@ -483,8 +507,9 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
         shiftMinutes: trace.meta?.shiftMinutes ?? 720,
         horizonShifts: trace.meta?.horizonShifts ?? 12,
         // Текущая минута живой сессии: разбор открывается на ней, а не на
-        // выдуманной 360, иначе цех пуст при живых партиях.
-        startMinute: office.minute,
+        // выдуманной 360, иначе цех пуст при живых партиях. При повторной
+        // синхронизации минуту не навязываем — её уже ведёт серверный таймер.
+        startMinute: firstSync ? office.minute : undefined,
       });
     } catch {
       // Fall back to current dataset if live trace fetch fails
