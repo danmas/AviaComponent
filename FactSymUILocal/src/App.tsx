@@ -83,7 +83,7 @@ function readInitialTheme(): ThemeId {
  * развёрнутый билд, а не закешированная старая страница. Держим в одном месте
  * с CHANGELOG и package.json.
  */
-const APP_VERSION = '0.56.1';
+const APP_VERSION = '0.57.0';
 
 export default function App() {
   const [route, setRoute] = useState<RouteView>(() => parseHashRoute());
@@ -627,6 +627,10 @@ export default function App() {
             <div className={route === 'office' ? '' : 'hidden'}>
               <DirectorOfficeView
                 dataset={timelineIndex.dataset}
+                presentationMode={presentationMode}
+                officeTier={previewTiers.office}
+                onChangeOfficeTier={(tier) => handleChangePreviewTier('office', tier)}
+                onOpenGallery={() => setMachineGalleryOpen(true)}
                 onOpenShopReview={(atMin) => {
                   if (atMin !== undefined) setMinute(Math.min(timelineIndex.maxMinute, atMin));
                   navigate('shop');

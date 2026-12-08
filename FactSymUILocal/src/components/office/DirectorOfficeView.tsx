@@ -29,14 +29,23 @@ import type {
   OfficeOrder,
   OfficePurchaseItem,
   OfficeState,
+  PresentationMode,
   ScenarioSummary,
 } from '../../types/sim';
+import type { MachineTier } from '../../utils/gameAssets';
 import { formatRubles } from '../../utils/visualTokens';
+import { GameDirectorDeskPresentation } from './GameDirectorDeskPresentation';
 
 interface DirectorOfficeViewProps {
   dataset: LoadedDataset;
+  /** Вид кабинета: «симулятор» — прежний строгий, «игра» — изометрическая диорама. */
+  presentationMode?: PresentationMode;
+  /** Выбранный уровень кабинета (1–5) для диорамы. */
+  officeTier?: MachineTier;
+  onChangeOfficeTier?: (tier: MachineTier) => void;
   onOpenShopReview: (atMinute?: number) => void;
   onLiveDatasetLoaded: (dataset: LoadedDataset) => void;
+  onOpenGallery?: () => void;
 }
 
 const COMPLEXITY_META: Record<OfferComplexity, { label: string; badgeClass: string }> = {
@@ -221,8 +230,12 @@ function buildInitialOfflineOffice(dataset: LoadedDataset): OfficeState {
 
 export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
   dataset,
+  presentationMode = 'simulator',
+  officeTier = 3,
+  onChangeOfficeTier,
   onOpenShopReview,
   onLiveDatasetLoaded,
+  onOpenGallery,
 }) => {
   const [office, setOffice] = useState<OfficeState>(() => buildInitialOfflineOffice(dataset));
   const [scenarios, setScenarios] = useState<ScenarioSummary[]>([]);
@@ -249,6 +262,13 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
   } | null>(null);
   const [showIntegrationPanel, setShowIntegrationPanel] = useState(false);
   const [decisionMadeThisShift, setDecisionMadeThisShift] = useState(false);
+
+  // Названия типов деталей — для диорамы кабинета: она подписывает состав заказа
+  // человеческими именами, а не идентификаторами `Т-Ф-Сл-К`.
+  const partTypeNames = useMemo(
+    () => new Map(dataset.partTypes.map((pt) => [pt.id, pt.name])),
+    [dataset.partTypes]
+  );
 
   const areaNameById = useMemo(
     () => new Map(dataset.areas.map((a) => [a.areaId, a.areaName])),
@@ -952,6 +972,44 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
       : Math.round(office.warehouse.filled);
 
   const isAnyMarketOffer = office.offers.some((o) => o.term !== undefined || o.expiresAt !== undefined);
+
+  const allTypeIds = useMemo(
+    () => dataset.partTypes.map((pt) => pt.id),
+    [dataset.partTypes]
+  );
+
+  // Игровой вид кабинета: та же модель, но подача — изометрическая диорама.
+  // Возвращаемся рано, чтобы строгий экран не платил за лишнюю разметку.
+  if (presentationMode === 'game') {
+    return (
+      <GameDirectorDeskPresentation
+        office={office}
+        officeTier={officeTier}
+        onChangeOfficeTier={onChangeOfficeTier}
+        scenarios={scenarios}
+        partTypeNames={partTypeNames}
+        allTypeIds={allTypeIds}
+        liveSessionId={liveSessionId}
+        apiBusy={apiBusy}
+        apiStatusMsg={apiStatusMsg}
+        openApiInfo={openApiInfo}
+        showIntegrationPanel={showIntegrationPanel}
+        decisionMadeThisShift={decisionMadeThisShift}
+        onToggleIntegrationPanel={() => setShowIntegrationPanel((v) => !v)}
+        onInspectOpenApi={handleInspectOpenApi}
+        onConnectLiveSession={handleConnectLiveSession}
+        onTakeOffer={handleTakeOffer}
+        onRejectOffer={handleRejectOffer}
+        onLaunchOrder={handleLaunchOrder}
+        onPurchaseMachine={handlePurchaseMachine}
+        onAdvanceShift={handleAdvanceShift}
+        onRewind={handleRewind}
+        onDeleteScenario={(id) => setScenarios((prev) => prev.filter((x) => x.id !== id))}
+        onOpenShopReview={onOpenShopReview}
+        onOpenGallery={onOpenGallery}
+      />
+    );
+  }
 
   return (
     <div className="space-y-5">

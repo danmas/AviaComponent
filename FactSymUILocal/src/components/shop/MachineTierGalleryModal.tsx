@@ -12,7 +12,6 @@ import {
 } from 'lucide-react';
 import {
   ALL_MACHINE_TIERS,
-  EXTRA_WORKSHOP_MINIATURES,
   MACHINE_TIER_CATALOG,
   resolveTieredMachineAsset,
   type MachineLineId,
@@ -39,9 +38,6 @@ export const MachineTierGalleryModal: React.FC<MachineTierGalleryModalProps> = (
 }) => {
   const [activeTab, setActiveTab] = useState<'production' | 'support'>('production');
   const [lightboxAsset, setLightboxAsset] = useState<MachineTierAsset | null>(null);
-  const [lightboxExtra, setLightboxExtra] = useState<
-    (typeof EXTRA_WORKSHOP_MINIATURES)[number] | null
-  >(null);
 
   if (!open) return null;
 
@@ -49,7 +45,6 @@ export const MachineTierGalleryModal: React.FC<MachineTierGalleryModalProps> = (
   const supportLines = MACHINE_TIER_CATALOG.filter((l) => l.category === 'support');
 
   const openTierLightbox = (asset: MachineTierAsset) => {
-    setLightboxExtra(null);
     setLightboxAsset(asset);
   };
 
@@ -86,13 +81,16 @@ export const MachineTierGalleryModal: React.FC<MachineTierGalleryModalProps> = (
             <p className="text-xs text-amber-200/70">{line.subtitle}</p>
           </div>
           <div className="text-xs font-mono text-amber-300 tabular-nums">
-            Сейчас в макете цеха: Уровень {activeTierInShop}
+            {line.lineId === 'office'
+              ? `Сейчас в кабинете: Уровень ${activeTierInShop}`
+              : `Сейчас в макете цеха: Уровень ${activeTierInShop}`}
           </div>
         </div>
 
         <div className={`grid ${gridColsClass} gap-3.5`}>
           {line.tiers.map((asset, idx) => {
             const isActiveInShop = activeTierInShop === asset.tier;
+            const isWideCard = line.lineId === 'office';
             const tierAccentText =
               asset.tier === 5
                 ? 'text-purple-300'
@@ -118,7 +116,7 @@ export const MachineTierGalleryModal: React.FC<MachineTierGalleryModalProps> = (
                 <button
                   type="button"
                   onClick={() => openTierLightbox(asset)}
-                  className="group relative aspect-square w-full bg-[#1A1715] overflow-hidden cursor-zoom-in text-left"
+                  className={`group relative ${isWideCard ? 'aspect-[16/10]' : 'aspect-square'} w-full bg-[#1A1715] overflow-hidden cursor-zoom-in text-left`}
                 >
                   <img
                     src={asset.image}
@@ -175,7 +173,7 @@ export const MachineTierGalleryModal: React.FC<MachineTierGalleryModalProps> = (
                     >
                       {isActiveInShop ? (
                         <>
-                          <Check className="w-3 h-3" /> В цеху
+                          <Check className="w-3 h-3" /> {line.lineId === 'office' ? 'В кабинете' : 'В цеху'}
                         </>
                       ) : (
                         'Примерить'
@@ -211,15 +209,14 @@ export const MachineTierGalleryModal: React.FC<MachineTierGalleryModalProps> = (
               Галерея завода · Все участки и уровни (1 → 5)
             </h2>
             <p className="text-xs text-amber-200/70 mt-0.5">
-              25 изометрических миниатюр сохранены в{' '}
-              <code className="font-mono text-amber-300">src/assets/images/</code> — примерьте любую эпоху на макете цеха
+              35 изометрических миниатюр (все 6 участков цеха + кабинет директора, уровни 1–5) — примерьте любую эпоху в один клик
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Quick Preview Entire Plant at Tier 1..5 */}
+            {/* Quick Preview Entire Plant & Office at Tier 1..5 */}
             <div className="flex items-center border border-amber-800/60 bg-[#151210] rounded-lg overflow-hidden text-xs font-mono">
-              <span className="px-2.5 py-1.5 text-amber-200/70 hidden md:inline">Весь цех:</span>
+              <span className="px-2.5 py-1.5 text-amber-200/70 hidden md:inline">Весь завод:</span>
               {ALL_MACHINE_TIERS.map((t) => {
                 const allMatch =
                   previewTiers.lathe === t &&
@@ -227,7 +224,8 @@ export const MachineTierGalleryModal: React.FC<MachineTierGalleryModalProps> = (
                   previewTiers.furnace === t &&
                   previewTiers.bench === t &&
                   previewTiers.qc === t &&
-                  previewTiers.warehouse === t;
+                  previewTiers.warehouse === t &&
+                  previewTiers.office === t;
                 return (
                   <button
                     key={t}
@@ -285,7 +283,7 @@ export const MachineTierGalleryModal: React.FC<MachineTierGalleryModalProps> = (
               }`}
             >
               <Eye className="w-3.5 h-3.5" />
-              Слесарка, Испытания/ОТК, Склад и Кабинет
+              Слесарка, Испытания/ОТК, Склад и Кабинет (1–5)
             </button>
           </div>
 
@@ -296,78 +294,31 @@ export const MachineTierGalleryModal: React.FC<MachineTierGalleryModalProps> = (
 
         {/* Scrollable Gallery Showcase Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-8">
-          {activeTab === 'production' ? (
-            productionLines.map(renderTierLineSection)
-          ) : (
-            <>
-              {supportLines.map(renderTierLineSection)}
-
-              {/* Director's Office Hero Miniature Showcase */}
-              <section className="space-y-3">
-                <div className="pb-2 border-b border-amber-900/40">
-                  <h3 className="text-base font-bold text-amber-50">Штаб управления</h3>
-                  <p className="text-xs text-amber-200/70">Изометрический разрез кабинета директора</p>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                  {EXTRA_WORKSHOP_MINIATURES.map((item) => (
-                    <div
-                      key={item.id}
-                      className="rounded-xl border border-amber-900/50 hover:border-amber-500/70 bg-[#1D1916] overflow-hidden flex flex-col transition-colors"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setLightboxAsset(null);
-                          setLightboxExtra(item);
-                        }}
-                        className="group relative aspect-video w-full bg-[#1A1715] overflow-hidden cursor-zoom-in"
-                      >
-                        <img
-                          src={item.image}
-                          alt={item.title}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                          draggable={false}
-                        />
-                        <span className="absolute top-3 right-3 p-1.5 rounded-lg bg-[#1A1715]/80 border border-amber-700/50 text-amber-200 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <ZoomIn className="w-4 h-4" />
-                        </span>
-                      </button>
-                      <div className="p-4 flex items-center justify-between gap-2">
-                        <div>
-                          <div className="text-sm font-bold text-amber-50">{item.title}</div>
-                          <div className="text-xs text-amber-200/70 mt-0.5">{item.subtitle}</div>
-                        </div>
-                        <span className="text-[10px] font-mono text-amber-200/50">
-                          {item.fileName.replace(/_\d+\.jpg$/, '.jpg')}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            </>
-          )}
+          {activeTab === 'production'
+            ? productionLines.map(renderTierLineSection)
+            : supportLines.map(renderTierLineSection)}
         </div>
       </div>
 
       {/* Full-Size Lightbox Inspector (Quick Tier Comparison) */}
-      {(lightboxAsset || lightboxExtra) && (
+      {lightboxAsset && activeLightboxLine && (
         <div
           className="fixed inset-0 z-[60] bg-black/90 backdrop-blur-md flex items-center justify-center p-4"
           onClick={(e) => {
             e.stopPropagation();
             setLightboxAsset(null);
-            setLightboxExtra(null);
           }}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[920px] rounded-xl border-2 border-amber-500/50 bg-[#1A1715] game-diorama-stage overflow-hidden shadow-2xl"
+            className="w-full max-w-[980px] rounded-xl border-2 border-amber-500/50 bg-[#1A1715] game-diorama-stage overflow-hidden shadow-2xl"
           >
-            {lightboxAsset && activeLightboxLine ? (
-              <div className="grid grid-cols-1 md:grid-cols-12">
-                <div className="md:col-span-7 relative bg-[#1A1715] aspect-square flex items-center justify-center">
+            <div className="grid grid-cols-1 md:grid-cols-12">
+              <div
+                className={`md:col-span-7 relative bg-[#1A1715] ${
+                  lightboxAsset.lineId === 'office' ? 'aspect-video md:aspect-auto' : 'aspect-square'
+                } flex items-center justify-center`}
+              >
                   <img
                     src={lightboxAsset.image}
                     alt={lightboxAsset.name}
@@ -475,39 +426,16 @@ export const MachineTierGalleryModal: React.FC<MachineTierGalleryModalProps> = (
                         lightboxAsset.lineId,
                         previewTiers[lightboxAsset.lineId]
                       )?.tier === lightboxAsset.tier
-                        ? '✓ Установлен в макете цеха'
-                        : `Примерить Уровень ${lightboxAsset.tier} в макете цеха`}
+                        ? lightboxAsset.lineId === 'office'
+                          ? '✓ Установлен в кабинете директора'
+                          : '✓ Установлен в макете цеха'
+                        : lightboxAsset.lineId === 'office'
+                          ? `Примерить Уровень ${lightboxAsset.tier} в кабинете`
+                          : `Примерить Уровень ${lightboxAsset.tier} в макете цеха`}
                     </button>
                   </div>
                 </div>
               </div>
-            ) : (
-              lightboxExtra && (
-                <div>
-                  <div className="flex items-center justify-between px-5 py-3 border-b border-amber-900/45 bg-[#211C18]">
-                    <div>
-                      <h3 className="text-sm font-bold text-amber-50">{lightboxExtra.title}</h3>
-                      <p className="text-xs text-amber-200/70">{lightboxExtra.subtitle}</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setLightboxExtra(null)}
-                      className="p-1.5 rounded-lg border border-amber-800/60 text-amber-200 hover:text-white cursor-pointer"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-                  <div className="bg-[#1A1715] max-h-[75vh] flex items-center justify-center overflow-hidden">
-                    <img
-                      src={lightboxExtra.image}
-                      alt={lightboxExtra.title}
-                      referrerPolicy="no-referrer"
-                      className="max-h-[75vh] w-full object-contain"
-                    />
-                  </div>
-                </div>
-              )
-            )}
           </div>
         </div>
       )}

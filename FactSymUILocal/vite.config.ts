@@ -34,6 +34,13 @@ export default defineConfig(() => {
         '@': path.resolve(__dirname, '.'),
       },
     },
+    build: {
+      // Сборка идёт одним файлом намеренно: тренажёр открывается одним экраном,
+      // дробить бандл на десятки кусков ради порога предупреждения незачем.
+      // Порог поднят выше фактического размера (≈500 кБ), чтобы сборка не
+      // печатала предупреждение и настоящее превышение было заметно.
+      chunkSizeWarningLimit: 900,
+    },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.

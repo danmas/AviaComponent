@@ -499,3 +499,44 @@ html[data-theme="industrial"] {
   --sim-machine-core: #fbbf24;
   --sim-machine-charge: #fb923c;
 }
+
+/*
+ * Игровые сцены (изометрические диорамы).
+ *
+ * Картинки станков и кабинета — JPG с фоном #1A1715. Сцена красится в тот же
+ * цвет, чтобы у миниатюр не было видно рамки и шва: иначе вокруг каждой
+ * картинки читается прямоугольник. Цвет не из темы (`--sim-*`), а фиксированный:
+ * это цвет самой картинки, а не интерфейса, и он одинаков во всех темах.
+ */
+.game-workshop-floor {
+  background-color: #161311 !important;
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(251, 191, 36, 0.08), transparent 62%),
+    linear-gradient(30deg, rgba(251, 191, 36, 0.045) 1px, transparent 1px),
+    linear-gradient(150deg, rgba(251, 191, 36, 0.045) 1px, transparent 1px);
+  background-size: 100% 100%, 44px 26px, 44px 26px;
+}
+
+.game-diorama-stage {
+  background-color: #1a1715 !important;
+  color: #fef3c7 !important;
+}
+
+.game-diorama-stage .game-stage-light-text {
+  color: #fef3c7 !important;
+}
+
+.game-diorama-stage .game-stage-muted-text {
+  color: #d6c5b3 !important;
+}
+
+/* Тёплая «бумага» договоров в кабинете директора: тёмная по умолчанию. */
+.game-contract-paper {
+  background: linear-gradient(180deg, #27211c 0%, #1e1916 100%) !important;
+  border-color: rgba(217, 155, 74, 0.38) !important;
+}
+
+html[data-theme="daylight"] .game-contract-paper {
+  background: linear-gradient(180deg, #fffaf0 0%, #f6ebd9 100%) !important;
+  border-color: rgba(180, 118, 42, 0.42) !important;
+}

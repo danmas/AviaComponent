@@ -3,6 +3,13 @@ export type MachineClass = 'discrete' | 'charge' | 'personnel';
 export type DesignVariantId = 'spatial' | 'thermal' | 'gantt';
 export type RouteView = 'shop' | 'office' | 'analytics';
 /**
+ * Вид подачи одного и того же состояния.
+ *
+ * `simulator` — строгие инженерные экраны, `game` — изометрические диорамы.
+ * Механика общая: переключается только картинка, расчёты не меняются.
+ */
+export type PresentationMode = 'simulator' | 'game';
+/**
  * Цветовая тема.
  *
  * `obsidian` — тёмная неоновая (по умолчанию), `daylight` — светлая инженерная,
