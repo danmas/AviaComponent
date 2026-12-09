@@ -46,6 +46,26 @@ interface DirectorOfficeViewProps {
   onOpenShopReview: (atMinute?: number) => void;
   onLiveDatasetLoaded: (dataset: LoadedDataset) => void;
   onOpenGallery?: () => void;
+  /**
+   * Режим экрана. В `record` кабинет не двигает время и не кормит цех живым
+   * следом: минутой владеет проигрыватель, а партия стоит на паузе.
+   */
+  partyMode: boolean;
+  /** Подтверждённое состояние часов партии. Опрашивает их экран, не кабинет. */
+  clock: ClockState | null;
+  /** Часы заняты запросом: кнопка времени не принимает нажатий. */
+  clockBusy: boolean;
+  onToggleClock: () => void;
+  /** Кабинет сообщает наверх состояние часов после автостарта партии. */
+  onClockChange: (clock: ClockState | null) => void;
+  /**
+   * Кабинет сообщает идентификатор открытой сессии.
+   *
+   * Нужен сразу после создания, а не после первого снимка цеха: экран решает
+   * по нему, опрашивать ли часы, а без опроса не будет ни снимка, ни режима
+   * партии — получается замкнутый круг «нет сессии → нет часов → нет снимка».
+   */
+  onSessionOpened: (sessionId: string | null) => void;
 }
 
 const COMPLEXITY_META: Record<OfferComplexity, { label: string; badgeClass: string }> = {
@@ -236,18 +256,28 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
   onOpenShopReview,
   onLiveDatasetLoaded,
   onOpenGallery,
+  partyMode,
+  clock,
+  clockBusy,
+  onToggleClock,
+  onClockChange,
+  onSessionOpened,
 }) => {
   const [office, setOffice] = useState<OfficeState>(() => buildInitialOfflineOffice(dataset));
   const [scenarios, setScenarios] = useState<ScenarioSummary[]>([]);
   const [liveSessionId, setLiveSessionId] = useState<string | null>(null);
-  /**
-   * Часы партии с сервера. `null` — часов ещё нет (сессия не создана или
-   * автономный режим без API).
-   */
-  const [clock, setClock] = useState<ClockState | null>(null);
   // Сессия, для которой цех уже получил первый снимок: повторные синхронизации
   // обновляют только данные, не возвращая прокрутку цеха назад.
   const traceSyncedRef = useRef<string | null>(null);
+  /**
+   * Часы в ref для секундного тикера.
+   *
+   * Эффект тикера не должен перезапускаться на каждое обновление часов: это
+   * рвало бы WebSocket и обнуляло счётчики минут каждую секунду. Часы читаем
+   * из ref — так эффект зависит только от сессии и режима.
+   */
+  const clockRef = useRef<ClockState | null>(clock);
+  clockRef.current = clock;
   const [marketMode, setMarketMode] = useState<boolean>(true);
   const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null);
   const [selectedTermByOffer, setSelectedTermByOffer] = useState<
@@ -335,6 +365,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
       });
       const liveOffice = await simApi.getOffice(created.id);
       setLiveSessionId(created.id);
+      onSessionOpened(created.id);
       setSelectedOfferId(null);
       setOffice({
         ...liveOffice,
@@ -370,6 +401,9 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
         const liveOffice = await simApi.getOffice(created.id);
         if (cancelled) return;
         setLiveSessionId(created.id);
+        // Идентификатор отдаём сразу: по нему экран начинает опрашивать часы,
+        // а без опроса не появится ни режим партии, ни свежий след цеха.
+        onSessionOpened(created.id);
         setSelectedOfferId(null);
         setOffice({
           ...liveOffice,
@@ -378,9 +412,12 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
         });
         // Часы читаем и сразу пускаем: время должно идти само, а не ждать
         // нажатия. Паузу руководитель ставит, когда хочет подумать.
+        // Состояние часов живёт на экране, а не в кабинете: индикатор режима
+        // показывает подтверждённое время, и второй хозяин у этих часов дал бы
+        // расхождение между подписью и минутой.
         const started = await simApi.startClock(created.id);
         if (!cancelled) {
-          setClock(started);
+          onClockChange(started);
         }
       } catch {
         // Если /v1 недоступен (например, автономный превью-режим) — тихо работаем локально.
@@ -436,9 +473,8 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
       }
     });
 
-    // Минуту показываем по часам сервера. Свой таймер только для отображения
-    // времени, а не для расчёта: состояние приходит по потоку, а минута —
-    // из `clock()`. Так экран не выдумывает время, а спрашивает его.
+    // Минуту показываем по часам сервера, но сами часы не опрашиваем: это
+    // делает экран, чтобы у времени был один хозяин и один индикатор.
     //
     // Вместе с минутой перезапрашиваем и кабинет: события приходят только на
     // границе смены, а внутри смены меняются склад, деньги и загрузка участков.
@@ -452,11 +488,16 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
     const ticker = setInterval(() => {
       void (async () => {
         try {
-          const next = await simApi.getClock(liveSessionId);
-          if (cancelled) {
+          // Часы приходят пропсом: экран — единственный, кто их спрашивает.
+          // Читаем из ref, иначе эффект перезапускался бы каждую секунду.
+          const next = clockRef.current;
+          if (next === null) {
             return;
           }
-          setClock(next);
+          // Условие — «время идёт», а не режим: пока часы идут, цех должен
+          // получать свежий след. Проверять здесь режим нельзя ещё и потому,
+          // что сессию открывает сам кабинет: до первого снимка экран ещё не
+          // знает о партии и не может считать себя в режиме `party`.
           if (next.minute !== lastMinute && next.running) {
             lastMinute = next.minute;
             const fresh = await simApi.getOffice(liveSessionId);
@@ -495,7 +536,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
       clearInterval(ticker);
       disconnect();
     };
-  }, [liveSessionId]);
+  }, [liveSessionId, partyMode]);
 
   const syncLiveTraceToShop = async (sessionId: string) => {
     try {
@@ -795,24 +836,15 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
    * его остановить, чтобы подумать, и продолжить с той же минуты. Ручного шага
    * в живой партии нет: два способа двигать время дали бы двух хозяев у одной
    * минуты — часы говорят «400», кнопка «смена 2».
+   *
+   * Сами часы дёргает экран: у времени и его индикатора должен быть один
+   * хозяин, иначе кнопка в кабинете и подпись в шапке расходятся.
    */
-  const handleToggleClock = async () => {
+  const handleToggleClock = () => {
     if (!liveSessionId) {
       return;
     }
-    setApiBusy(true);
-    try {
-      const next = clock?.running
-        ? await simApi.pauseClock(liveSessionId)
-        : await simApi.startClock(liveSessionId);
-      setClock(next);
-      const nextOffice = await simApi.getOffice(liveSessionId);
-      setOffice((prev) => ({ ...nextOffice, horizonShifts: prev.horizonShifts }));
-    } catch (err) {
-      setApiStatusMsg(err instanceof Error ? err.message : 'Ошибка часов партии');
-    } finally {
-      setApiBusy(false);
-    }
+    onToggleClock();
   };
 
   /**
@@ -1081,7 +1113,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
           <div className="flex flex-wrap items-center gap-2 mt-2">
             <button
               type="button"
-              disabled={apiBusy}
+              disabled={apiBusy || clockBusy}
               onClick={liveSessionId ? handleToggleClock : handleAdvanceShift}
               className="flex-1 px-3 py-2 text-xs font-mono font-semibold bg-cyan-500 text-slate-950 hover:bg-cyan-400 transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap"
             >

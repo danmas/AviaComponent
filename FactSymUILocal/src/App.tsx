@@ -32,6 +32,7 @@ import { GanttFlowView } from './components/shop/GanttFlowView';
 import { MachineDetailModal } from './components/shop/MachineDetailModal';
 import { PartRouteInspector } from './components/shop/PartRouteInspector';
 import { PlaybackBar } from './components/shop/PlaybackBar';
+import { ModeBadge } from './components/shop/ModeBadge';
 import { ReviewComparisonBar } from './components/shop/ReviewComparisonBar';
 import { SpatialBlueprintView } from './components/shop/SpatialBlueprintView';
 import { ThermalRadarView } from './components/shop/ThermalRadarView';
@@ -44,8 +45,10 @@ import { buildTimelineIndex, computeShopSnapshotAt } from './engine/replayEngine
 import type {
   AlertItem,
   AlertThresholds,
+  ClockState,
   DesignVariantId,
   LoadedDataset,
+  PlayMode,
   RouteView,
   ThemeId,
 } from './types/sim';
@@ -83,7 +86,7 @@ function readInitialTheme(): ThemeId {
  * развёрнутый билд, а не закешированная старая страница. Держим в одном месте
  * с CHANGELOG и package.json.
  */
-const APP_VERSION = '0.57.0';
+const APP_VERSION = '0.58.0';
 
 export default function App() {
   const [route, setRoute] = useState<RouteView>(() => parseHashRoute());
@@ -170,6 +173,26 @@ export default function App() {
    * два экрана показывали бы разное «сейчас».
    */
   const [liveSessionId, setLiveSessionId] = useState<string | null>(null);
+  /**
+   * Смотрим ли живую партию прямо сейчас.
+   *
+   * Сессия может существовать, а экран при этом показывать запись: директор
+   * ушёл смотреть эталон. Режим выводится из пары «сессия есть + смотрим её»,
+   * а не хранится отдельным флагом: иначе возможна несогласованная пара
+   * «источник один, режим другой», и подпись начинает врать.
+   */
+  const [partyActive, setPartyActive] = useState<boolean>(true);
+  /**
+   * Подтверждённое состояние часов партии.
+   *
+   * `null` — часов нет (сессия не создана или сервер недоступен). Источник
+   * правды для индикатора режима: пока сервер не подтвердил запуск, экран не
+   * утверждает «время идёт».
+   */
+  const [partyClock, setPartyClock] = useState<ClockState | null>(null);
+  /** Запрос к часам в полёте: кнопка времени не принимает повторных нажатий. */
+  const [clockBusy, setClockBusy] = useState<boolean>(false);
+  const [modeNotice, setModeNotice] = useState<string | null>(null);
   const [selectedPartId, setSelectedPartId] = useState<string | null>(null);
   const [selectedMachineId, setSelectedMachineId] = useState<string | null>(null);
 
@@ -244,9 +267,26 @@ export default function App() {
     return buildTimelineIndex(dataset);
   }, [dataset]);
 
+  /**
+   * Режим экрана: смотрим партию или запись.
+   *
+   * Выводится из источника, а не хранится отдельным флагом. Нет живой сессии —
+   * показывать нечего, кроме записи, поэтому режим `record` независимо от
+   * намерения.
+   */
+  const mode: PlayMode = liveSessionId !== null && partyActive ? 'party' : 'record';
+
+  /** Идёт ли время партии: только подтверждённое сервером, не нажатие. */
+  const clockRunning = mode === 'party' && partyClock?.running === true;
+
   // Smooth requestAnimationFrame playback loop
+  //
+  // В партии этот цикл минуту не двигает: там минутой владеет сервер, и второй
+  // писатель дал бы дёрганье — кадр уходил бы вперёд, а секундный опрос часов
+  // возвращал его назад. Цикл остаётся работать только как перерисовка: кадры
+  // следа приходят раз в 3 секунды, и без перерисовки цех замирал бы.
   useEffect(() => {
-    if (!isPlaying || !timelineIndex) return;
+    if (!isPlaying || !timelineIndex || mode !== 'record') return;
     let rafId = 0;
     let lastTs = performance.now();
 
@@ -265,33 +305,126 @@ export default function App() {
     };
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [isPlaying, speedMinutesPerSec, timelineIndex]);
+  }, [isPlaying, speedMinutesPerSec, timelineIndex, mode]);
 
   // Минута живой партии: цех идёт за серверными часами, а не за записью.
   //
   // У записи своё время — её можно крутить быстрее и назад. У живой партии
   // время одно на всех, и ведёт его сервер: иначе в цеху движение от прокрутки,
   // а в кабинете от часов, и экраны показывают разное «сейчас».
+  //
+  // Опрос идёт только в режиме партии: в записи экран не спрашивает сервер о
+  // времени вообще, иначе запись оказалась бы подвешена к живому темпу партии.
   useEffect(() => {
-    if (!liveSessionId) return;
+    if (mode !== 'party' || liveSessionId === null) return;
     let cancelled = false;
-    const ticker = setInterval(() => {
-      void (async () => {
-        try {
-          const next = await simApi.getClock(liveSessionId);
-          if (!cancelled && next.running) {
-            setMinute(next.minute);
-          }
-        } catch {
-          // Сеть моргнула: следующая секунда догонит.
+    const poll = async () => {
+      try {
+        const next = await simApi.getClock(liveSessionId);
+        if (cancelled) return;
+        setPartyClock(next);
+        if (next.running) {
+          setMinute(next.minute);
         }
-      })();
+      } catch {
+        // Сеть моргнула: следующая секунда догонит.
+      }
+    };
+    void poll();
+    const ticker = setInterval(() => {
+      void poll();
     }, 1000);
     return () => {
       cancelled = true;
       clearInterval(ticker);
     };
-  }, [liveSessionId]);
+  }, [mode, liveSessionId]);
+
+  /**
+   * Пуск и пауза часов партии.
+   *
+   * Индикатор зажигается по ответу сервера, а не по нажатию: если запрос не
+   * дошёл, экран не должен утверждать «время идёт», пока минута стоит.
+   */
+  const handleTogglePartyClock = async () => {
+    if (liveSessionId === null || clockBusy) return;
+    setClockBusy(true);
+    try {
+      const next = clockRunning
+        ? await simApi.pauseClock(liveSessionId)
+        : await simApi.startClock(liveSessionId);
+      setPartyClock(next);
+      setMinute(next.minute);
+      setModeNotice(null);
+    } catch (err) {
+      setModeNotice(
+        err instanceof Error ? `Часы партии: ${err.message}` : 'Ошибка часов партии'
+      );
+    } finally {
+      setClockBusy(false);
+    }
+  };
+
+  /**
+   * Переключение режима.
+   *
+   * Уход в запись ставит часы на паузу: иначе партия живёт без наблюдателя, и
+   * директор возвращается к смене, в которой всё случилось без него. Обратное
+   * неверно — возврат в партию время не запускает: остановить безопасно,
+   * запустить без спроса нет.
+   */
+  const handleSwitchMode = async (next: PlayMode) => {
+    if (next === mode) return;
+    if (next === 'record') {
+      setPartyActive(false);
+      setIsPlaying(false);
+      // Запись не показывает след живой партии: он тянется на весь горизонт,
+      // и в записи стало бы видно будущее, которое директор ещё не решил.
+      // Поэтому уход в запись возвращает эталонный набор.
+      if (dataset?.sourceKind === 'live-api' && bundledData) {
+        setActiveDatasetKey('trace');
+        setDataset(bundledData.trace);
+        setFilterOrderId('all');
+        setFilterTypeId('all');
+        setSelectedMachineId(null);
+        setMinute(360);
+        setSelectedPartId('batch-1-д1');
+      }
+      if (liveSessionId !== null && clockRunning) {
+        try {
+          const paused = await simApi.pauseClock(liveSessionId);
+          setPartyClock(paused);
+          setModeNotice('Партия на паузе: время стоит, пока вы смотрите запись.');
+        } catch {
+          setModeNotice('Не удалось поставить партию на паузу.');
+        }
+      } else {
+        setModeNotice('Партия на паузе: время стоит, пока вы смотрите запись.');
+      }
+      return;
+    }
+    setPartyActive(true);
+    setIsPlaying(false);
+    // Минуту берём у часов сразу: пока смотрели запись, проигрыватель ушёл на
+    // свою минуту, а партия стояла на прежней. Оставить минуту записи значило
+    // бы показать цех на времени, которого в партии не было.
+    if (liveSessionId !== null) {
+      try {
+        const next = await simApi.getClock(liveSessionId);
+        setPartyClock(next);
+        setMinute(next.minute);
+        setModeNotice(
+          next.running ? null : 'Часы партии стоят. Нажмите «Пуск», чтобы продолжить время.'
+        );
+        return;
+      } catch {
+        // Часы недоступны: остаёмся на текущей минуте, ниже скажем об этом.
+      }
+    }
+    setModeNotice(
+      clockRunning ? null : 'Часы партии стоят. Нажмите «Пуск», чтобы продолжить время.'
+    );
+  };
 
   // Compute live shop snapshot & calibrated predictive analytics
   const snapshot = useMemo(() => {
@@ -365,6 +498,10 @@ export default function App() {
   const handleSelectBundledDataset = (key: 'trace' | 'film') => {
     if (!bundledData) return;
     setIsPlaying(false);
+    // Выбор набора — это уход в запись: живой след больше не показываем, даже
+    // если сессия открыта. Иначе подпись «Запись · FILM-EXAMPLE» стояла бы над
+    // кадром живой партии.
+    setPartyActive(false);
     setActiveDatasetKey(key);
     const nextDs = key === 'trace' ? bundledData.trace : bundledData.film;
     setDataset(nextDs);
@@ -390,6 +527,8 @@ export default function App() {
         bundledData?.catalog
       );
       setIsPlaying(false);
+      // Загруженный файл — тоже запись: живой партии он не принадлежит.
+      setPartyActive(false);
       setDataset(nextDs);
       setActiveDatasetKey('custom');
       setFilterOrderId('all');
@@ -439,7 +578,14 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col bg-[#07090F] text-slate-100" style={{ backgroundColor: 'var(--sim-bg-canvas)' }}>
       {/* 3-Zone Top Header Bar (Wordmark — Navigation — Primary Alert Action) */}
-      <header className="sticky top-0 z-40 h-14 border-b border-slate-800 bg-[#0A0E17]/95 backdrop-blur-sm px-4 lg:px-6 flex items-center justify-between gap-4" style={{ backgroundColor: 'var(--sim-bg-surface)' }}>
+      <header
+        className="sticky top-0 z-40 h-14 border-b border-slate-800 bg-[#0A0E17]/95 backdrop-blur-sm px-4 lg:px-6 flex items-center justify-between gap-4"
+        style={{ backgroundColor: 'var(--sim-bg-surface)' }}
+        data-testid="app-header"
+        data-mode={mode}
+        data-session={liveSessionId ?? ''}
+        data-clock-running={clockRunning ? '1' : '0'}
+      >
         {/* Left: Brand Wordmark */}
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-8 h-8 border border-cyan-400/70 bg-cyan-500/15 flex items-center justify-center shrink-0">
@@ -450,7 +596,9 @@ export default function App() {
               Директор предприятия
             </div>
             <div className="text-[10px] font-mono text-slate-400 truncate hidden sm:block">
-              {dataset ? dataset.label : 'Загрузка модели…'}
+              {mode === 'party'
+                ? `Партия · сессия ${liveSessionId}`
+                : `Запись · ${dataset ? dataset.label : 'загрузка…'}`}
             </div>
             <div className="text-[9px] font-mono text-slate-500 truncate hidden sm:block">
               версия {APP_VERSION}
@@ -600,11 +748,34 @@ export default function App() {
             <span className="hidden sm:inline">Алерты</span>
             <span className="tabular-nums font-bold">{alerts.length}</span>
           </button>
+          <ModeBadge
+            mode={mode}
+            clockRunning={clockRunning}
+            sourceLabel={
+              mode === 'party'
+                ? `сессия ${liveSessionId}`
+                : dataset
+                  ? dataset.label
+                  : 'загрузка…'
+            }
+            onSwitchMode={(next) => void handleSwitchMode(next)}
+          />
         </div>
       </header>
 
       {/* Main Content Container */}
-      <main className="flex-1 max-w-[1640px] w-full mx-auto px-4 lg:px-6 py-4 space-y-4">
+      {/*
+        Кромка рабочей области — четвёртый канал различия режимов. Янтарная у
+        партии, нейтральная у записи: один цветовой сигнал по всему периметру
+        видно даже боковым зрением, когда смотришь на поток деталей.
+      */}
+      <main
+        className={`flex-1 max-w-[1640px] w-full mx-auto px-4 lg:px-6 py-4 space-y-4 border-t-2 ${
+          mode === 'party' ? 'border-amber-500/50' : 'border-slate-800'
+        }`}
+        data-testid="app-main"
+        data-mode={mode}
+      >
         {loadError && (
           <div className="border border-orange-500/60 bg-orange-500/10 px-4 py-3 text-xs font-mono text-orange-200 flex items-center justify-between">
             <span>{loadError}</span>
@@ -612,6 +783,19 @@ export default function App() {
               type="button"
               onClick={() => setLoadError(null)}
               className="text-orange-300 hover:text-white underline ml-3"
+            >
+              Скрыть
+            </button>
+          </div>
+        )}
+
+        {modeNotice && (
+          <div className="border border-sky-500/50 bg-sky-500/10 px-4 py-2 text-[11px] font-mono text-sky-200 flex items-center justify-between">
+            <span>{modeNotice}</span>
+            <button
+              type="button"
+              onClick={() => setModeNotice(null)}
+              className="text-sky-300 hover:text-white underline ml-3"
             >
               Скрыть
             </button>
@@ -631,6 +815,16 @@ export default function App() {
                 officeTier={previewTiers.office}
                 onChangeOfficeTier={(tier) => handleChangePreviewTier('office', tier)}
                 onOpenGallery={() => setMachineGalleryOpen(true)}
+                partyMode={mode === 'party'}
+                clock={partyClock}
+                clockBusy={clockBusy}
+                onToggleClock={() => void handleTogglePartyClock()}
+                onClockChange={setPartyClock}
+                onSessionOpened={(sessionId) => {
+                  if (sessionId === null) return;
+                  setLiveSessionId(sessionId);
+                  setPartyActive(true);
+                }}
                 onOpenShopReview={(atMin) => {
                   if (atMin !== undefined) setMinute(Math.min(timelineIndex.maxMinute, atMin));
                   navigate('shop');
@@ -662,7 +856,11 @@ export default function App() {
               isPlaying={isPlaying}
               speedMinutesPerSec={speedMinutesPerSec}
               activeDatasetKey={activeDatasetKey}
+              mode={mode}
+              clockRunning={clockRunning}
+              clockBusy={clockBusy}
               onTogglePlay={() => setIsPlaying((p) => !p)}
+              onToggleClock={() => void handleTogglePartyClock()}
               onChangeMinute={(m) => {
                 setIsPlaying(false);
                 setMinute(m);
@@ -693,7 +891,11 @@ export default function App() {
               isPlaying={isPlaying}
               speedMinutesPerSec={speedMinutesPerSec}
               activeDatasetKey={activeDatasetKey}
+              mode={mode}
+              clockRunning={clockRunning}
+              clockBusy={clockBusy}
               onTogglePlay={() => setIsPlaying((p) => !p)}
+              onToggleClock={() => void handleTogglePartyClock()}
               onChangeMinute={(m) => {
                 setIsPlaying(false);
                 setMinute(m);
