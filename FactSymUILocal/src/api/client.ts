@@ -342,6 +342,19 @@ export class SimApiClient {
   async getClock(sessionId: string): Promise<ClockState> {
     return this.requestJson(`/sessions/${encodeURIComponent(sessionId)}/clock`);
   }
+
+  /**
+   * Сменить темп живой партии, не останавливая её.
+   *
+   * Прожитые минуты сохраняются: темп меняет скорость будущего времени, а не
+   * пересчитывает прошлое. Иначе переключение на 60× откатывало бы партию.
+   */
+  async setPace(sessionId: string, timeScale: number): Promise<ClockState> {
+    return this.requestJson(`/sessions/${encodeURIComponent(sessionId)}/pace`, {
+      method: 'POST',
+      body: JSON.stringify({ timeScale }),
+    });
+  }
   async rewindSession(
     sessionId: string,
     toMinute: number

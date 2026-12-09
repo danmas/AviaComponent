@@ -483,6 +483,30 @@ export async function buildApp(
     schema: { response: { 200: anyObject, 404: errorBody } },
   }, async (request) => versioned(store.pause((request.params as { id: string }).id)));
 
+  /**
+   * Смена темпа живой партии.
+   *
+   * Отдельный маршрут, а не поле в `/start`: пуск и темп — разные действия.
+   * Руководитель ставит 60× на спокойном участке и сбрасывает на 1×, когда в
+   * цехе накопилась очередь, не останавливая партию.
+   */
+  app.post(pathV1('/sessions/:id/pace'), {
+    schema: {
+      body: {
+        type: 'object',
+        required: ['timeScale'],
+        additionalProperties: false,
+        properties: {
+          timeScale: { type: 'integer', enum: [1, 6, 24, 60] },
+        },
+      },
+      response: { 200: anyObject, 400: errorBody, 404: errorBody },
+    },
+  }, async (request) => {
+    const { timeScale } = request.body as { timeScale: number };
+    return versioned(store.pace((request.params as { id: string }).id, timeScale));
+  });
+
   app.get(pathV1('/sessions/:id/clock'), {
     schema: { response: { 200: anyObject, 404: errorBody } },
   }, async (request) => versioned(store.clock((request.params as { id: string }).id)));

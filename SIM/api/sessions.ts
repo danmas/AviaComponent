@@ -747,6 +747,16 @@ function clockStart(session: Session): void {
   }
   clock.running = true;
   clock.lastTickAt = Date.now();
+  clock.timer = clockStartTimer(session);
+}
+
+/**
+ * Создать тикер часов. Отдельно от `clockStart`, потому что тик пересоздаётся
+ * при смене темпа: шаг выводится из темпа, и старый шаг после смены перешагивал
+ * бы границу смены.
+ */
+function clockStartTimer(session: Session): ReturnType<typeof setInterval> {
+  const clock = session.clock;
   const timer = setInterval(() => {
     if (!session.clock.running) {
       return;
@@ -769,7 +779,7 @@ function clockStart(session: Session): void {
   if (typeof timer.unref === 'function') {
     timer.unref();
   }
-  clock.timer = timer;
+  return timer;
 }
 
 /**
@@ -898,6 +908,15 @@ export interface SessionStore {
   pause(id: string): ClockState;
   /** Текущее состояние часов: минута, смена, темп. */
   clock(id: string): ClockState;
+  /**
+   * Сменить темп живой партии.
+   *
+   * Темп задаётся и при создании, но менять его по ходу нужно: партия на 60×
+   * проскакивает спокойные участки, и руководитель хочет сбавить, когда в цехе
+   * накапливается очередь. Прожитые минуты при смене темпа сохраняются — иначе
+   * смена темпа откатывала бы партию назад.
+   */
+  pace(id: string, timeScale: number): ClockState;
   trace(id: string): Trace;
   /** Фильм партии: самодостаточный слепок для внешнего рисовальщика. */
   film(id: string): Film;
@@ -1500,6 +1519,29 @@ export function createSessionStore(): SessionStore {
 
     clock(id) {
       return clockStateOf(take(id));
+    },
+
+    pace(id, timeScale) {
+      const session = take(id);
+      if (!(TIME_SCALES as readonly number[]).includes(timeScale)) {
+        throw new ApiError(
+          400,
+          `Множитель темпа: ${TIME_SCALES.join(', ')}. Получено ${String(timeScale)}.`,
+        );
+      }
+      // Фиксируем прожитое по старому темпу, потом меняем множитель: иначе уже
+      // прошедшее время пересчиталось бы по новому темпу и минута прыгнула.
+      const elapsed = clockMinute(session);
+      session.clock.elapsedMinutes = elapsed;
+      session.clock.lastTickAt = session.clock.running ? Date.now() : null;
+      session.clock.timeScale = timeScale;
+      if (session.clock.running && session.clock.timer !== null) {
+        // Тик пересоздаётся: шаг выводится из темпа, и старый шаг после смены
+        // темпа перешагивал бы границу смены.
+        clearInterval(session.clock.timer);
+        session.clock.timer = clockStartTimer(session);
+      }
+      return clockStateOf(session);
     },
 
     attach(id, sender, lastSeq, options) {

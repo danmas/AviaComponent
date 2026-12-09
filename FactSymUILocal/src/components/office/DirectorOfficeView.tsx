@@ -278,6 +278,13 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
    */
   const clockRef = useRef<ClockState | null>(clock);
   clockRef.current = clock;
+  /**
+   * Смена темпа. Отдельный флаг занятости: темп меняется на живой партии, и
+   * блокировать заодно кнопку паузы значило бы мешать остановить время именно
+   * тогда, когда оно понеслось слишком быстро.
+   */
+  const [paceBusy, setPaceBusy] = useState(false);
+  const [paceNotice, setPaceNotice] = useState<string | null>(null);
   const [marketMode, setMarketMode] = useState<boolean>(true);
   const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null);
   const [selectedTermByOffer, setSelectedTermByOffer] = useState<
@@ -848,6 +855,31 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
   };
 
   /**
+   * Сменить темп живой партии.
+   *
+   * Темп применяем по ответу сервера, а не по нажатию: если запрос не дошёл,
+   * подсветка не должна показывать ускорение, которого нет. Прожитые минуты
+   * сервер сохраняет сам — экран только обновляет часы из ответа.
+   */
+  const handleSetPace = async (scale: number) => {
+    if (!liveSessionId || paceBusy) {
+      return;
+    }
+    setPaceBusy(true);
+    setPaceNotice(null);
+    try {
+      const next = await simApi.setPace(liveSessionId, scale);
+      // Экран ведёт минуту из часов партии: `onClockChange` обновляет их, а
+      // тикер в App.tsx подхватит новую минуту следующим опросом.
+      onClockChange(next);
+    } catch (err) {
+      setPaceNotice(err instanceof Error ? err.message : 'Темп не сменился');
+    } finally {
+      setPaceBusy(false);
+    }
+  };
+
+  /**
    * Шаг на смену для автономного режима, где сервера нет.
    *
    * Оставлен только для него: в живой партии время двигают часы, и кнопка шага
@@ -1143,6 +1175,40 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
           </div>
+          {liveSessionId && (
+            <div className="flex flex-wrap items-center gap-1.5 mt-2">
+              <span className="text-[11px] font-mono text-slate-400 uppercase tracking-wide mr-1">
+                Темп
+              </span>
+              {[
+                { scale: 1, label: '1×', hint: 'смена за час' },
+                { scale: 6, label: '6×', hint: 'смена за 10 минут' },
+                { scale: 24, label: '24×', hint: 'смена за 2,5 минуты' },
+                { scale: 60, label: '60×', hint: 'смена за минуту' },
+              ].map((item) => {
+                const active = (clock?.timeScale ?? 1) === item.scale;
+                return (
+                  <button
+                    key={item.scale}
+                    type="button"
+                    disabled={clockBusy || paceBusy}
+                    onClick={() => void handleSetPace(item.scale)}
+                    title={`Темп ${item.label}: ${item.hint}`}
+                    className={`px-2.5 py-1.5 text-xs font-mono font-semibold border transition-colors ${
+                      active
+                        ? 'border-amber-400 bg-amber-400/20 text-amber-200'
+                        : 'border-slate-700 text-slate-400 hover:border-slate-500 hover:text-slate-200'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+              {paceNotice && (
+                <span className="text-[11px] font-mono text-rose-300 ml-1">{paceNotice}</span>
+              )}
+            </div>
+          )}
         </div>
       </div>
 

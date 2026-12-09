@@ -370,7 +370,15 @@ export interface ClockState {
   minute: number;
   currentShift: number;
   horizonShifts: number;
+  /**
+   * Темп живых часов, мин модели в секунду. Равен `0.2 * timeScale`.
+   *
+   * Не путать со скоростью прокрутки записи: там своя шкала, и подпись
+   * «минут в секунду» рядом с проигрывателем означала бы другое.
+   */
   minutesPerSecond: number;
+  /** Множитель темпа партии: 1, 6, 24 или 60. */
+  timeScale: number;
 }
 
 export interface OfficeState {
