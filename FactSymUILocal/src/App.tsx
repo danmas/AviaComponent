@@ -86,7 +86,7 @@ function readInitialTheme(): ThemeId {
  * развёрнутый билд, а не закешированная старая страница. Держим в одном месте
  * с CHANGELOG и package.json.
  */
-const APP_VERSION = '0.60.0';
+const APP_VERSION = '0.60.1';
 
 export default function App() {
   const [route, setRoute] = useState<RouteView>(() => parseHashRoute());
@@ -414,7 +414,7 @@ export default function App() {
         setPartyClock(next);
         setMinute(next.minute);
         setModeNotice(
-          next.running ? null : 'Часы партии стоят. Нажмите «Пуск», чтобы продолжить время.'
+          next.running ? null : 'Часы партии стоят. Нажмите «Продолжить» или выберите темп — время пойдёт.'
         );
         return;
       } catch {
@@ -422,7 +422,7 @@ export default function App() {
       }
     }
     setModeNotice(
-      clockRunning ? null : 'Часы партии стоят. Нажмите «Пуск», чтобы продолжить время.'
+      clockRunning ? null : 'Часы партии стоят. Нажмите «Продолжить» или выберите темп — время пойдёт.'
     );
   };
 

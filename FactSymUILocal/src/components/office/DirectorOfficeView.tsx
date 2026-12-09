@@ -868,7 +868,20 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
     setPaceBusy(true);
     setPaceNotice(null);
     try {
-      const next = await simApi.setPace(liveSessionId, scale);
+      let next = await simApi.setPace(liveSessionId, scale);
+      // Нажатие темпа означает «хочу, чтобы время шло быстрее». Если часы стоят
+      // — после паузы, после просмотра записи или на старте партии, — одного
+      // множителя мало: минута остаётся на месте, и кнопка выглядит сломанной.
+      // Поэтому темп сам пускает время. Остановить его по-прежнему можно
+      // паузой: она рядом и остаётся единственным способом встать.
+      if (!next.running) {
+        next = await simApi.startClock(liveSessionId);
+        // Пуск не должен терять только что выбранный темп, поэтому проверяем,
+        // что сервер его сохранил, и при расхождении ставим заново.
+        if (next.timeScale !== scale) {
+          next = await simApi.setPace(liveSessionId, scale);
+        }
+      }
       // Экран ведёт минуту из часов партии: `onClockChange` обновляет их, а
       // тикер в App.tsx подхватит новую минуту следующим опросом.
       onClockChange(next);
