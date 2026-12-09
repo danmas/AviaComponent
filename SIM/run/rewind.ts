@@ -97,6 +97,8 @@ export function stateOf(
     readonly horizonShifts: number;
     readonly partTypes: readonly PartType[];
     readonly market?: boolean;
+    /** Прогрессия уровней: состояние ветки должно знать уровни и накладные. */
+    readonly progression?: boolean;
   },
 ): GameState {
   return replay(commands, {
@@ -104,6 +106,7 @@ export function stateOf(
     horizonShifts: options.horizonShifts,
     partTypes: options.partTypes,
     ...(options.market === undefined ? {} : { market: options.market }),
+    ...(options.progression === undefined ? {} : { progression: options.progression }),
   });
 }
 
@@ -139,6 +142,8 @@ export function planRewind(
     readonly horizonShifts: number;
     readonly partTypes: readonly PartType[];
     readonly market?: boolean;
+    /** Прогрессия уровней: откат должен вернуть уровни вместе с деньгами. */
+    readonly progression?: boolean;
   },
 ): Plan {
   if (!Number.isInteger(cutoff) || cutoff < 0) {

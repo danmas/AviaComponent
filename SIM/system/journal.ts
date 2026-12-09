@@ -8,6 +8,8 @@ export type DecisionKind =
   | 'reject-order'
   | 'launch-order'
   | 'buy-machine'
+  | 'upgrade-area'
+  | 'upgrade-office'
   | 'priority'
   /** Денежное следствие воздействия, а не само воздействие. В запись не идёт. */
   | 'money';
@@ -17,6 +19,8 @@ const DECISION_KINDS: readonly DecisionKind[] = [
   'reject-order',
   'launch-order',
   'buy-machine',
+  'upgrade-area',
+  'upgrade-office',
   'priority',
   'money',
 ];

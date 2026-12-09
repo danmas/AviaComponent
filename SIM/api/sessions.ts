@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { CONTRACT_STAND } from '../contract/stand.ts';
+import { PACES, TIME_SCALES, type Pace } from '../contract/progression.ts';
 import type { RoleRecordsSlice, ShopSlice } from '../contract/slices.ts';
 import { SHIFT_MINUTES, instant, shiftWindow } from '../contract/time.ts';
 import type { UnitKind } from '../contract/units.ts';
@@ -222,6 +223,15 @@ export interface CreateSessionInput {
   readonly endless?: boolean;
   /** Включить генератор «Рынок заказов» (sim-order-market). По умолчанию false. */
   readonly market?: boolean;
+  /**
+   * Прогрессия уровней: участки, кабинет, накладные, цена заказов от уровня.
+   * По умолчанию выключена — эталоны и фикстуры остаются прежними.
+   */
+  readonly progressionMode?: boolean;
+  /** Темп партии словами: `fast` / `medium` / `long`. */
+  readonly pace?: string;
+  /** Множитель темпа напрямую: 1, 6, 24 или 60. Сильнее `pace`. */
+  readonly timeScale?: number;
 }
 
 export interface DecisionInput {
@@ -266,6 +276,11 @@ interface Session {
   horizonShifts: number;
   readonly endless: boolean;
   readonly market: boolean;
+  /**
+   * Прогрессия уровней включена. Ведёт партию: уровни, кабинет, накладные,
+   * цена заказов от уровня. У стенда выключена.
+   */
+  readonly progression: boolean;
   currentShift: number;
   readonly decisions: DecisionRow[];
   readonly createdAt: string;
@@ -325,6 +340,11 @@ interface SessionClock {
   lastTickAt: number | null;
   /** Тикер процесса. `null`, когда часы стоят. */
   timer: ReturnType<typeof setInterval> | null;
+  /**
+   * Множитель темпа этой партии. Контрактный темп стенда не меняется: множитель
+   * живёт в сессии, чтобы эталоны и фикстуры остались прежними.
+   */
+  timeScale: number;
 }
 
 /**
@@ -339,7 +359,12 @@ export interface ClockState {
   readonly minute: number;
   readonly currentShift: number;
   readonly horizonShifts: number;
+  /** Фактический темп живых часов: темп контракта, умноженный на `timeScale`. */
   readonly minutesPerSecond: number;
+  /** Множитель темпа этой партии. 1 — контрактный темп стенда. */
+  readonly timeScale: number;
+  /** Явный синоним темпа живых часов: отличать от скорости прокрутки записи. */
+  readonly liveMinutesPerSecond: number;
 }
 
 function isLevel(value: string): value is LevelName {
@@ -451,6 +476,7 @@ function roleRows(records: SystemRecords): RoleRow[] {
 function gameSlice(session: Session): IssuedSlice {
   const state = replay(session.gameCommands, {
     partTypes: session.partTypes,
+          progression: session.progression,
     seed: session.seed,
     horizonShifts: session.horizonShifts,
     market: session.market,
@@ -622,13 +648,68 @@ function publish(session: Session, event: Omit<SessionEvent, 'seq'>): SessionEve
  * с моментом запроса, и без дробной части экран показывал бы минуту, отставшую на
  * секунду. Дробь усекается при выдаче — срез отдаётся по целым минутам.
  */
+/**
+ * Темп живых часов с учётом множителя партии.
+ *
+ * Одна точка: если множитель применять в нескольких местах, часы и смены
+ * разойдутся — `minute` будет считать по контракту, а граница смены по сессии.
+ */
+function liveMinutesPerSecond(clock: SessionClock): number {
+  return CONTRACT_STAND.minutesPerSecond * clock.timeScale;
+}
+
+/**
+ * Множитель темпа из запроса.
+ *
+ * Принимаем только объявленные значения: произвольное число сделало бы игру
+ * непроверяемой — при `timeScale: 1000` смена проходила бы за 3.6 секунды и
+ * модель просто не успевала бы отработать смену внутри тика.
+ */
+function isPace(value: string): value is Pace {
+  return (Object.keys(PACES) as readonly string[]).includes(value);
+}
+
+function timeScaleOf(input: CreateSessionInput): number {
+  if (input.timeScale !== undefined) {
+    const value = input.timeScale;
+    if (!(TIME_SCALES as readonly number[]).includes(value)) {
+      throw new ApiError(400, `Множитель темпа: ${TIME_SCALES.join(', ')}. Получено ${String(value)}.`);
+    }
+    return value;
+  }
+  if (input.pace !== undefined) {
+    if (!isPace(input.pace)) {
+      throw new ApiError(400, `Темп партии: ${Object.keys(PACES).join(', ')}. Получено «${String(input.pace)}».`);
+    }
+    return PACES[input.pace];
+  }
+  return 1;
+}
+
+/**
+ * Шаг тика из темпа партии.
+ *
+ * Тик раз в секунду годится только для контрактного темпа: при `timeScale: 60`
+ * за секунду проходит 12 минут модели, и тик перешагивает границу смены. Шаг
+ * держим так, чтобы за один тик проходило не больше ~30 минут модели, но не чаще
+ * десяти раз в секунду — иначе сервер займётся одним таймером.
+ */
+function tickIntervalMs(clock: SessionClock): number {
+  const perSecond = liveMinutesPerSecond(clock);
+  if (perSecond <= 0) {
+    return 1000;
+  }
+  const wanted = (30 / perSecond) * 1000;
+  return Math.max(100, Math.min(1000, Math.round(wanted)));
+}
+
 function clockMinute(session: Session): number {
   const clock = session.clock;
   if (!clock.running || clock.lastTickAt === null) {
     return clock.elapsedMinutes;
   }
   const sinceTick = (Date.now() - clock.lastTickAt) / 1000;
-  return clock.elapsedMinutes + sinceTick * CONTRACT_STAND.minutesPerSecond;
+  return clock.elapsedMinutes + sinceTick * liveMinutesPerSecond(clock);
 }
 
 /**
@@ -674,14 +755,16 @@ function clockStart(session: Session): void {
     const shift = Math.floor(minute / SHIFT_MINUTES);
     if (shift > session.currentShift) {
       // Пересекли границу смены: фиксируем прожитое до границы, чтобы шаг не
-      // «съел» лишние минуты следующей смены.
+      // «съел» лишние минуты следующей смены. Именно `minute`, а не `shift *
+      // SHIFT_MINUTES`: при ускоренном темпе тик перешагивает границу, и запись
+      // «ровно на границу» теряла бы прошедшие сверх неё минуты на каждом тике.
       clock.elapsedMinutes = minute;
       clock.lastTickAt = Date.now();
       for (let next = session.currentShift + 1; next <= shift; next += 1) {
         enterShift(session, next);
       }
     }
-  }, 1000);
+  }, tickIntervalMs(clock));
   // Тикер не должен удерживать процесс после закрытия сервера.
   if (typeof timer.unref === 'function') {
     timer.unref();
@@ -731,7 +814,9 @@ function clockStateOf(session: Session): ClockState {
     minute: Math.floor(clockMinute(session)),
     currentShift: session.currentShift,
     horizonShifts: session.horizonShifts,
-    minutesPerSecond: CONTRACT_STAND.minutesPerSecond,
+    minutesPerSecond: liveMinutesPerSecond(session.clock),
+    timeScale: session.clock.timeScale,
+    liveMinutesPerSecond: liveMinutesPerSecond(session.clock),
   };
 }
 
@@ -904,6 +989,7 @@ export function createSessionStore(): SessionStore {
         horizonShifts,
         endless: input.endless === true && input.horizonShifts === undefined,
         market,
+        progression: input.progressionMode === true,
         currentShift: 0,
         decisions: [],
         createdAt: new Date().toISOString(),
@@ -916,7 +1002,13 @@ export function createSessionStore(): SessionStore {
         scenarios: [],
         playback: false,
         nextSeq: 1,
-        clock: { elapsedMinutes: 0, running: false, lastTickAt: null, timer: null },
+        clock: {
+          elapsedMinutes: 0,
+          running: false,
+          lastTickAt: null,
+          timer: null,
+          timeScale: timeScaleOf(input),
+        },
         listeners: new Set(),
       };
       issue(session);
@@ -936,6 +1028,7 @@ export function createSessionStore(): SessionStore {
       const session = take(id);
       const state = replay(session.gameCommands, {
         partTypes: session.partTypes,
+          progression: session.progression,
         seed: session.seed,
         horizonShifts: session.horizonShifts,
         market: session.market,
@@ -954,6 +1047,7 @@ export function createSessionStore(): SessionStore {
       const session = take(id);
       const state = replay(session.gameCommands, {
         partTypes: session.partTypes,
+          progression: session.progression,
         seed: session.seed,
         horizonShifts: session.horizonShifts,
         market: session.market,
@@ -1075,6 +1169,7 @@ export function createSessionStore(): SessionStore {
         const index = Math.min(Math.floor(minute / SHIFT_MINUTES), session.horizonShifts - 1);
         return officeAt(session.gameCommands, {
           partTypes: session.partTypes,
+          progression: session.progression,
           seed: session.seed,
           horizonShifts: session.horizonShifts,
           market: session.market,
@@ -1094,6 +1189,7 @@ export function createSessionStore(): SessionStore {
         shift === undefined ? Math.floor(clockMinute(session)) : index * SHIFT_MINUTES;
       return officeAt(session.gameCommands, {
         partTypes: session.partTypes,
+          progression: session.progression,
         seed: session.seed,
         horizonShifts: session.horizonShifts,
         market: session.market,
@@ -1131,6 +1227,7 @@ export function createSessionStore(): SessionStore {
       try {
         replay([...session.gameCommands, command], {
           partTypes: session.partTypes,
+          progression: session.progression,
           seed: session.seed,
           horizonShifts: session.horizonShifts,
           market: session.market,
@@ -1143,6 +1240,7 @@ export function createSessionStore(): SessionStore {
       const index = Math.min(Math.floor(at / SHIFT_MINUTES), session.horizonShifts - 1);
       return officeAt(session.gameCommands, {
         partTypes: session.partTypes,
+          progression: session.progression,
         seed: session.seed,
         horizonShifts: session.horizonShifts,
         market: session.market,
@@ -1173,6 +1271,7 @@ export function createSessionStore(): SessionStore {
           seed: session.seed,
           horizonShifts: session.horizonShifts,
           partTypes: session.partTypes,
+          progression: session.progression,
           market: session.market,
         });
       } catch (error) {
@@ -1221,6 +1320,7 @@ export function createSessionStore(): SessionStore {
         scenarios: session.scenarios.length,
         office: officeAt(session.gameCommands, {
           partTypes: session.partTypes,
+          progression: session.progression,
           seed: session.seed,
           horizonShifts: session.horizonShifts,
           market: session.market,
@@ -1260,6 +1360,7 @@ export function createSessionStore(): SessionStore {
       const session = take(id);
       const state = replay(session.gameCommands, {
         partTypes: session.partTypes,
+          progression: session.progression,
         seed: session.seed,
         horizonShifts: session.horizonShifts,
         market: session.market,
@@ -1302,6 +1403,7 @@ export function createSessionStore(): SessionStore {
         return gameTrace(
           replay(session.gameCommands, {
             partTypes: session.partTypes,
+          progression: session.progression,
             seed: session.seed,
             horizonShifts: session.horizonShifts,
             market: session.market,

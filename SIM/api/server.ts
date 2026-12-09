@@ -181,6 +181,9 @@ export async function buildApp(
           horizonShifts: { type: 'integer' },
           endless: { type: 'boolean' },
           market: { type: 'boolean' },
+          progressionMode: { type: 'boolean' },
+          pace: { type: 'string', enum: ['fast', 'medium', 'long'] },
+          timeScale: { type: 'integer', enum: [1, 6, 24, 60] },
         },
       },
       response: { 201: anyObject, 400: errorBody },
@@ -193,6 +196,11 @@ export async function buildApp(
       overlay: body.overlay,
       ...(body.endless === undefined ? {} : { endless: body.endless }),
       ...(body.market === undefined ? {} : { market: body.market }),
+      // Прогрессия и темп партии: без проброса они молча терялись бы, и экран
+      // получал бы контрактный темп, считая, что ускорение включено.
+      ...(body.progressionMode === undefined ? {} : { progressionMode: body.progressionMode }),
+      ...(body.pace === undefined ? {} : { pace: body.pace }),
+      ...(body.timeScale === undefined ? {} : { timeScale: body.timeScale }),
     };
     const created = body.horizonShifts === undefined
       ? store.create(input)

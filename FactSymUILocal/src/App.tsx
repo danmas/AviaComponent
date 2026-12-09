@@ -86,7 +86,7 @@ function readInitialTheme(): ThemeId {
  * развёрнутый билд, а не закешированная старая страница. Держим в одном месте
  * с CHANGELOG и package.json.
  */
-const APP_VERSION = '0.58.0';
+const APP_VERSION = '0.59.0';
 
 export default function App() {
   const [route, setRoute] = useState<RouteView>(() => parseHashRoute());

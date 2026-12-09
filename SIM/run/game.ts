@@ -6,6 +6,18 @@
 import { pieces } from '../contract/quantity.ts';
 import { createRng } from '../contract/rng.ts';
 import { CONTRACT_STAND } from '../contract/stand.ts';
+import {
+  areaUpgradePrice,
+  MAX_LEVEL,
+  orderPriceMultiplierOf,
+  overheadDebtCap,
+  officeUpgradePrice,
+  OVERHEAD_RULE,
+  PRODUCTION_AREAS,
+  shiftCostOf,
+  WAREHOUSE_AREA,
+  type Level,
+} from '../contract/progression.ts';
 import { instant, nextShiftStart, SHIFT_MINUTES, shiftWindow } from '../contract/time.ts';
 import { launchBatch } from '../plant/batch.ts';
 import { MARKET_PART_TYPES, typeOf } from '../plant/catalog.ts';
@@ -141,6 +153,22 @@ export interface GameState {
   readonly owned: readonly OwnedMachine[];
   readonly account: Account;
   readonly journal: readonly DecisionRecord[];
+  /**
+   * Уровни участков. Ведёт партия, а не число решений: откат обрезает команды
+   * и состояние собирается прогоном заново, поэтому уровень возвращается сам.
+   */
+  readonly areaLevels: Readonly<Record<string, Level>>;
+  /** Уровень кабинета директора. Пятый — победа. */
+  readonly officeLevel: Level;
+  /** Долг накладных: недосписанное за смену, что не влезло в кассу. */
+  readonly overheadDebt: number;
+  /** Правило накладных включено (прогрессия). Выключено — прежнее поведение. */
+  readonly overheadOn: boolean;
+  /**
+   * Сколько смен накладных уже списано. Нужно, чтобы списание не повторялось
+   * при каждом чтении состояния: прогон команд идёт от нуля, а не инкрементом.
+   */
+  readonly overheadChargedShifts: number;
 }
 
 export interface GameOptions {
@@ -156,13 +184,20 @@ export interface GameOptions {
    * Каталог типов деталей. Не передан — берётся константа стенда (или MARKET_PART_TYPES при market=true).
    */
   readonly partTypes?: readonly PartType[];
+  /**
+   * Прогрессия уровней: участки, кабинет, накладные, цена заказов от уровня.
+   * По умолчанию выключена — эталоны и фикстуры остаются побайтово прежними.
+   */
+  readonly progression?: boolean;
 }
 
 export type GameCommand =
   | { readonly type: 'take'; readonly offerId: string; readonly term?: TermKind; readonly at: number }
   | { readonly type: 'reject'; readonly offerId: string; readonly at: number }
   | { readonly type: 'buy'; readonly areaId: string; readonly typeId: string; readonly at: number }
-  | { readonly type: 'launch'; readonly orderId: string; readonly at: number };
+  | { readonly type: 'launch'; readonly orderId: string; readonly at: number }
+  | { readonly type: 'upgrade-area'; readonly areaId: string; readonly at: number }
+  | { readonly type: 'upgrade-office'; readonly at: number };
 
 export interface OfficeTerm {
   readonly kind: TermKind;
@@ -361,7 +396,23 @@ export function openGame(options: GameOptions = {}): GameState {
     owned: [],
     account: openAccount(options.opening ?? OPENING_BALANCE),
     journal: [],
+    // Уровни создаются первыми: партия с прогрессией стартует с первого уровня
+    // каждого участка и склада. Склад улучшается отдельно, но уровень у него есть.
+    areaLevels: options.progression === true ? initialAreaLevels() : {},
+    officeLevel: 1,
+    overheadDebt: 0,
+    overheadOn: options.progression === true,
+    overheadChargedShifts: 0,
   };
+}
+
+/** Все производственные участки и склад первого уровня. */
+function initialAreaLevels(): Record<string, Level> {
+  const levels: Record<string, Level> = {};
+  for (const areaId of [...PRODUCTION_AREAS, WAREHOUSE_AREA]) {
+    levels[areaId] = 1;
+  }
+  return levels;
 }
 
 function atMinute(at: number): number {
@@ -399,6 +450,12 @@ function reasonWord(reason: SpendReason): string {
   }
   if (reason === 'purchase') {
     return 'покупка';
+  }
+  if (reason === 'upgrade') {
+    return 'уровень';
+  }
+  if (reason === 'overhead') {
+    return 'накладные';
   }
   return 'штраф';
 }
@@ -657,6 +714,91 @@ export function buy(state: GameState, areaId: string, typeId: string, at: number
   return { ...spent, owned: [...spent.owned, owned] };
 }
 
+/**
+ * Апгрейд участка на следующий уровень.
+ *
+ * Порядок проверок — от дешёвой к дорогой, и это не стиль: если сперва проверить
+ * деньги, игрок с полным комплектом участков и нехваткой кассы получит
+ * «недостаточно средств» вместо «переход закрыт» и будет искать деньги там, где
+ * дело не в них.
+ */
+export function upgradeArea(state: GameState, areaId: string, at: number): GameState {
+  if (!state.overheadOn) {
+    throw new Error('Прогрессия уровней выключена: улучшать участки нечем.');
+  }
+  const moment = atMinute(at);
+  const area = areaById(areaId);
+  if (area.role.role !== 'processing') {
+    throw new Error(
+      `Участок «${area.areaName}» улучшается отдельным решением: он не производственный.`,
+    );
+  }
+  const level = state.areaLevels[areaId] ?? 1;
+  if (level >= MAX_LEVEL) {
+    throw new Error(`Участок «${area.areaName}» уже на максимальном ${MAX_LEVEL}-м уровне.`);
+  }
+  const price = areaUpgradePrice(areaId, level);
+  if (price > state.account.balance) {
+    throw new Error(`Улучшение отклонено: на счёте ${state.account.balance}, цена ${price}.`);
+  }
+  const next = (level + 1) as Level;
+  const noted = note(
+    state,
+    moment,
+    'upgrade-area',
+    areaId,
+    `улучшить участок ${area.areaName} до ${next}-го уровня`,
+    'участок поднял уровень',
+    String(price),
+  );
+  const spent = postSpend(noted, price, 'upgrade', moment, `upgrade-${areaId}`);
+  return {
+    ...spent,
+    areaLevels: { ...spent.areaLevels, [areaId]: next },
+  };
+}
+
+/**
+ * Переход кабинета на следующий уровень.
+ *
+ * Условие: все шесть производственных участков достигли `N+1`. Склад в условие
+ * не входит — у него нет станка, и держать за ним переход значило бы запереть
+ * игрока участком, который не покупается.
+ */
+export function upgradeOffice(state: GameState, at: number): GameState {
+  if (!state.overheadOn) {
+    throw new Error('Прогрессия уровней выключена: кабинет не переходит.');
+  }
+  const moment = atMinute(at);
+  const level = state.officeLevel;
+  const price = officeUpgradePrice(level);
+  if (price === null) {
+    throw new Error(`Кабинет уже на максимальном ${MAX_LEVEL}-м уровне.`);
+  }
+  const next = (level + 1) as Level;
+  const ready = PRODUCTION_AREAS.filter((areaId) => (state.areaLevels[areaId] ?? 1) >= next);
+  if (ready.length < PRODUCTION_AREAS.length) {
+    throw new Error(
+      `Переход кабинета на ${next}-й уровень закрыт: улучшите все участки до ${next}-го уровня ` +
+        `(готово ${ready.length} из ${PRODUCTION_AREAS.length}).`,
+    );
+  }
+  if (price > state.account.balance) {
+    throw new Error(`Переход отклонён: на счёте ${state.account.balance}, цена ${price}.`);
+  }
+  const noted = note(
+    state,
+    moment,
+    'upgrade-office',
+    'office',
+    `перевести кабинет на ${next}-й уровень`,
+    next >= MAX_LEVEL ? 'достигнут пятый уровень директора' : 'открыты заказы новой лиги',
+    String(price),
+  );
+  const spent = postSpend(noted, price, 'upgrade', moment, 'upgrade-office');
+  return { ...spent, officeLevel: next };
+}
+
 interface GateMachine {
   readonly areaId: string;
   readonly machineClass: MachineClass;
@@ -763,6 +905,94 @@ export function launch(state: GameState, orderId: string, at: number): GameState
  * принята на склад готовой продукции. Раньше оплата жила только в settle(),
  * который перестал вызываться, и деньги не приходили вовсе.
  */
+/**
+ * Накладные расходы за прожитые смены.
+ *
+ * Правило: списываем, пока касса выше резерва на сырьё; недосписанное уходит в
+ * долг с потолком. Резерв считается от материала самого дешёвого лота, а не
+ * зашит числом: он зависит от каталога и меняется вместе с ним.
+ *
+ * Почему не «просто списать с кассы»: замер на 16-й смене дал операционную
+ * прибыль +118 715 ₽ при кассе 559 ₽ — 133 156 ₽ заморожено в незавершённых
+ * заказах. Простое списание обнуляло кассу работающему и не трогало
+ * простаивающего: накладные начинали наказывать за труд, а не за простой.
+ */
+export function chargeOverhead(state: GameState, untilShift: number): GameState {
+  if (!state.overheadOn) {
+    return state;
+  }
+  let next = state;
+  for (let shift = next.overheadChargedShifts + 1; shift <= untilShift; shift += 1) {
+    next = chargeOneShift(next, shift);
+  }
+  return next;
+}
+
+/** Одна смена накладных: списание в пределах свободной кассы и запись долга. */
+function chargeOneShift(state: GameState, shift: number): GameState {
+  const at = shift * SHIFT_MINUTES;
+  const cost = shiftCostOf(state.officeLevel);
+  const floor = overheadFloor(state);
+  const free = Math.max(0, state.account.balance - floor);
+  const paid = Math.min(cost, free);
+  const unpaid = cost - paid;
+  const debt = Math.min(state.overheadDebt + unpaid, overheadDebtCap(state.officeLevel));
+  let next = state;
+  if (paid > 0) {
+    next = postSpend(next, paid, 'overhead', at, `overhead-${shift}`);
+  }
+  next = note(
+    { ...next, overheadDebt: debt },
+    at,
+    'money',
+    `overhead-${shift}`,
+    paid > 0
+      ? `накладные ${paid} за смену ${shift}, отложено ${cost - paid}`
+      : `накладные ${cost} за смену ${shift} отложены: касса ниже резерва`,
+    debt > 0 ? `долг накладных ${debt}` : 'долг накладных закрыт',
+    String(next.account.balance),
+  );
+  return { ...next, overheadChargedShifts: shift };
+}
+
+/**
+ * Резерв на сырьё: материал самого дешёвого лота этой партии.
+ *
+ * Числом не зашиваем: каталог правится на экране, и зашитый резерв разошёлся бы
+ * с ценой материала. Лотов нет — резерв нулевой, списывать нечего защищать.
+ */
+function overheadFloor(state: GameState): number {
+  // Материал лота в самом лоте не лежит: он считается из каталога по строкам.
+  // Поэтому берём самый дешёвый материал среди типов, что есть в партии —
+  // это и есть минимальная закупка, на которую игрок должен иметь право.
+  const perPiece = state.catalog
+    .map((row) => row.materialPerPiece)
+    .filter((material) => material > 0);
+  if (perPiece.length === 0) {
+    return 0;
+  }
+  return Math.min(...perPiece);
+}
+
+/**
+ * Гашение долга накладных из оплаты заказа.
+ *
+ * Долей, а не целиком: игрок должен видеть, что заказ принёс деньги, а не
+ * только закрыл дыру. Иначе на экране «пришло 12 797, на счету 0» без
+ * объяснения — и это читается как пропавшие деньги.
+ */
+export function repayOverhead(state: GameState, payment: number, at: number): GameState {
+  if (!state.overheadOn || state.overheadDebt <= 0) {
+    return state;
+  }
+  const due = Math.min(state.overheadDebt, Math.floor(payment * OVERHEAD_RULE.repaymentShare));
+  if (due <= 0) {
+    return state;
+  }
+  const paid = postSpend(state, due, 'overhead', at, 'overhead-repayment');
+  return { ...paid, overheadDebt: paid.overheadDebt - due };
+}
+
 function collectPayments(state: GameState, until: number): GameState {
   if (state.orders.every((order) => order.phase !== 'launched')) {
     return state;
@@ -780,6 +1010,9 @@ function collectPayments(state: GameState, until: number): GameState {
       continue;
     }
     next = postPay(next, order.payment, finishedAt, order.id);
+    // Долг накладных гасится из этой же оплаты, но долей: остальное остаётся
+    // в кассе, чтобы игрок видел, что заказ принёс деньги.
+    next = repayOverhead(next, order.payment, finishedAt);
     next = replaceOrder(next, { ...order, phase: 'paid', paid: order.payment, finishedAt, penalty: 0 });
   }
   return next;
@@ -795,6 +1028,10 @@ export function applyCommand(state: GameState, command: GameCommand): GameState 
       return buy(state, command.areaId, command.typeId, command.at);
     case 'launch':
       return launch(state, command.orderId, command.at);
+    case 'upgrade-area':
+      return upgradeArea(state, command.areaId, command.at);
+    case 'upgrade-office':
+      return upgradeOffice(state, command.at);
     default: {
       const unknown: never = command;
       throw new Error(`Неизвестная команда игры: ${JSON.stringify(unknown)}`);
@@ -812,6 +1049,10 @@ function commandRank(command: GameCommand): number {
       return 2;
     case 'launch':
       return 3;
+    case 'upgrade-area':
+      return 4;
+    case 'upgrade-office':
+      return 5;
     default: {
       const unknown: never = command;
       return unknown;
@@ -842,6 +1083,10 @@ function commandKey(command: GameCommand): [number, string] {
       return [0, `${command.areaId}:${command.typeId}`];
     case 'launch':
       return [offerNumberOf(command.orderId), command.orderId];
+    case 'upgrade-area':
+      return [0, command.areaId];
+    case 'upgrade-office':
+      return [0, 'office'];
     default: {
       const unknown: never = command;
       return unknown;
@@ -873,6 +1118,7 @@ export function replay(commands: readonly GameCommand[], options: GameOptions = 
     // Деньги за уже выполненные заказы приходят до решения, которое тратит:
     // иначе запуск отказывал бы при деньгах, которые уже заработаны.
     state = collectPayments(state, command.at);
+    state = chargeOverhead(state, Math.floor(command.at / SHIFT_MINUTES));
     state = applyCommand(state, command);
   }
   return state;
@@ -1515,6 +1761,8 @@ export function officeAt(
     readonly partTypes?: readonly PartType[];
     /** Режим «Рынок заказов». */
     readonly market?: boolean;
+    /** Прогрессия уровней: уровни, накладные, цена от уровня кабинета. */
+    readonly progression?: boolean;
   },
 ): OfficeBody {
   const until = input.minute ?? input.shift * SHIFT_MINUTES;
@@ -1527,6 +1775,7 @@ export function officeAt(
       horizonShifts: input.horizonShifts,
       ...(input.partTypes === undefined ? {} : { partTypes: input.partTypes }),
       ...(input.market === undefined ? {} : { market: input.market }),
+      ...(input.progression === undefined ? {} : { progression: input.progression }),
     }),
     until,
   );

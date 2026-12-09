@@ -5,7 +5,7 @@
  * Штраф может опустить остаток ниже нуля: отказ по нехватке относится
  * к покупке и материалу, их проверяет вызывающий до списания.
  */
-export type SpendReason = 'material' | 'purchase' | 'penalty';
+export type SpendReason = 'material' | 'purchase' | 'penalty' | 'upgrade' | 'overhead';
 
 export type MoneyReason = SpendReason | 'payment';
 
@@ -24,7 +24,7 @@ export interface Account {
   readonly lines: readonly LedgerLine[];
 }
 
-const SPEND: readonly SpendReason[] = ['material', 'purchase', 'penalty'];
+const SPEND: readonly SpendReason[] = ['material', 'purchase', 'penalty', 'upgrade', 'overhead'];
 
 export function openAccount(opening: number): Account {
   if (!Number.isInteger(opening) || opening < 0) {

@@ -14,7 +14,7 @@ import { createShop } from '../plant/state.ts';
 import { INCOMING_ARRIVAL, INCOMING_DUE, ordersFor } from '../run/catalog.ts';
 import { EXPECTED } from '../run/levels.ts';
 import { runStand, type RunResult } from '../run/run.ts';
-import { waitingOf } from '../ui/src/lib/waiting.ts';
+import { waitingOf } from '../plant/waiting.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 

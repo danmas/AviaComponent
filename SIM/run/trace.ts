@@ -90,7 +90,9 @@ export interface TraceDecisionEvent {
     | 'take-order'
     | 'reject-order'
     | 'launch-order'
-    | 'buy-machine';
+    | 'buy-machine'
+    | 'upgrade-area'
+    | 'upgrade-office';
   readonly batchId: string;
   readonly appliedAt: number;
   readonly rank: number | null;
@@ -229,6 +231,8 @@ export type TraceDecision =
         | 'reject-order'
         | 'launch-order'
         | 'buy-machine'
+        | 'upgrade-area'
+        | 'upgrade-office'
         | 'priority';
       readonly subject: string;
       readonly action: string;
