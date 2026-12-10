@@ -29,6 +29,17 @@ import isoQcLvl2Img from '../assets/images/iso_qc_lvl2_1796723055591.jpg';
 import isoQcLvl4Img from '../assets/images/iso_qc_lvl4_1796723057817.jpg';
 import isoQcLvl5Img from '../assets/images/iso_qc_lvl5_1796713159742.jpg';
 import isoQcImg from '../assets/images/iso_qc_inspector_1796660381879.jpg';
+import isoQcDeskImg from '../assets/images/iso_qc_lvl3_desk_new.jpg';
+import isoFinalLvl1Img from '../assets/images/iso_final_lvl1_new.jpg';
+import isoFinalLvl2Img from '../assets/images/iso_final_lvl2_new.jpg';
+import isoFinalLvl3Img from '../assets/images/iso_final_lvl3_new.jpg';
+import isoFinalLvl4Img from '../assets/images/iso_final_lvl4_new.jpg';
+import isoFinalLvl5Img from '../assets/images/iso_final_lvl5_new.jpg';
+import isoTestLvl1Img from '../assets/images/iso_test_lvl1_new.jpg';
+import isoTestLvl2Img from '../assets/images/iso_test_lvl2_new.jpg';
+import isoTestLvl3Img from '../assets/images/iso_test_lvl3_new.jpg';
+import isoTestLvl4Img from '../assets/images/iso_test_lvl4_new.jpg';
+import isoTestLvl5Img from '../assets/images/iso_test_lvl5_new.jpg';
 import isoWarehouseLvl1Img from '../assets/images/iso_warehouse_lvl1_1796713160814.jpg';
 import isoWarehouseLvl2Img from '../assets/images/iso_warehouse_lvl2_1796723057847.jpg';
 import isoWarehouseLvl4Img from '../assets/images/iso_warehouse_lvl4_1796723061330.jpg';
@@ -38,7 +49,7 @@ import type { AreaSnapshot } from '../engine/replayEngine';
 import type { OfficeState } from '../types/sim';
 
 export type MachineTier = 1 | 2 | 3 | 4 | 5;
-export type MachineLineId = 'lathe' | 'mill' | 'furnace' | 'bench' | 'qc' | 'warehouse' | 'office';
+export type MachineLineId = 'lathe' | 'mill' | 'furnace' | 'bench' | 'test' | 'qc' | 'warehouse' | 'office';
 
 export const ALL_MACHINE_TIERS: MachineTier[] = [1, 2, 3, 4, 5];
 
@@ -47,6 +58,8 @@ export interface MachineTierPreviewMap {
   mill: MachineTier;
   furnace: MachineTier;
   bench: MachineTier;
+  /** Испытательный стенд: свой набор картинок, отдельно от окончательного контроля. */
+  test: MachineTier;
   qc: MachineTier;
   warehouse: MachineTier;
   office: MachineTier;
@@ -57,6 +70,7 @@ export const DEFAULT_MACHINE_TIERS: MachineTierPreviewMap = {
   mill: 3,
   furnace: 3,
   bench: 3,
+  test: 3,
   qc: 3,
   warehouse: 3,
   office: 3,
@@ -361,71 +375,140 @@ export const MACHINE_TIER_CATALOG: MachineTierLine[] = [
     ],
   },
   {
-    lineId: 'qc',
+    lineId: 'test',
     category: 'support',
     areaId: 'area-test',
-    title: 'Испытательный стенд и ОТК',
-    subtitle: 'От весов с гирьками и красной печати до 3D-лазерной голографической метрологии',
+    title: 'Испытательный стенд',
+    subtitle: 'От ручного пресса и манометров до голографической камеры испытаний',
+    tiers: [
+      {
+        lineId: 'test',
+        tier: 1,
+        name: 'Стол испытаний «Пресс-1»',
+        tierLabel: 'Уровень 1 · Базовый',
+        eraLabel: 'Ручной пресс и манометры',
+        description:
+          'Деревянный стол с ручным гидравлическим прессом, двумя латунными манометрами, аналоговым мультиметром и тисками.',
+        humorNote: 'Стрелки дрожат так, что кажется, будто деталь дышит.',
+        image: isoTestLvl1Img,
+        fileName: 'iso_test_lvl1_new.jpg',
+      },
+      {
+        lineId: 'test',
+        tier: 2,
+        name: 'Угол «Осциллограф-2»',
+        tierLabel: 'Уровень 2 · Цеховой',
+        eraLabel: 'Гидропресс и ЭЛТ-осциллограф',
+        description:
+          'Цеховой угол с гидравлическим прессом, ламповым осциллографом, настенными манометрами и гранитной плитой.',
+        humorNote: 'Зелёная синусоида завораживает всех, кто проходит мимо.',
+        image: isoTestLvl2Img,
+        fileName: 'iso_test_lvl2_new.jpg',
+      },
+      {
+        lineId: 'test',
+        tier: 3,
+        name: 'Стенд «Пресс-3»',
+        tierLabel: 'Уровень 3 · Флагман',
+        eraLabel: 'Гидропресс и осциллограф',
+        description:
+          'Испытательный угол с мощным гидравлическим прессом, манометрами и осциллографом. Деталь проверяется под нагрузкой.',
+        humorNote: 'Пресс гудит так, что в ОТК слышно, что партия уже на подходе.',
+        image: isoTestLvl3Img,
+        fileName: 'iso_test_lvl3_new.jpg',
+      },
+      {
+        lineId: 'test',
+        tier: 4,
+        name: 'КИМ «Микрон-4»',
+        tierLabel: 'Уровень 4 · Суперсовременный',
+        eraLabel: 'Координатная машина с лазером',
+        description:
+          'Высокоточная координатно-измерительная машина с лазерным щупом и оператором у голографического экрана.',
+        humorNote: 'Измеряет деталь быстрее, чем директор успевает спросить «ну как?».',
+        image: isoTestLvl4Img,
+        fileName: 'iso_test_lvl4_new.jpg',
+      },
+      {
+        lineId: 'test',
+        tier: 5,
+        name: 'Камера «Голо-5»',
+        tierLabel: 'Уровень 5 · Футуристический',
+        eraLabel: 'Голографическая испытательная камера',
+        description:
+          'Футуристическая камера с голографическим куполом, лазерным сканированием и панелями с осциллограммами.',
+        humorNote: 'Деталь внутри купола выглядит как экспонат в музее будущего.',
+        image: isoTestLvl5Img,
+        fileName: 'iso_test_lvl5_new.jpg',
+      },
+    ],
+  },
+  {
+    lineId: 'qc',
+    category: 'support',
+    areaId: 'area-final',
+    title: 'Окончательный контроль',
+    subtitle: 'От стола с лупой и красной печатью до голографической приёмки',
     tiers: [
       {
         lineId: 'qc',
         tier: 1,
         name: 'Стол ОТК «Лупа-1»',
         tierLabel: 'Уровень 1 · Базовый',
-        eraLabel: 'Манометры, весы и штамп',
+        eraLabel: 'Лупа, весы и штамп',
         description:
-          'Деревянный стол приёмки с латунными манометрами, чашечными весами, лупой на кронштейне, журналом и красной печатью.',
+          'Деревянный стол приёмки с лупой на кронштейне, чашечными весами, журналом и красной печатью.',
         humorNote: 'Штамп «ГОДЕН» ставится с таким стуком, что слышно даже в бухгалтерии.',
-        image: isoQcLvl1Img,
-        fileName: 'iso_qc_lvl1_1796713158782.jpg',
+        image: isoFinalLvl1Img,
+        fileName: 'iso_final_lvl1_new.jpg',
       },
       {
         lineId: 'qc',
         tier: 2,
-        name: 'Стенд «Пресс-2М»',
+        name: 'Угол ОТК «Калибр-2»',
         tierLabel: 'Уровень 2 · Цеховой',
-        eraLabel: 'Гидропресс, ЭЛТ-осциллограф и плита',
+        eraLabel: 'Лампа, штангенциркуль и лотки',
         description:
-          'Цеховой угол испытаний с гидравлическим прессом, манометрами, ламповым осциллографом и поверочной гранитной плитой.',
-        humorNote: 'Зелёная синусоида на экране завораживает всех, кто проходит мимо.',
-        image: isoQcLvl2Img,
-        fileName: 'iso_qc_lvl2_1796723055591.jpg',
+          'Цеховой угол окончательного контроля с лампой-лупой, лотками деталей, штангенциркулем и штампом.',
+        humorNote: 'Контролёр находит царапину раньше, чем мастер успевает сказать «готово».',
+        image: isoFinalLvl2Img,
+        fileName: 'iso_final_lvl2_new.jpg',
       },
       {
         lineId: 'qc',
         tier: 3,
-        name: 'Стенд «Осциллограф-3»',
+        name: 'Стол ОТК «Штамп-3»',
         tierLabel: 'Уровень 3 · Флагман',
-        eraLabel: 'Приборный стенд и контролёр',
+        eraLabel: 'Приёмка: лупа, журнал и красная печать',
         description:
-          'Классический испытательный стенд с осциллографом, датчиками давления и придирчивым инспектором ОТК.',
-        humorNote: 'Найдёт царапину в три микрона даже в полной темноте.',
-        image: isoQcImg,
-        fileName: 'iso_qc_inspector_1796660381879.jpg',
+          'Стол окончательного контроля с лупой, журналом приёмки, штангенциркулем и красным штампом «ГОДЕН».',
+        humorNote: 'Штамп ставится так громко, что в соседнем цехе думают, что это пресс.',
+        image: isoFinalLvl3Img,
+        fileName: 'iso_final_lvl3_new.jpg',
       },
       {
         lineId: 'qc',
         tier: 4,
-        name: 'КИМ-портал «Микрон-4»',
+        name: 'Кабина «Микрон-4»',
         tierLabel: 'Уровень 4 · Суперсовременный',
-        eraLabel: 'Координатная машина с рубиновым щупом',
+        eraLabel: 'Лазерный микрометр и голограмма',
         description:
-          'Высокоточная координатно-измерительная машина на чёрном граните с лазерным сканером и 3D-станцией инженера.',
-        humorNote: 'Измеряет точность до доли микрона и распечатывает паспорт быстрее принтера.',
-        image: isoQcLvl4Img,
-        fileName: 'iso_qc_lvl4_1796723057817.jpg',
+          'Кабина визуального контроля с лазерным микрометром, голографической проекцией детали и столом приёмки.',
+        humorNote: 'Голограмма показывает царапину раньше, чем контролёр берёт лупу.',
+        image: isoFinalLvl4Img,
+        fileName: 'iso_final_lvl4_new.jpg',
       },
       {
         lineId: 'qc',
         tier: 5,
-        name: 'Сканер-купол «Спектр-5»',
+        name: 'Приёмка «Голо-5»',
         tierLabel: 'Уровень 5 · Футуристический',
-        eraLabel: '3D-лазерный рентген-контроль',
+        eraLabel: 'Голографическая приёмка',
         description:
-          'Хрустальный испытательный купол с объёмной лазерной сеткой, парящим зондом-сканером и голографическими графиками.',
-        humorNote: 'Просвечивает деталь до каждого атома — обмануть ОТК теперь физически невозможно.',
-        image: isoQcLvl5Img,
-        fileName: 'iso_qc_lvl5_1796713159742.jpg',
+          'Футуристический стол окончательного контроля с парящей моделью детали, лазерным кольцом и цифровым штампом.',
+        humorNote: 'Штамп «ГОДЕН» теперь светится — и всё равно слышно на весь цех.',
+        image: isoFinalLvl5Img,
+        fileName: 'iso_final_lvl5_new.jpg',
       },
     ],
   },
@@ -702,11 +785,14 @@ export function getAreaDioramaVisual(
       tier: asset?.tier ?? tiers.bench,
     };
   }
+  // Испытания и окончательный контроль — два разных участка с разными наборами
+  // картинок. Раньше оба брали линию 'qc', и на схеме цеха стояла одна и та же
+  // картинка: участки выглядели одним и тем же местом.
   if (id.includes('test') || name.includes('испыт') || name.includes('стенд')) {
-    const asset = resolveTieredMachineAsset('qc', tiers.qc);
+    const asset = resolveTieredMachineAsset('test', tiers.qc);
     const resolvedTier = asset?.tier ?? tiers.qc;
     return {
-      image: asset?.image ?? isoQcImg,
+      image: asset?.image ?? isoTestLvl3Img,
       objectPosition: resolvedTier === 3 ? '28% 50%' : 'center 48%',
       nickName: `Стенд · Ур.${resolvedTier}`,
       accentHex: '#c084fc',
@@ -717,7 +803,7 @@ export function getAreaDioramaVisual(
     const asset = resolveTieredMachineAsset('qc', tiers.qc);
     const resolvedTier = asset?.tier ?? tiers.qc;
     return {
-      image: asset?.image ?? isoQcImg,
+      image: asset?.image ?? isoFinalLvl3Img,
       objectPosition: resolvedTier === 3 ? '76% 45%' : 'center 52%',
       nickName: `ОТК · Ур.${resolvedTier}`,
       accentHex: '#a78bfa',
