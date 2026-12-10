@@ -357,6 +357,8 @@ export interface OfficeAreaLoad {
   coverage?: number;
   machinesCount?: number;
   queuedPieces?: number;
+  /** Уровень участка от 1 до 5. При выключенной прогрессии сервер отдаёт 1. */
+  level?: number;
 }
 
 /**
@@ -413,6 +415,12 @@ export interface OfficeState {
   purchases: OfficePurchaseItem[];
   orders: OfficeOrder[];
   areas: OfficeAreaLoad[];
+  /** Уровень кабинета директора от 1 до 5. */
+  officeLevel?: number;
+  /** Включены ли накладные расходы. */
+  overheadOn?: boolean;
+  /** Неоплаченные накладные: из-за них оплата приходит не полностью. */
+  overheadDebt?: number;
   outcome: FilmOutcome | null;
   journal: Array<{
     at: number;

@@ -439,10 +439,14 @@ export async function buildApp(
         required: ['type', 'at'],
         additionalProperties: false,
         properties: {
-          type: { type: 'string' },
+          type: {
+            type: 'string',
+            description:
+              'Действие кабинета: take, reject, buy, launch, upgrade-area, upgrade-office.',
+          },
           offerId: { type: 'string' },
           term: { type: 'string' },
-          areaId: { type: 'string' },
+          areaId: { type: 'string', description: 'Участок. Нужен для buy и upgrade-area.' },
           typeId: { type: 'string' },
           orderId: { type: 'string' },
           at: { type: 'integer', minimum: 0 },

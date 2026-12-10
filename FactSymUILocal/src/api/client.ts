@@ -263,6 +263,8 @@ export class SimApiClient {
     overlay?: string;
     endless?: boolean;
     market?: boolean;
+    /** Прогрессия: уровни участков, накладные, цена от уровня кабинета. */
+    progressionMode?: boolean;
   }): Promise<{
     apiVersion: string;
     id: string;
@@ -278,6 +280,7 @@ export class SimApiClient {
         overlay: params.overlay ?? 'incoming',
         endless: params.endless ?? false,
         ...(params.market === undefined ? {} : { market: params.market }),
+        ...(params.progressionMode === undefined ? {} : { progressionMode: params.progressionMode }),
       }),
     });
   }

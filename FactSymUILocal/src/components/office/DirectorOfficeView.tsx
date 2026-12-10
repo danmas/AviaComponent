@@ -369,6 +369,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
         overlay: 'incoming',
         endless: true,
         market: useMarket,
+        progressionMode: true,
       });
       const liveOffice = await simApi.getOffice(created.id);
       setLiveSessionId(created.id);
@@ -404,6 +405,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
           overlay: 'incoming',
           endless: true,
           market: true,
+          progressionMode: true,
         });
         const liveOffice = await simApi.getOffice(created.id);
         if (cancelled) return;
@@ -1761,7 +1763,14 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
               <h2 className="text-xs font-mono uppercase tracking-wider text-slate-300">
                 Сводная загрузка участков (числом)
               </h2>
-              <span className="text-[10px] font-mono text-slate-500">без очередей</span>
+              <span className="text-[10px] font-mono text-slate-500">
+                {office.officeLevel !== undefined && `кабинет Ур.${office.officeLevel} · `}
+                {office.overheadOn
+                  ? office.overheadDebt
+                    ? `долг накладных: ${Math.round(office.overheadDebt).toLocaleString('ru-RU')} ₽`
+                    : 'накладные: списываются за смену'
+                  : 'без очередей'}
+              </span>
             </div>
             <div className="p-3.5 grid grid-cols-2 gap-2">
               {office.areas.map((a) => {
@@ -1772,7 +1781,12 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
                     className="border border-slate-800 bg-[#070A12] px-3 py-2 font-mono"
                   >
                     <div className="flex items-center justify-between text-[11px]">
-                      <span className="text-slate-300 truncate">{a.areaName}</span>
+                      <span className="text-slate-300 truncate">
+                        {a.areaName}
+                        {a.level !== undefined && (
+                          <span className="text-[10px] text-violet-300 ml-1.5">Ур.{a.level}</span>
+                        )}
+                      </span>
                       <span className="text-cyan-300 font-bold tabular-nums">{loadPct}%</span>
                     </div>
                     <div className="h-1 bg-slate-800 mt-1.5 overflow-hidden">

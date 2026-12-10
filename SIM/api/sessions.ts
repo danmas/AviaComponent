@@ -968,7 +968,18 @@ function officeCommand(input: OfficeActInput, at: number, market: boolean): Game
   if (input.type === 'launch') {
     return { type: 'launch', orderId: requiredText(input.orderId, 'Запуск требует заявку.'), at };
   }
-  throw new ApiError(400, 'Решение кабинета: взять, отклонить, купить или запустить.');
+  // Апгрейды уровней: модель их умеет с самого начала, но наружу они не
+  // выходили, и поднять уровень участка через экран было нельзя.
+  if (input.type === 'upgrade-area') {
+    return { type: 'upgrade-area', areaId: requiredText(input.areaId, 'Апгрейд участка требует участок.'), at };
+  }
+  if (input.type === 'upgrade-office') {
+    return { type: 'upgrade-office', at };
+  }
+  throw new ApiError(
+    400,
+    'Решение кабинета: взять, отклонить, купить, запустить или улучшить участок либо кабинет.',
+  );
 }
 
 export function createSessionStore(): SessionStore {

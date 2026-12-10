@@ -259,6 +259,12 @@ export interface OfficeArea {
   readonly areaName: string;
   readonly load: number;
   readonly coverage: number;
+  /**
+   * Уровень участка от 1 до 5. При выключенной прогрессии — 1, а не
+   * отсутствие поля: экран не должен заводить второе правило «нет поля —
+   * значит нет уровней».
+   */
+  readonly level: Level;
 }
 
 export interface OfficeOutcome {
@@ -292,6 +298,12 @@ export interface OfficeBody {
   readonly purchases: readonly OfficePurchase[];
   readonly orders: readonly OfficeOrder[];
   readonly areas: readonly OfficeArea[];
+  /** Уровень кабинета директора от 1 до 5. */
+  readonly officeLevel: Level;
+  /** Включены ли накладные расходы: без флага экран не рисует долг. */
+  readonly overheadOn: boolean;
+  /** Неоплаченные накладные: из-за них очередная оплата приходит не полностью. */
+  readonly overheadDebt: number;
   readonly outcome: OfficeOutcome | null;
   readonly journal: readonly OfficeJournalLine[];
   /** Склад готовой продукции: сколько занято и кто ждёт заказчика. */
@@ -1497,8 +1509,11 @@ function areaRows(state: GameState, minute: number): OfficeArea[] {
     if (area.role.role !== 'processing') {
       continue;
     }
+    // Уровень берём из партии: при выключенной прогрессии его нет, и экран
+    // получает первый — иначе пришлось бы заводить на экране второе правило.
+    const areaLevel = state.areaLevels[area.areaId] ?? 1;
     if (shop === null) {
-      rows.push({ areaId: area.areaId, areaName: area.areaName, load: 0, coverage: 0 });
+      rows.push({ areaId: area.areaId, areaName: area.areaName, load: 0, coverage: 0, level: areaLevel });
       continue;
     }
     const units = shop.resources.filter((resource) => resource.areaId === area.areaId);
@@ -1514,6 +1529,7 @@ function areaRows(state: GameState, minute: number): OfficeArea[] {
       areaName: area.areaName,
       load: units.length === 0 ? 0 : busy / units.length,
       coverage: 1,
+      level: areaLevel,
     });
   }
   return rows;
@@ -1698,6 +1714,11 @@ export function officeOf(
       launchBlocked: order.phase === 'taken' ? launchRefusal(state, order, moment) : null,
     })),
     areas: areaRows(state, moment),
+    // Кабинет и накладные отдаются наружу тем же телом: без долга игрок не
+    // понимает, почему очередная оплата пришла не полностью.
+    officeLevel: state.officeLevel,
+    overheadOn: state.overheadOn,
+    overheadDebt: state.overheadDebt,
     outcome: finished ? outcomeOf(state) : null,
     journal: state.journal.map((row) => ({
       at: row.at,
@@ -1789,6 +1810,11 @@ export function officeAt(
     }),
     until,
   );
+  // Накладные за смены, граница которых пройдена к запрошенной минуте. Раньше
+  // они списывались только внутри replay, то есть лишь при наличии команды
+  // после границы: партия без действий не платила накладные, а стоило игроку
+  // что-то сделать — касса проседала на все прошедшие смены разом.
+  state = chargeOverhead(state, Math.floor(until / SHIFT_MINUTES));
   let warehouse: OfficeWarehouse = { capacity: CONTRACT_STAND.warehouseCapacity, stored: 0, filled: 0, orders: [] };
   const shift = input.minute === undefined
     ? input.shift
