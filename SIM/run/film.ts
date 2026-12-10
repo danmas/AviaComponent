@@ -12,6 +12,8 @@
  * Версия формата отдельная от версии HTTP: `apiVersion` — про пути и коды,
  * `filmVersion` — про поля слепка. Плеер обязан отвергать незнакомую версию.
  */
+import type { Finance } from './finance.ts';
+import { buildFinance, SUPPORTED_FILM_VERSIONS } from './finance.ts';
 import type { PartType } from '../plant/stand.ts';
 import type { PricePosition } from '../system/market.ts';
 import { standCatalog, machineTypeCatalog, type AreaCatalog } from '../plant/standView.ts';
@@ -27,7 +29,7 @@ import type { LevelName, OverlayName } from '../run/levels.ts';
  * Меняется, когда меняются поля слепка. Плеер сверяет её и отказывается
  * рисовать незнакомую версию: явный отказ лучше тихо неверной анимации.
  */
-export const FILM_VERSION = 1;
+export const FILM_VERSION = 2;
 
 export interface FilmMeta {
   readonly seed: number;
@@ -69,6 +71,8 @@ export interface Film {
   /** Кадры по границам выданных смен: точки перемотки. */
   readonly frames: Trace['frames'];
   readonly outcome: GameRecordOutcome;
+  /** Финансовая лента. В версии 1 отсутствует (трактуется как «данных нет»). */
+  readonly finance?: Finance;
 }
 
 export interface FilmInput {
@@ -144,6 +148,7 @@ export function buildFilm(input: FilmInput): Film {
     events: trace.events,
     frames: trace.frames,
     outcome: input.outcome,
+    finance: buildFinance(state.account),
   };
 }
 
@@ -154,10 +159,16 @@ export function buildFilm(input: FilmInput): Film {
  * справочника. Если событие ссылается на участок, которого в справочнике нет,
  * он нарисует `undefined` вместо «Токарная».
  */
-export function filmProblems(film: Film, knownVersion: number = FILM_VERSION): string[] {
+export function filmProblems(
+  film: Film,
+  knownVersions: readonly number[] = SUPPORTED_FILM_VERSIONS,
+): string[] {
   const problems: string[] = [];
-  if (film.filmVersion !== knownVersion) {
-    problems.push(`Формат фильма ${film.filmVersion} не поддерживается: плеер знает ${knownVersion}.`);
+  if (!knownVersions.includes(film.filmVersion)) {
+    const supported = knownVersions.join(', ');
+    problems.push(
+      `Формат фильма ${film.filmVersion} не поддерживается: плеер знает версии ${supported}.`,
+    );
     return problems;
   }
   const areas = new Set(film.areas.map((area) => area.areaId));

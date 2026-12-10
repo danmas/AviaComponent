@@ -576,6 +576,28 @@ export type TraceResponse = {
       readonly partIds: readonly string[];
     }[];
   }[];
+  readonly finance: {
+    readonly ledger: readonly {
+      readonly at: number;
+      readonly amount: number;
+      readonly reason: string;
+      readonly ref: string;
+      readonly balance: number;
+    }[];
+    readonly summary: {
+      readonly opening: number;
+      readonly income: number;
+      readonly expense: number;
+      readonly byReason: {
+        readonly payment: number;
+        readonly material: number;
+        readonly purchase: number;
+        readonly upgrade: number;
+        readonly overhead: number;
+        readonly penalty: number;
+      };
+    };
+  };
 };
 
 /** Схема `OfficeResponse` из openapi.json. */
@@ -594,6 +616,7 @@ export type OfficeResponse = {
       readonly pickupAt: number;
       readonly waiting: number;
       readonly pieces: number;
+      readonly payment: number;
     }[];
   };
   readonly money: {
@@ -653,7 +676,11 @@ export type OfficeResponse = {
     readonly areaName: string;
     readonly load: number;
     readonly coverage: number;
+    readonly level: number;
   }[];
+  readonly officeLevel: number;
+  readonly overheadOn: boolean;
+  readonly overheadDebt: number;
   readonly outcome: {
     readonly balance: number;
     readonly profit: number;
@@ -1001,6 +1028,28 @@ export type FilmResponse = {
     readonly missed: number;
     readonly penalties: number;
   };
+  readonly finance: {
+    readonly ledger: readonly {
+      readonly at: number;
+      readonly amount: number;
+      readonly reason: string;
+      readonly ref: string;
+      readonly balance: number;
+    }[];
+    readonly summary: {
+      readonly opening: number;
+      readonly income: number;
+      readonly expense: number;
+      readonly byReason: {
+        readonly payment: number;
+        readonly material: number;
+        readonly purchase: number;
+        readonly upgrade: number;
+        readonly overhead: number;
+        readonly penalty: number;
+      };
+    };
+  };
 };
 
 /** Схема `RewindResponse` из openapi.json. */
@@ -1096,7 +1145,11 @@ export type RewindResponse = {
       readonly areaName: string;
       readonly load: number;
       readonly coverage: number;
+      readonly level: number;
     }[];
+    readonly officeLevel: number;
+    readonly overheadOn: boolean;
+    readonly overheadDebt: number;
     readonly outcome: null;
     readonly journal: readonly {
       readonly at: number;

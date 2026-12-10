@@ -35,6 +35,7 @@ import {
   type PartType,
 } from '../plant/stand.ts';
 import { createShopFrom, type PlantState, type Resource } from '../plant/state.ts';
+import { buildFinance } from './finance.ts';
 import { spend, receive, openAccount, type Account, type SpendReason } from '../system/account.ts';
 import { emptyRecords, type AreaLoadRecord, type OrderRecord, type PlanDateRecord, type SystemRecords } from '../system/types.ts';
 import type { SimInstant } from '../contract/time.ts';
@@ -1453,6 +1454,7 @@ export function gameTrace(state: GameState, level: LevelName, overlay: OverlayNa
         appliedAt: row.at as number,
       })),
     frames,
+    finance: buildFinance(state.account),
   });
 }
 

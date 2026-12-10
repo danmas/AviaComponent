@@ -1,7 +1,27 @@
 export type MachineClass = 'discrete' | 'charge' | 'personnel';
 
 export type DesignVariantId = 'spatial' | 'thermal' | 'gantt';
-export type RouteView = 'shop' | 'office' | 'analytics';
+export type RouteView = 'shop' | 'office' | 'analytics' | 'finance';
+
+export interface FinanceLine {
+  readonly at: number;
+  readonly amount: number;
+  readonly reason: string;
+  readonly ref: string;
+  readonly balance: number;
+}
+
+export interface FinanceSummary {
+  readonly opening: number;
+  readonly income: number;
+  readonly expense: number;
+  readonly byReason: Readonly<Record<string, number>>;
+}
+
+export interface Finance {
+  readonly ledger: readonly FinanceLine[];
+  readonly summary: FinanceSummary;
+}
 
 /**
  * Режим экрана: что показывает время.
@@ -248,6 +268,8 @@ export interface FilmData {
   events: SimEvent[];
   frames?: TraceFrame[];
   outcome?: FilmOutcome;
+  /** Финансовая лента. Отсутствует у фильмов версии 1. */
+  finance?: Finance;
 }
 
 export interface TraceData {
@@ -290,6 +312,8 @@ export interface LoadedDataset {
    */
   liveSessionId?: string;
   outcome?: FilmOutcome;
+  /** Финансовая лента. Отсутствует у фильмов версии 1 и у следов без счёта. */
+  finance?: Finance;
 }
 
 export interface OfferTerm {

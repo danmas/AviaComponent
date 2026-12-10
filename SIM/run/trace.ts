@@ -1,4 +1,26 @@
 import { SHIFT_MINUTES } from '../contract/time.ts';
+
+import { buildFinance, type Finance } from './finance.ts';
+
+function emptyFinance(): Finance {
+  return {
+    ledger: [],
+    summary: {
+      opening: 0,
+      income: 0,
+      expense: 0,
+      byReason: {
+        payment: 0,
+        material: 0,
+        purchase: 0,
+        upgrade: 0,
+        overhead: 0,
+        penalty: 0,
+      },
+    },
+  };
+}
+
 import type { ShopCompletion, ShopStart } from '../plant/engine.ts';
 import type { OperationStatus, PlantBatch, PlantOperation, Resource } from '../plant/state.ts';
 import type { Part, PartEvent } from '../plant/part.ts';
@@ -206,6 +228,8 @@ export interface Trace {
   readonly meta: TraceMeta;
   readonly events: readonly TraceEvent[];
   readonly frames: readonly TraceFrame[];
+  /** Финансовая лента и сводка. Собирается из account.lines того же прогона. */
+  readonly finance: Finance;
 }
 
 export type TraceDecision =
@@ -272,6 +296,8 @@ export interface TraceBuildInput {
   readonly completions: readonly ShopCompletion[];
   readonly decisions: readonly TraceDecision[];
   readonly frames: readonly TraceFrameSource[];
+  /** Финансовая лента. Собирается снаружи из account.lines. Для следов без счёта — отсутствует. */
+  readonly finance?: import('./finance.ts').Finance;
 }
 
 interface SortKey {
@@ -783,5 +809,6 @@ export function buildTrace(input: TraceBuildInput): Trace {
     },
     events: tagged.map((row) => row.event),
     frames: input.frames.map(frameOf),
+    finance: input.finance ?? emptyFinance(),
   };
 }

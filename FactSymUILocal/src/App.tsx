@@ -27,6 +27,7 @@ import {
 } from './utils/gameAssets';
 import { AlertCenterDrawer } from './components/alerts/AlertCenterDrawer';
 import { AnalyticsView } from './components/analytics/AnalyticsView';
+import { FinanceView } from './components/finance/FinanceView';
 import { DirectorOfficeView } from './components/office/DirectorOfficeView';
 import { GanttFlowView } from './components/shop/GanttFlowView';
 import { MachineDetailModal } from './components/shop/MachineDetailModal';
@@ -57,6 +58,7 @@ function parseHashRoute(): RouteView {
   const hash = window.location.hash.replace(/^#\/?/, '').split('?')[0];
   if (hash === 'office') return 'office';
   if (hash === 'analytics') return 'analytics';
+  if (hash === 'finance') return 'finance';
   return 'shop';
 }
 
@@ -646,6 +648,19 @@ export default function App() {
             <Activity className="w-3.5 h-3.5" />
             <span>Прогноз и аналитика</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('finance')}
+            className={`px-3.5 py-2 text-xs font-medium flex items-center gap-1.5 border-l border-slate-800 whitespace-nowrap transition-colors ${
+              route === 'finance'
+                ? 'bg-cyan-500/20 text-cyan-200 border-b-2 border-cyan-400'
+                : 'text-slate-400 hover:text-slate-100'
+            }`}
+          >
+            <Activity className="w-3.5 h-3.5" />
+            <span>Финансы</span>
+          </button>
         </nav>
 
         {/* Right: Theme Switcher + Alerts Utility */}
@@ -848,7 +863,9 @@ export default function App() {
               />
             </div>
 
-            {route === 'analytics' ? (
+            {route === 'finance' ? (
+              <FinanceView finance={dataset?.finance} />
+            ) : route === 'analytics' ? (
           <>
             <PlaybackBar
               index={timelineIndex}

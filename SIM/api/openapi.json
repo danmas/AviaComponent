@@ -3127,11 +3127,102 @@
                 "shift"
               ]
             }
+          },
+          "finance": {
+            "type": "object",
+            "properties": {
+              "ledger": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "integer"
+                    },
+                    "amount": {
+                      "type": "integer"
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "balance": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "amount",
+                    "at",
+                    "balance",
+                    "reason",
+                    "ref"
+                  ]
+                }
+              },
+              "summary": {
+                "type": "object",
+                "properties": {
+                  "opening": {
+                    "type": "integer"
+                  },
+                  "income": {
+                    "type": "integer"
+                  },
+                  "expense": {
+                    "type": "integer"
+                  },
+                  "byReason": {
+                    "type": "object",
+                    "properties": {
+                      "payment": {
+                        "type": "integer"
+                      },
+                      "material": {
+                        "type": "integer"
+                      },
+                      "purchase": {
+                        "type": "integer"
+                      },
+                      "upgrade": {
+                        "type": "integer"
+                      },
+                      "overhead": {
+                        "type": "integer"
+                      },
+                      "penalty": {
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "material",
+                      "overhead",
+                      "payment",
+                      "penalty",
+                      "purchase",
+                      "upgrade"
+                    ]
+                  }
+                },
+                "required": [
+                  "byReason",
+                  "expense",
+                  "income",
+                  "opening"
+                ]
+              }
+            },
+            "required": [
+              "ledger",
+              "summary"
+            ]
           }
         },
         "required": [
           "apiVersion",
           "events",
+          "finance",
           "frames",
           "meta"
         ]
@@ -3182,10 +3273,14 @@
                     },
                     "pieces": {
                       "type": "integer"
+                    },
+                    "payment": {
+                      "type": "integer"
                     }
                   },
                   "required": [
                     "orderId",
+                    "payment",
                     "pickupAt",
                     "pieces",
                     "stockedAt",
@@ -3434,15 +3529,28 @@
                 },
                 "coverage": {
                   "type": "integer"
+                },
+                "level": {
+                  "type": "integer"
                 }
               },
               "required": [
                 "areaId",
                 "areaName",
                 "coverage",
+                "level",
                 "load"
               ]
             }
+          },
+          "officeLevel": {
+            "type": "integer"
+          },
+          "overheadOn": {
+            "type": "boolean"
+          },
+          "overheadDebt": {
+            "type": "integer"
           },
           "outcome": {
             "type": "object",
@@ -3511,8 +3619,11 @@
           "minute",
           "money",
           "offers",
+          "officeLevel",
           "orders",
           "outcome",
+          "overheadDebt",
+          "overheadOn",
           "purchases",
           "shift",
           "warehouse"
@@ -4870,6 +4981,96 @@
               "onTime",
               "penalties"
             ]
+          },
+          "finance": {
+            "type": "object",
+            "properties": {
+              "ledger": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "integer"
+                    },
+                    "amount": {
+                      "type": "integer"
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "balance": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "amount",
+                    "at",
+                    "balance",
+                    "reason",
+                    "ref"
+                  ]
+                }
+              },
+              "summary": {
+                "type": "object",
+                "properties": {
+                  "opening": {
+                    "type": "integer"
+                  },
+                  "income": {
+                    "type": "integer"
+                  },
+                  "expense": {
+                    "type": "integer"
+                  },
+                  "byReason": {
+                    "type": "object",
+                    "properties": {
+                      "payment": {
+                        "type": "integer"
+                      },
+                      "material": {
+                        "type": "integer"
+                      },
+                      "purchase": {
+                        "type": "integer"
+                      },
+                      "upgrade": {
+                        "type": "integer"
+                      },
+                      "overhead": {
+                        "type": "integer"
+                      },
+                      "penalty": {
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "material",
+                      "overhead",
+                      "payment",
+                      "penalty",
+                      "purchase",
+                      "upgrade"
+                    ]
+                  }
+                },
+                "required": [
+                  "byReason",
+                  "expense",
+                  "income",
+                  "opening"
+                ]
+              }
+            },
+            "required": [
+              "ledger",
+              "summary"
+            ]
           }
         },
         "required": [
@@ -4878,6 +5079,7 @@
           "commands",
           "events",
           "filmVersion",
+          "finance",
           "frames",
           "machineTypes",
           "meta",
@@ -5262,15 +5464,28 @@
                     },
                     "coverage": {
                       "type": "integer"
+                    },
+                    "level": {
+                      "type": "integer"
                     }
                   },
                   "required": [
                     "areaId",
                     "areaName",
                     "coverage",
+                    "level",
                     "load"
                   ]
                 }
+              },
+              "officeLevel": {
+                "type": "integer"
+              },
+              "overheadOn": {
+                "type": "boolean"
+              },
+              "overheadDebt": {
+                "type": "integer"
               },
               "outcome": {
                 "type": "null",
@@ -5306,8 +5521,11 @@
               "minute",
               "money",
               "offers",
+              "officeLevel",
               "orders",
               "outcome",
+              "overheadDebt",
+              "overheadOn",
               "purchases",
               "shift",
               "warehouse"

@@ -12,7 +12,7 @@ import type {
 } from '../types/sim';
 
 const SUPPORTED_API_VERSION = 'v1';
-const SUPPORTED_FILM_VERSION = 1;
+const SUPPORTED_FILM_VERSIONS = [1, 2];
 
 export class ApiVersionError extends Error {
   constructor(message: string) {
@@ -66,9 +66,9 @@ export function validateAndBuildDatasetFromJson(
 
   const isFilm = 'filmVersion' in obj;
   if (isFilm) {
-    if (obj.filmVersion !== SUPPORTED_FILM_VERSION) {
+    if (!SUPPORTED_FILM_VERSIONS.includes(obj.filmVersion as number)) {
       throw new ApiVersionError(
-        `Неподдерживаемая версия слепка filmVersion="${String(obj.filmVersion)}". Требуется 1.`
+        `Неподдерживаемая версия слепка filmVersion="${String(obj.filmVersion)}". Требуется одна из: ${SUPPORTED_FILM_VERSIONS.join(', ')}.`
       );
     }
     const film = raw as FilmData;
@@ -92,6 +92,7 @@ export function validateAndBuildDatasetFromJson(
       shiftMinutes: film.meta?.shiftMinutes ?? 720,
       horizonShifts: film.meta?.horizonShifts ?? 12,
       outcome: film.outcome,
+      finance: film.finance,
     };
   }
 
