@@ -306,6 +306,14 @@ export interface OfficeWarehouseOrder {
   /** Через сколько минут заказчик приедет. Ноль — уже приехал. */
   readonly waiting: number;
   readonly pieces: number;
+  /**
+   * Сколько денег придёт, когда заказчик заберёт партию.
+   *
+   * Экран показывал «отгрузка через 360 мин» одной строкой на весь склад, и
+   * руководитель видел «отгружено», не понимая, почему касса стоит. Сумма
+   * нужна рядом с ожиданием: она и есть ответ на «где деньги».
+   */
+  readonly payment: number;
 }
 
 export interface OfficeWarehouse {
@@ -1731,12 +1739,14 @@ function warehouseAt(state: GameState, minute: number): OfficeWarehouse {
     const pieces = launched
       .find((order) => order.id === orderId)
       ?.lines.reduce((sum, line) => sum + line.pieces, 0) ?? 0;
+    const order = launched.find((item) => item.id === orderId);
     rows.push({
       orderId,
       stockedAt: pickup.stockedAt,
       pickupAt: pickup.pickupAt,
       waiting: Math.max(0, pickup.pickupAt - minute),
       pieces,
+      payment: order?.payment ?? 0,
     });
   }
   return {

@@ -505,7 +505,12 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
           // получать свежий след. Проверять здесь режим нельзя ещё и потому,
           // что сессию открывает сам кабинет: до первого снимка экран ещё не
           // знает о партии и не может считать себя в режиме `party`.
-          if (next.minute !== lastMinute && next.running) {
+          // Минута сменилась — перечитываем кабинет. Условие на `running`
+          // здесь нельзя: на паузе тоже меняется картина (свежая партия легла
+          // на склад, заказчик забрал предыдущую), и экран замирал на старом
+          // снимке до следующего пуска часов. Достаточно того, что минута
+          // другая: без неё запрос не нужен, с ней — всегда полезен.
+          if (next.minute !== lastMinute) {
             lastMinute = next.minute;
             const fresh = await simApi.getOffice(liveSessionId);
             if (!cancelled) {
@@ -1043,6 +1048,11 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
     setApiStatusMsg(`Сценарий «${sc.name}» сохранён автоматически. Партия сброшена к смене 1.`);
   };
 
+  /** Заказы, которые уже собраны и ждут приезда заказчика: где именно деньги. */
+  const waitingRows = (office.warehouse.orders ?? []).filter(
+    (row): row is Exclude<typeof row, string> => typeof row !== 'string' && row.waiting > 0
+  );
+  const waitingTotal = waitingRows.reduce((sum, row) => sum + (row.payment ?? 0), 0);
   const warehouseFillPct =
     office.warehouse.filled <= 1 && office.warehouse.stored > 0
       ? Math.round(office.warehouse.filled * 100)
@@ -1138,8 +1148,40 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
             <span className="text-sm font-normal text-slate-500">/ {office.warehouse.capacity}</span>
           </div>
           <div className="text-[11px] font-mono text-slate-400 mt-1">
-            Заполнено {warehouseFillPct}% · отгрузка через 360 мин
+            Заполнено {warehouseFillPct}%
+            {waitingRows.length === 0
+              ? ' · никто не ждёт заказчика'
+              : ` · ждут заказчика: ${waitingRows.length}`}
           </div>
+          {/* Ожидание оплаты. Без этих строк экран показывал «отгружено» и
+              молчал о том, что деньги придут только с приездом заказчика:
+              касса стояла, и ускорение выглядело сломанным. */}
+          {waitingRows.length > 0 && (
+            <div className="mt-2 space-y-1 border-t border-slate-800 pt-2">
+              {waitingRows.slice(0, 3).map((row) => (
+                <div
+                  key={row.orderId}
+                  className="flex items-baseline justify-between gap-2 text-[11px] font-mono"
+                >
+                  <span className="text-slate-300 truncate">{row.orderId}</span>
+                  <span className="text-slate-400 whitespace-nowrap">
+                    {row.pieces} шт · через {row.waiting} мин
+                  </span>
+                  <span className="text-emerald-300 font-semibold tabular-nums whitespace-nowrap">
+                    +{(row.payment ?? 0).toLocaleString('ru-RU')} ₽
+                  </span>
+                </div>
+              ))}
+              {waitingRows.length > 3 && (
+                <div className="text-[11px] font-mono text-slate-500">
+                  и ещё {waitingRows.length - 3}
+                </div>
+              )}
+              <div className="text-[11px] font-mono text-emerald-200/80">
+                ждёт оплаты: +{waitingTotal.toLocaleString('ru-RU')} ₽
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="p-4 flex flex-col justify-between bg-[#0E1525]">

@@ -399,6 +399,8 @@ export interface OfficeState {
           pickupAt: number;
           waiting: number;
           pieces: number;
+          /** Сколько придёт в кассу, когда заказчик заберёт партию. */
+          payment?: number;
         }
     >;
   };
