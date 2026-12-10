@@ -19,7 +19,7 @@ import {
 import { buildFilm, type Film } from '../run/film.ts';
 import type { PartType } from '../plant/stand.ts';
 import { ordersFor } from '../run/catalog.ts';
-import { gameTrace, officeAt, outcomeSnapshot, replay, settle, shopAt, type GameCommand, type OfficeBody } from '../run/game.ts';
+import { gameTrace, officeAt, outcomeSnapshot, replay, settle, shopAt, traceAt, type GameCommand, type OfficeBody } from '../run/game.ts';
 import { readRecord, recordOf, type GameRecord, type GameRecordOutcome } from '../run/record.ts';
 import { EXPECTED, LEVEL_NAMES, OVERLAY_NAMES, type LevelName, type OverlayName } from '../run/levels.ts';
 import { type OrderChoice } from '../run/run.ts';
@@ -1395,7 +1395,10 @@ export function createSessionStore(): SessionStore {
         horizonShifts: session.horizonShifts,
         market: session.market,
       });
-      return gameTrace(state, session.level, session.overlay);
+      // След должен видеть те же деньги, что и кабинет на той же минуте:
+      // иначе накладные, посчитанные по времени, остаются за бортом ленты —
+      // касса в кабинете 12 000, а в следе 15 000 и ни одной записи.
+      return traceAt(state, session.currentShift, session.level, session.overlay);
     },
 
     record(id) {
@@ -1430,7 +1433,11 @@ export function createSessionStore(): SessionStore {
       // кадры из него взять нельзя — прежний код падал с
       // «Cannot read properties of undefined (reading 'batches')».
       if (session.endless) {
-        return gameTrace(
+        // Деньги следа должны совпадать с кассой кабинета на той же минуте.
+        // `replay` знает только команды, а накладные начисляются по времени:
+        // без traceAt лента показывала 9 128 при кассе 7 628 и ни одной
+        // записи о накладных за пройденные смены.
+        return traceAt(
           replay(session.gameCommands, {
             partTypes: session.partTypes,
           progression: session.progression,
@@ -1438,6 +1445,7 @@ export function createSessionStore(): SessionStore {
             horizonShifts: session.horizonShifts,
             market: session.market,
           }),
+          session.currentShift,
           session.level,
           session.overlay,
         );

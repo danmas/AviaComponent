@@ -1394,6 +1394,21 @@ function gameRecords(state: GameState, shop: PlantState, boundary: number): Syst
  * След игрового цеха. Только запущенные заказы и парк игры.
  * `runStand` не вызывается: каталог стенда в кадр не входит.
  */
+/**
+ * След на запрошенную смену: те же деньги, что видит кабинет на той же минуте.
+ *
+ * Зачем отдельная функция: `gameTrace` строит след из состояния, полученного
+ * `replay`, а накладные и оплаты по времени начисляет `officeAt` уже после.
+ * Из-за этого лента расходилась с кассой — в кабинете 12 000, в следе 15 000
+ * и ни одной записи о накладных за две смены. Здесь порядок тот же, что в
+ * `officeAt`: replay → оплаты до минуты → накладные за пройденные смены.
+ */
+export function traceAt(state: GameState, shift: number, level: LevelName, overlay: OverlayName): Trace {
+  const until = shift * SHIFT_MINUTES;
+  const paid = collectPayments(state, until);
+  return gameTrace(chargeOverhead(paid, shift), level, overlay);
+}
+
 export function gameTrace(state: GameState, level: LevelName, overlay: OverlayName): Trace {
   // Кадры смен собираются из одного прогона: цех останавливается на каждой
   // границе и отдаёт снимок. Раньше на каждую смену прогонялся весь цех

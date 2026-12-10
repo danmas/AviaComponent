@@ -23,7 +23,7 @@ const RUN_FIXTURE = path.join(root, 'test', 'fixtures', 'run-clean-none-20261126
 // Причина — sim-charge-full/ETALONS.md.
 // Считается без `apiVersion`: поле добавляет уровень API, а не сборка следа.
 // Полный размер файла на 18 байт больше — не путать со значением `traceBytes()`.
-const TRACE_BYTES = 172969;
+const TRACE_BYTES = 173128;
 
 // Файл примера пересобирается этим же прогоном: `reference` играет без решений,
 // и в кадры теперь попадают только операции, открытые к границе смены.

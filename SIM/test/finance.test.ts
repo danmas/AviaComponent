@@ -8,7 +8,7 @@ import test from 'node:test';
 import { openAccount, receive, spend } from '../system/account.ts';
 import { buildFinance, SUPPORTED_FILM_VERSIONS } from '../run/finance.ts';
 import { FILM_VERSION, buildFilm, filmProblems, type Film } from '../run/film.ts';
-import { outcomeSnapshot, replay, settle } from '../run/game.ts';
+import { officeAt, outcomeSnapshot, replay, settle, traceAt } from '../run/game.ts';
 
 test('balance каждой записи — накопительная сумма от opening', () => {
   let account = openAccount(1000);
@@ -120,5 +120,41 @@ test('LedgerLine не содержит поля balance (остаток толь
   assert.equal(typeof account.balance, 'number');
   for (const line of account.lines) {
     assert.equal('balance' in line, false);
+  }
+});
+
+test('след на смене видит накладные по времени и совпадает с кассой кабинета', () => {
+  // Регресс: `gameTrace` строил след из состояния `replay`, а накладные
+  // начисляет `officeAt` уже после. Лента показывала остаток 9 128 при
+  // кассе 7 628 и ни одной записи о накладных за пройденные смены.
+  const commands = [
+    { type: 'take' as const, offerId: 'offer-1', term: 'mid' as const, at: 0 },
+    { type: 'launch' as const, orderId: 'offer-1', at: 0 },
+  ];
+  const state = replay(commands, { seed: 42, horizonShifts: 12, progression: true });
+  const shift = 2;
+  const until = shift * 720;
+
+  const office = officeAt(commands, {
+    seed: 42,
+    horizonShifts: 12,
+    progression: true,
+    shift,
+    minute: until,
+  });
+  const trace = traceAt(state, shift, 'clean', 'incoming');
+  const ledger = trace.finance.ledger;
+  const last = ledger.length === 0 ? trace.finance.summary.opening : ledger.at(-1)!.balance;
+
+  assert.equal(last, office.money.balance, 'остаток в следе и кассе кабинета расходится');
+  assert.ok(
+    ledger.some((line) => line.reason === 'overhead'),
+    'в ленте нет накладных за пройденные смены',
+  );
+  // Balance каждой записи — накопительная сумма от opening.
+  let running = trace.finance.summary.opening;
+  for (const line of ledger) {
+    running += line.amount;
+    assert.equal(line.balance, running);
   }
 });

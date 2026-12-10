@@ -280,6 +280,8 @@ export interface TraceData {
   };
   events: SimEvent[];
   frames?: TraceFrame[];
+  /** Финансовая лента. Приходит в следе с сервера, начиная с версии фильма 2. */
+  finance?: Finance;
 }
 
 export interface LoadedDataset {

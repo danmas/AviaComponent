@@ -585,6 +585,9 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
         // выдуманной 360, иначе цех пуст при живых партиях. При повторной
         // синхронизации минуту не навязываем — её уже ведёт серверный таймер.
         startMinute: firstSync ? office.minute : undefined,
+        // Финансовая лента приходит в том же ответе следа. Без неё страница
+        // «Финансы» в живой партии писала «данных нет», хотя они есть.
+        finance: trace.finance,
       });
     } catch {
       // Fall back to current dataset if live trace fetch fails
