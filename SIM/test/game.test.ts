@@ -288,8 +288,11 @@ test('материал заказа равен материалу предлож
   assert.ok(offer8);
   const price = materialCost(offer8.lines, PRICE_CATALOG);
 
-  // Денег заведомо не хватает: цена материала выше стартового счёта.
-  let state = openGame({ fleet: FULL });
+  // Денег заведомо не хватает: счёт ниже цены материала на один рубль.
+  // Числом от OPENING_BALANCE не опираемся — после подъёма стартового капитала
+  // до 45 000 материал offer-8 стал доступен, и прежняя предпосылка «дороже
+  // стартового счёта» перестала быть верной.
+  let state = openGame({ fleet: FULL, opening: Math.max(0, price - 1) });
   state = take(state, 'offer-8', 'mid', 0);
   const poor = officeOf(state, 0, false);
   const poorOrder = poor.orders.find((order) => order.id === 'offer-8');
