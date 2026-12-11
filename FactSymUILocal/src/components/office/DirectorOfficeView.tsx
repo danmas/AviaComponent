@@ -1297,7 +1297,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
               Прогрессия: {office.overheadOn ? 'вкл' : 'выкл'}
             </span>
             {office.overheadOn && (
-              <span>Кабинет ур.{office.officeLevel} · накладные {office.overheadDebt > 0 ? `долг ${office.overheadDebt} ₽` : 'нет долга'}</span>
+              <span>Кабинет ур.{office.officeLevel} · накладные {(office.overheadDebt ?? 0) > 0 ? `долг ${office.overheadDebt} ₽` : 'нет долга'}</span>
             )}
             <span>Касса {office.money.balance.toLocaleString('ru-RU')} ₽</span>
             {office.money.income > 0 && office.money.balance < office.money.income && (
