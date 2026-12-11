@@ -232,6 +232,10 @@ export interface CreateSessionInput {
   readonly pace?: string;
   /** Множитель темпа напрямую: 1, 6, 24 или 60. Сильнее `pace`. */
   readonly timeScale?: number;
+  /**
+   * Стартовый капитал. По умолчанию 15 000 — партии без поля считаются как раньше.
+   */
+  readonly openingBalance?: number;
 }
 
 export interface DecisionInput {
@@ -1013,6 +1017,11 @@ export function createSessionStore(): SessionStore {
       if (!Number.isInteger(horizonShifts) || horizonShifts < CONTRACT_STAND.horizonShiftsMin || horizonShifts > CONTRACT_STAND.horizonShiftsMax) {
         throw new ApiError(400, horizonMessage());
       }
+      if (input.openingBalance !== undefined) {
+        if (!Number.isInteger(input.openingBalance) || input.openingBalance < 0) {
+          throw new ApiError(400, 'openingBalance должен быть целым неотрицательным числом.');
+        }
+      }
       const market = input.market === true;
       const catalog = readCatalog();
       const partTypes = market && catalog.source === 'default' ? MARKET_PART_TYPES : catalog.types;
@@ -1038,6 +1047,7 @@ export function createSessionStore(): SessionStore {
           partTypes,
           market,
           progression: input.progressionMode === true,
+          opening: input.openingBalance,
         }),
         partTypes,
         record: null,

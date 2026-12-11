@@ -66,10 +66,12 @@ export const WAREHOUSE_AREA = 'area-fg';
  * Индекс 0 — переход с 1-го уровня на 2-й.
  */
 export const EPOCHS = [
+  // Отношение shiftCost / orderPriceMultiplier ≤ 1 500 (уровень 1).
+  // Уровни 2–4 приведены к этому правилу: 2.5×1500=3750, 6×1500=9000, 15×1500=22500.
   { areas: 20_371, office: 7_000, orderPriceMultiplier: 1, shiftCost: 1_500 },
-  { areas: 53_143, office: 20_000, orderPriceMultiplier: 2.5, shiftCost: 4_000 },
-  { areas: 132_857, office: 50_000, orderPriceMultiplier: 6, shiftCost: 11_000 },
-  { areas: 345_429, office: 130_000, orderPriceMultiplier: 15, shiftCost: 28_000 },
+  { areas: 53_143, office: 20_000, orderPriceMultiplier: 2.5, shiftCost: 3_750 },
+  { areas: 132_857, office: 50_000, orderPriceMultiplier: 6, shiftCost: 9_000 },
+  { areas: 345_429, office: 130_000, orderPriceMultiplier: 15, shiftCost: 22_500 },
 ] as const;
 
 /**
@@ -84,9 +86,10 @@ export const EPOCHS = [
 export const OVERHEAD_RULE = {
   /**
    * Потолок долга накладных в сменах: больше двух смен в долг не уходит.
-   * Без потолка долг растёт линейно (20 смен простоя — 30 000 ₽ при
-   * накладных 1 500), и первая же оплата сгорает целиком: на экране
-   * «пришло 12 797, на счету 0» без объяснения.
+   * Значение не меняется: потолок остаётся shiftCost × debtCapShifts.
+   * Правило применения не меняется. Соотношение shiftCost/выручка
+   * приведено к уровню 1, поэтому потолок больше не растёт быстрее
+   * выручки и не запирает партию навсегда после первой оплаты.
    */
   debtCapShifts: 2,
   /**
