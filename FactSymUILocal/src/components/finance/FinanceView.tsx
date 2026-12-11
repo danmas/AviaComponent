@@ -51,14 +51,16 @@ export function FinanceView({ finance, minute, maxRows = 40 }: Props) {
 
   const { ledger, summary } = finance;
   const visible = minute === undefined ? ledger : ledger.filter((line) => line.at <= minute);
-  const shown = visible.slice(-maxRows);
+  // Лента не гарантирует порядок по времени: без сортировки линия идёт назад.
+  const ordered = [...visible].sort((a, b) => a.at - b.at || a.balance - b.balance);
+  const shown = ordered.slice(-maxRows);
   const hidden = visible.length - shown.length;
 
-  const slicedIncome = visible.filter((l) => l.amount > 0).reduce((s, l) => s + l.amount, 0);
-  const slicedExpense = visible.filter((l) => l.amount < 0).reduce((s, l) => s + Math.abs(l.amount), 0);
-  const slicedBalance = visible.length > 0 ? visible[visible.length - 1]!.balance : summary.opening;
+  const slicedIncome = ordered.filter((l) => l.amount > 0).reduce((s, l) => s + l.amount, 0);
+  const slicedExpense = ordered.filter((l) => l.amount < 0).reduce((s, l) => s + Math.abs(l.amount), 0);
+  const slicedBalance = ordered.length > 0 ? ordered[ordered.length - 1]!.balance : summary.opening;
   const slicedByReason: Record<string, number> = {};
-  for (const line of visible) {
+  for (const line of ordered) {
     slicedByReason[line.reason] = (slicedByReason[line.reason] ?? 0) + Math.abs(line.amount);
   }
 
@@ -70,7 +72,7 @@ export function FinanceView({ finance, minute, maxRows = 40 }: Props) {
   const xOf = (at: number) => ((at - minAt) / Math.max(1, maxAt - minAt)) * w;
 
   // Остаток
-  const balPoints = visible.map((l) => ({ at: l.at, y: l.balance }));
+  const balPoints = ordered.map((l) => ({ at: l.at, y: l.balance }));
   const maxBal = Math.max(...balPoints.map((p) => p.y), 1);
   const minBal = Math.min(...balPoints.map((p) => p.y), 0);
   const balRange = Math.max(1, maxBal - minBal);
@@ -78,7 +80,7 @@ export function FinanceView({ finance, minute, maxRows = 40 }: Props) {
 
   // Накопительный приход
   let accIncome = 0;
-  const incomePoints = visible
+  const incomePoints = ordered
     .filter((l) => l.amount > 0)
     .map((l) => {
       accIncome += l.amount;
@@ -101,7 +103,7 @@ export function FinanceView({ finance, minute, maxRows = 40 }: Props) {
     expenseSeries[reason] = [];
     acc[reason] = 0;
   }
-  for (const line of visible) {
+  for (const line of ordered) {
     if (line.amount >= 0 || !expenseReasons.includes(line.reason)) continue;
     acc[line.reason] = (acc[line.reason] ?? 0) + Math.abs(line.amount);
     expenseSeries[line.reason]!.push({ at: line.at, y: acc[line.reason]! });
@@ -142,7 +144,7 @@ export function FinanceView({ finance, minute, maxRows = 40 }: Props) {
   }
 
   // Маркеры апгрейдов
-  const upgrades = visible.filter((l) => l.reason === 'upgrade');
+  const upgrades = ordered.filter((l) => l.reason === 'upgrade');
 
   const onMove = (e: React.MouseEvent<SVGSVGElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -152,7 +154,7 @@ export function FinanceView({ finance, minute, maxRows = 40 }: Props) {
   };
 
   const hoverEvents = hover
-    ? visible.filter((l) => Math.abs(l.at - hover.at) < shiftMinutes / 4)
+    ? ordered.filter((l) => Math.abs(l.at - hover.at) < shiftMinutes / 4)
     : [];
 
   return (
