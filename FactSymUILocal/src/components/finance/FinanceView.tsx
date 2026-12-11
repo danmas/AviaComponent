@@ -70,7 +70,7 @@ export function FinanceView({ finance, minute, maxRows = 40 }: Props) {
   const xOf = (at: number) => ((at - minAt) / Math.max(1, maxAt - minAt)) * w;
 
   // Остаток
-  const balPoints = [{ at: 0, y: summary.opening }, ...visible.map((l) => ({ at: l.at, y: l.balance }))];
+  const balPoints = visible.map((l) => ({ at: l.at, y: l.balance }));
   const maxBal = Math.max(...balPoints.map((p) => p.y), 1);
   const minBal = Math.min(...balPoints.map((p) => p.y), 0);
   const balRange = Math.max(1, maxBal - minBal);
@@ -130,16 +130,15 @@ export function FinanceView({ finance, minute, maxRows = 40 }: Props) {
 
   // Уровень по сменам для фона
   const shiftMinutes = 720;
-  const shifts = Math.ceil(maxAt / shiftMinutes) || 1;
   const bands: { x: number; width: number; level: number }[] = [];
-  for (let s = 0; s < shifts; s++) {
+  const startShift = Math.floor(minAt / shiftMinutes);
+  const endShift = Math.ceil(maxAt / shiftMinutes);
+  for (let s = startShift; s <= endShift; s++) {
     const at = s * shiftMinutes;
     const level = levelAt(visible, at);
-    bands.push({
-      x: xOf(at),
-      width: xOf(at + shiftMinutes) - xOf(at),
-      level,
-    });
+    const x1 = Math.max(0, xOf(at));
+    const x2 = Math.min(w, xOf(at + shiftMinutes));
+    if (x2 > x1) bands.push({ x: x1, width: x2 - x1, level });
   }
 
   // Маркеры апгрейдов
@@ -148,7 +147,7 @@ export function FinanceView({ finance, minute, maxRows = 40 }: Props) {
   const onMove = (e: React.MouseEvent<SVGSVGElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const x = ((e.clientX - rect.left) / rect.width) * w;
-    const at = Math.round((x / w) * maxAt);
+    const at = Math.round(minAt + (x / w) * (maxAt - minAt));
     setHover({ at, x });
   };
 
