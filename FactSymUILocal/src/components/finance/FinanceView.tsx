@@ -64,7 +64,7 @@ export function FinanceView({ finance, minute, maxRows = 40 }: Props) {
 
   const maxAt = visible.length > 0 ? visible[visible.length - 1]!.at : 1;
   const w = 600;
-  const h = 140;
+  const h = 220;
 
   const xOf = (at: number) => (at / Math.max(1, maxAt)) * w;
 
@@ -73,13 +73,7 @@ export function FinanceView({ finance, minute, maxRows = 40 }: Props) {
   const maxBal = Math.max(...balPoints.map((p) => p.y), 1);
   const minBal = Math.min(...balPoints.map((p) => p.y), 0);
   const balRange = Math.max(1, maxBal - minBal);
-  const balPath = balPoints
-    .map((p, i) => {
-      const x = xOf(p.at);
-      const y = h - ((p.y - minBal) / balRange) * (h - 10) - 5;
-      return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(' ');
+
 
   // Накопительный приход
   let accIncome = 0;
@@ -115,6 +109,23 @@ export function FinanceView({ finance, minute, maxRows = 40 }: Props) {
     1,
     ...expenseReasons.flatMap((r) => expenseSeries[r]!.map((p) => p.y)),
   );
+
+  const maxScale = Math.max(maxBal, maxIncome, maxExpense, 1);
+  const balPathScaled = balPoints
+    .map((p, i) => {
+      const x = xOf(p.at);
+      const y = h - ((p.y - minBal) / Math.max(1, maxBal - minBal)) * (h - 16) - 8;
+      return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(' ');
+  const incomePathScaled = incomePoints
+    .map((p, i) => {
+      const x = xOf(p.at);
+      const y = h - (p.y / maxScale) * (h - 16) - 8;
+      return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(' ');
+
 
   // Уровень по сменам для фона
   const shiftMinutes = 720;
@@ -177,62 +188,66 @@ export function FinanceView({ finance, minute, maxRows = 40 }: Props) {
         ))}
       </div>
 
-      {/* График остатка */}
-      <ChartBox title="Остаток" hover={hover} hoverEvents={hoverEvents}>
-        <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-36" onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
+      {/* Единый график */}
+      <div className="bg-slate-900/40 border border-slate-800 rounded p-2 relative">
+        <div className="flex items-center justify-between mb-1">
+          <div className="text-[10px] text-slate-500">Финансы во времени</div>
+          <div className="flex flex-wrap gap-2 text-[10px]">
+            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-cyan-400" /> Остаток</span>
+            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-400" /> Приход</span>
+            {expenseReasons.map((r) => (
+              <span key={r} className="flex items-center gap-1">
+                <span className="w-2 h-2 rounded-full" style={{ background: REASON_COLOR[r] }} />
+                {REASON_LABEL[r]}
+              </span>
+            ))}
+          </div>
+        </div>
+        <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-64" onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
           {bands.map((b, i) => (
-            <rect key={i} x={b.x} y={0} width={b.width} height={h} fill={LEVEL_COLOR[(b.level - 1) % LEVEL_COLOR.length]} opacity={0.4} />
+            <rect key={i} x={b.x} y={0} width={b.width} height={h} fill={LEVEL_COLOR[(b.level - 1) % LEVEL_COLOR.length]} opacity={0.35} />
           ))}
-          <path d={balPath} fill="none" stroke="#22d3ee" strokeWidth="1.5" />
-          {upgrades.map((u, i) => {
-            const x = xOf(u.at);
-            const y = h - ((u.balance - minBal) / balRange) * (h - 10) - 5;
-            return <circle key={i} cx={x} cy={y} r={3} fill="#a78bfa" />;
-          })}
-          {hover && <line x1={hover.x} y1={0} x2={hover.x} y2={h} stroke="#64748b" strokeDasharray="2,2" />}
-        </svg>
-      </ChartBox>
-
-      {/* График прихода */}
-      <ChartBox title="Приход (накопительно)" hover={hover} hoverEvents={hoverEvents.filter((e) => e.amount > 0)}>
-        <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-36" onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
-          {bands.map((b, i) => (
-            <rect key={i} x={b.x} y={0} width={b.width} height={h} fill={LEVEL_COLOR[(b.level - 1) % LEVEL_COLOR.length]} opacity={0.3} />
-          ))}
-          {incomePath && <path d={incomePath} fill="none" stroke="#34d399" strokeWidth="1.5" />}
-          {hover && <line x1={hover.x} y1={0} x2={hover.x} y2={h} stroke="#64748b" strokeDasharray="2,2" />}
-        </svg>
-      </ChartBox>
-
-      {/* График расхода */}
-      <ChartBox title="Расход по причинам (накопительно)" hover={hover} hoverEvents={hoverEvents.filter((e) => e.amount < 0)}>
-        <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-36" onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
-          {bands.map((b, i) => (
-            <rect key={i} x={b.x} y={0} width={b.width} height={h} fill={LEVEL_COLOR[(b.level - 1) % LEVEL_COLOR.length]} opacity={0.3} />
-          ))}
+          {/* Расход по причинам */}
           {expenseReasons.map((reason) => {
             const series = expenseSeries[reason]!;
             if (series.length === 0) return null;
             const path = series
               .map((p, i) => {
                 const x = xOf(p.at);
-                const y = h - (p.y / maxExpense) * (h - 10) - 5;
+                const y = h - (p.y / maxScale) * (h - 16) - 8;
                 return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
               })
               .join(' ');
-            return <path key={reason} d={path} fill="none" stroke={REASON_COLOR[reason]} strokeWidth="1.5" />;
+            return <path key={reason} d={path} fill="none" stroke={REASON_COLOR[reason]} strokeWidth="1.2" opacity={0.85} />;
           })}
-          {hover && <line x1={hover.x} y1={0} x2={hover.x} y2={h} stroke="#64748b" strokeDasharray="2,2" />}
+          {/* Приход */}
+          {incomePath && <path d={incomePathScaled} fill="none" stroke="#34d399" strokeWidth="1.5" />}
+          {/* Остаток */}
+          <path d={balPathScaled} fill="none" stroke="#22d3ee" strokeWidth="1.8" />
+          {/* Маркеры апгрейдов */}
+          {upgrades.map((u, i) => {
+            const x = xOf(u.at);
+            const y = h - ((u.balance - minBal) / balRange) * (h - 16) - 8;
+            return <circle key={i} cx={x} cy={y} r={3.5} fill="#a78bfa" stroke="#1e1b4b" strokeWidth="0.5" />;
+          })}
+          {hover && <line x1={hover.x} y1={0} x2={hover.x} y2={h} stroke="#94a3b8" strokeDasharray="3,2" />}
         </svg>
-        <div className="flex flex-wrap gap-2 mt-1 text-[10px]">
-          {expenseReasons.map((r) => (
-            <span key={r} className="flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full" style={{ background: REASON_COLOR[r] }} />
-              {REASON_LABEL[r]}
-            </span>
-          ))}
-        </div>
-      </ChartBox>
+        {hover && hoverEvents.length > 0 && (
+          <div
+            className="absolute top-10 bg-slate-800 border border-slate-600 rounded p-2 text-[10px] font-mono z-10 pointer-events-none max-w-[220px]"
+            style={{ left: Math.min(Math.max(8, hover.x * 0.85), 480) }}
+          >
+            <div className="text-slate-400 mb-1">мин {hover.at}</div>
+            {hoverEvents.slice(0, 6).map((e, i) => (
+              <div key={i} className={e.amount > 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                {REASON_LABEL[e.reason] ?? e.reason}: {e.amount > 0 ? '+' : ''}{e.amount} → {e.balance}
+                {e.reason === 'upgrade' && <span className="text-violet-300"> ({e.ref})</span>}
+              </div>
+            ))}
+            {hoverEvents.length > 6 && <div className="text-slate-500">…ещё {hoverEvents.length - 6}</div>}
+          </div>
+        )}
+      </div>
 
       {/* Лента */}
       <div>
