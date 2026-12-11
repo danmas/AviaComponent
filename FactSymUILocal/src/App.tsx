@@ -903,7 +903,28 @@ export default function App() {
             </div>
 
             {route === 'finance' ? (
-              <FinanceView finance={dataset?.finance} minute={minute} />
+              <div className="space-y-4">
+                <PlaybackBar
+                  index={timelineIndex}
+                  minute={minute}
+                  isPlaying={isPlaying}
+                  speedMinutesPerSec={speedMinutesPerSec}
+                  activeDatasetKey={activeDatasetKey}
+                  mode={mode}
+                  clockRunning={clockRunning}
+                  clockBusy={clockBusy}
+                  onTogglePlay={() => setIsPlaying((p) => !p)}
+                  onToggleClock={() => void handleTogglePartyClock()}
+                  onChangeMinute={(m) => {
+                    setIsPlaying(false);
+                    setMinute(m);
+                  }}
+                  onChangeSpeed={setSpeedMinutesPerSec}
+                  onSelectBundledDataset={handleSelectBundledDataset}
+                  onUploadFile={handleUploadFile}
+                />
+                <FinanceView finance={dataset?.finance} minute={minute} />
+              </div>
             ) : route === 'analytics' ? (
           <>
             <PlaybackBar
