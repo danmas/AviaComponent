@@ -1047,7 +1047,7 @@ export function createSessionStore(): SessionStore {
           partTypes,
           market,
           progression: input.progressionMode === true,
-          opening: input.openingBalance,
+          ...(input.openingBalance === undefined ? {} : { opening: input.openingBalance }),
         }),
         partTypes,
         record: null,
