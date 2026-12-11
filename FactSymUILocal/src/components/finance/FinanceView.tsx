@@ -38,6 +38,10 @@ export function FinanceView({ finance, minute, maxRows = 40 }: Props) {
   const slicedIncome = visible.filter((l) => l.amount > 0).reduce((s, l) => s + l.amount, 0);
   const slicedExpense = visible.filter((l) => l.amount < 0).reduce((s, l) => s + Math.abs(l.amount), 0);
   const slicedBalance = visible.length > 0 ? visible[visible.length - 1]!.balance : summary.opening;
+  const slicedByReason: Record<string, number> = {};
+  for (const line of visible) {
+    slicedByReason[line.reason] = (slicedByReason[line.reason] ?? 0) + Math.abs(line.amount);
+  }
 
   // Простой SVG-график остатка
   const points = visible.map((line, i) => ({
@@ -86,7 +90,7 @@ export function FinanceView({ finance, minute, maxRows = 40 }: Props) {
 
       {/* byReason */}
       <div className="flex flex-wrap gap-2 text-xs">
-        {Object.entries(summary.byReason).map(([reason, sum]) => (
+        {Object.entries(slicedByReason).map(([reason, sum]) => (
           <span key={reason} className="bg-slate-800/80 px-2 py-0.5 rounded">
             {REASON_LABEL[reason] ?? reason}: {sum}
           </span>
@@ -104,8 +108,8 @@ export function FinanceView({ finance, minute, maxRows = 40 }: Props) {
       {/* Лента */}
       <div>
         <div className="text-xs text-slate-400 mb-1">
-          Движения: показано {shown.length} из {ledger.length}
-          {hidden > 0 ? ` (скрыто ${hidden} ранних)` : ''}
+          Движения: до этой минуты {visible.length} из {ledger.length} всего
+          {hidden > 0 ? ` (показано ${shown.length}, скрыто ${hidden} ранних)` : ''}
         </div>
         <div className="overflow-auto max-h-80 border border-slate-800 rounded">
           <table className="w-full text-xs">
