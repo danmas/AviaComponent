@@ -1,7 +1,7 @@
 export type MachineClass = 'discrete' | 'charge' | 'personnel';
 
 export type DesignVariantId = 'spatial' | 'thermal' | 'gantt';
-export type RouteView = 'shop' | 'office' | 'analytics' | 'finance';
+export type RouteView = 'shop' | 'office' | 'analytics' | 'finance' | 'settings';
 
 export interface FinanceLine {
   readonly at: number;

@@ -266,6 +266,9 @@ export class SimApiClient {
     market?: boolean;
     /** Прогрессия: уровни участков, накладные, цена от уровня кабинета. */
     progressionMode?: boolean;
+    /** Стартовый капитал. По умолчанию 45 000. */
+    openingBalance?: number;
+    horizonShifts?: number;
   }): Promise<{
     apiVersion: string;
     id: string;
@@ -282,8 +285,14 @@ export class SimApiClient {
         endless: params.endless ?? false,
         ...(params.market === undefined ? {} : { market: params.market }),
         ...(params.progressionMode === undefined ? {} : { progressionMode: params.progressionMode }),
+        ...(params.openingBalance === undefined ? {} : { openingBalance: params.openingBalance }),
+        ...(params.horizonShifts === undefined ? {} : { horizonShifts: params.horizonShifts }),
       }),
     });
+  }
+
+  async deleteSession(sessionId: string): Promise<void> {
+    await this.requestJson(`/sessions/${encodeURIComponent(sessionId)}`, { method: 'DELETE' });
   }
 
   async getOffice(sessionId: string): Promise<OfficeState> {

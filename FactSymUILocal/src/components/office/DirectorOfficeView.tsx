@@ -369,7 +369,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
         overlay: 'incoming',
         endless: true,
         market: useMarket,
-        progressionMode: true,
+        progressionMode: false,
       });
       const liveOffice = await simApi.getOffice(created.id);
       setLiveSessionId(created.id);
@@ -1288,6 +1288,35 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
           <ArrowRight className="w-3.5 h-3.5" />
         </button>
       </div>
+
+      {/* Действующие настройки и перезапуск */}
+      {liveSessionId && (
+        <div className="border border-slate-800 bg-[#0D1321] px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+          <div className="flex flex-wrap items-center gap-3 text-slate-400">
+            <span className={office.overheadOn ? 'text-amber-300' : 'text-slate-500'}>
+              Прогрессия: {office.overheadOn ? 'вкл' : 'выкл'}
+            </span>
+            {office.overheadOn && (
+              <span>Кабинет ур.{office.officeLevel} · накладные {office.overheadDebt > 0 ? `долг ${office.overheadDebt} ₽` : 'нет долга'}</span>
+            )}
+            <span>Касса {office.money.balance.toLocaleString('ru-RU')} ₽</span>
+            {office.money.income > 0 && office.money.balance < office.money.income && (
+              <span className="text-cyan-300" title="Материал запущенных заказов ещё не вернулся оплатой">
+                деньги в цехе
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              window.location.hash = '#/settings';
+            }}
+            className="px-+2 py-1 text-[11px] border border-slate-700 text-slate-300 hover:border-cyan-400 hover:text-cyan-200"
+          >
+            Перезапустить
+          </button>
+        </div>
+      )}
 
       {/* Optional Variant A API & OpenAPI Connection Panel */}
       {(showIntegrationPanel || apiStatusMsg) && (

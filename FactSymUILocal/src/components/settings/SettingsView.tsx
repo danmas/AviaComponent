@@ -1,0 +1,169 @@
+import React, { useState } from 'react';
+import { Settings, Play, RotateCcw } from 'lucide-react';
+
+export interface GameSettings {
+  openingBalance: number;
+  progressionMode: boolean;
+  market: boolean;
+  level: string;
+  overlay: string;
+  endless: boolean;
+  horizonShifts: number;
+  seed: number;
+}
+
+const DEFAULTS: GameSettings = {
+  openingBalance: 45000,
+  progressionMode: false,
+  market: true,
+  level: 'clean',
+  overlay: 'incoming',
+  endless: true,
+  horizonShifts: 15,
+  seed: 42,
+};
+
+interface Props {
+  onStart: (settings: GameSettings) => void;
+  busy?: boolean;
+}
+
+export const SettingsView: React.FC<Props> = ({ onStart, busy }) => {
+  const [settings, setSettings] = useState<GameSettings>(DEFAULTS);
+
+  const set = <K extends keyof GameSettings>(key: K, value: GameSettings[K]) =>
+    setSettings((prev) => ({ ...prev, [key]: value }));
+
+  return (
+    <div className="p-6 max-w-xl mx-auto space-y-6">
+      <div className="flex items-center gap-2 text-cyan-200">
+        <Settings className="w-5 h-5" />
+        <h1 className="text-lg font-medium">Настройки партии</h1>
+      </div>
+
+      <label className="block space-y-1">
+        <span className="text-xs text-slate-400">Стартовый капитал, ₽</span>
+        <input
+          type="number"
+          min={0}
+          step={1000}
+          value={settings.openingBalance}
+          onChange={(e) => set('openingBalance', Number(e.target.value))}
+          className="w-full bg-[#07090F] border border-slate-700 rounded px-3 py-2 text-sm text-slate-100"
+        />
+      </label>
+
+      <label className="flex items-start gap-3 cursor-pointer">
+        <input
+          type="checkbox"
+          checked={settings.progressionMode}
+          onChange={(e) => set('progressionMode', e.target.checked)}
+          className="mt-1"
+        />
+        <span>
+          <span className="text-sm text-slate-100">Прогрессия уровней</span>
+          <span className="block text-xs text-slate-500">
+            Накладные за смену, уровни участков и кабинета, цена заказов от уровня.
+            Без прогрессии накладные не списываются и уровни не растут.
+          </span>
+        </span>
+      </label>
+
+      <label className="flex items-start gap-3 cursor-pointer">
+        <input
+          type="checkbox"
+          checked={settings.market}
+          onChange={(e) => set('market', e.target.checked)}
+          className="mt-1"
+        />
+        <span>
+          <span className="text-sm text-slate-100">Рынок заказов</span>
+          <span className="block text-xs text-slate-500">
+            Заказы генерируются рынком. Без флага — фиксированный набор офферов.
+          </span>
+        </span>
+      </label>
+
+      <label className="flex items-start gap-3 cursor-pointer">
+        <input
+          type="checkbox"
+          checked={settings.endless}
+          onChange={(e) => set('endless', e.target.checked)}
+          className="mt-1"
+        />
+        <span>
+          <span className="text-sm text-slate-100">Бесконечная партия</span>
+          <span className="block text-xs text-slate-500">
+            Горизонт — окно вперёд, а не предел. Смена не бывает последней.
+          </span>
+        </span>
+      </label>
+
+      {!settings.endless && (
+        <label className="block space-y-1">
+          <span className="text-xs text-slate-400">Горизонт, смен (10–15)</span>
+          <input
+            type="number"
+            min={10}
+            max={15}
+            value={settings.horizonShifts}
+            onChange={(e) => set('horizonShifts', Number(e.target.value))}
+            className="w-full bg-[#07090F] border border-slate-700 rounded px-3 py-2 text-sm text-slate-100"
+          />
+        </label>
+      )}
+
+      <div className="grid grid-cols-2 gap-4">
+        <label className="block space-y-1">
+          <span className="text-xs text-slate-400">Уровень</span>
+          <select
+            value={settings.level}
+            onChange={(e) => set('level', e.target.value)}
+            className="w-full bg-[#07090F] border border-slate-700 rounded px-3 py-2 text-sm text-slate-100"
+          >
+            <option value="clean">clean</option>
+            <option value="late">late</option>
+            <option value="paper">paper</option>
+            <option value="empty">empty</option>
+          </select>
+        </label>
+        <label className="block space-y-1">
+          <span className="text-xs text-slate-400">Помеха</span>
+          <select
+            value={settings.overlay}
+            onChange={(e) => set('overlay', e.target.value)}
+            className="w-full bg-[#07090F] border border-slate-700 rounded px-3 py-2 text-sm text-slate-100"
+          >
+            <option value="none">none</option>
+            <option value="incoming">incoming</option>
+            <option value="urgent">urgent</option>
+            <option value="breakdown">breakdown</option>
+            <option value="scrap">scrap</option>
+          </select>
+        </label>
+      </div>
+
+      <label className="block space-y-1">
+        <span className="text-xs text-slate-400">Seed</span>
+        <input
+          type="number"
+          value={settings.seed}
+          onChange={(e) => set('seed', Number(e.target.value))}
+          className="w-full bg-[#07090F] border border-slate-700 rounded px-3 py-2 text-sm text-slate-100"
+        />
+      </label>
+
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => onStart(settings)}
+        className="w-full flex items-center justify-center gap-2 bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white rounded px-4 py-2.5 text-sm font-medium"
+      >
+        <Play className="w-4 h-4" />
+        Начать партию
+      </button>
+    </div>
+  );
+};
+
+export { DEFAULTS as DEFAULT_GAME_SETTINGS };
