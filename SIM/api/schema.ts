@@ -415,6 +415,8 @@ async function main(): Promise<void> {
                       horizonShifts: { type: 'integer', minimum: 10, maximum: 15 },
                       endless: { type: 'boolean' },
                       market: { type: 'boolean' },
+                      progressionMode: { type: 'boolean' },
+                      openingBalance: { type: 'integer', minimum: 0 },
                     },
                   },
                 },

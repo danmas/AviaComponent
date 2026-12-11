@@ -42,8 +42,21 @@ async function play(label: string, progressionMode: boolean): Promise<void> {
       ` | участки: ${first.areas.map((a) => `${a.areaName}=${a.level}`).join(', ')}`,
   );
 
-  // 20 смен простоя: без прогрессии касса не двигается, с ней платятся накладные.
-  for (let shift = 0; shift < 20; shift += 1) {
+  // 30 смен с решениями: берём дешёвые заказы и запускаем.
+  for (let shift = 0; shift < 30; shift += 1) {
+    const view = await office();
+    const offers = (view as { offers?: { id: string; material: number; blockedArea: string | null; terms: { kind: string; profit: number; risky: boolean }[] }[] }).offers ?? [];
+    let taken = 0;
+    for (const offer of offers) {
+      if (taken >= 2) break;
+      if (offer.blockedArea !== null || offer.material > view.money.balance) continue;
+      const term = [...offer.terms].filter(t => !t.risky).sort((a, b) => b.profit - a.profit)[0];
+      if (!term) continue;
+      const take = await app.inject({ method: 'POST', url: pathV1(`/sessions/${id}/office`), payload: { type: 'take', offerId: offer.id, term: term.kind, at: view.minute } });
+      if (take.statusCode !== 200) continue;
+      await app.inject({ method: 'POST', url: pathV1(`/sessions/${id}/office`), payload: { type: 'launch', orderId: offer.id, at: view.minute } });
+      taken += 1;
+    }
     await app.inject({ method: 'POST', url: pathV1(`/sessions/${id}/advance`) });
   }
   const after = await office();

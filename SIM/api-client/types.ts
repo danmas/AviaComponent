@@ -669,7 +669,7 @@ export type OfficeResponse = {
     readonly paid: number;
     readonly result: number;
     readonly material: number;
-    readonly launchBlocked: string | null;
+    readonly launchBlocked: null;
   }[];
   readonly areas: readonly {
     readonly areaId: string;
