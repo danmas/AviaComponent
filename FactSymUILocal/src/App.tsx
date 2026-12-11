@@ -903,7 +903,7 @@ export default function App() {
             </div>
 
             {route === 'finance' ? (
-              <FinanceView finance={dataset?.finance} />
+              <FinanceView finance={dataset?.finance} minute={minute} />
             ) : route === 'analytics' ? (
           <>
             <PlaybackBar

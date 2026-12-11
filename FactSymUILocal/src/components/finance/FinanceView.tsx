@@ -3,6 +3,8 @@ import type { Finance } from '../../types/sim';
 
 interface Props {
   finance?: Finance;
+  /** Текущая минута прокрутки. Записи после неё скрыты. */
+  minute?: number;
   /** Максимум записей ленты на экране. */
   maxRows?: number;
 }
@@ -16,7 +18,7 @@ const REASON_LABEL: Record<string, string> = {
   penalty: 'Штраф',
 };
 
-export function FinanceView({ finance, maxRows = 40 }: Props) {
+export function FinanceView({ finance, minute, maxRows = 40 }: Props) {
   if (!finance) {
     return (
       <div className="p-6 text-slate-400 text-sm">
@@ -26,11 +28,19 @@ export function FinanceView({ finance, maxRows = 40 }: Props) {
   }
 
   const { ledger, summary } = finance;
-  const shown = ledger.slice(-maxRows);
-  const hidden = ledger.length - shown.length;
+  // Срез по минуте прокрутки: записи после текущей минуты ещё не наступили.
+  const visible = minute === undefined
+    ? ledger
+    : ledger.filter((line) => line.at <= minute);
+  const shown = visible.slice(-maxRows);
+  const hidden = visible.length - shown.length;
+  // Сводка по видимому срезу, а не по всему фильму.
+  const slicedIncome = visible.filter((l) => l.amount > 0).reduce((s, l) => s + l.amount, 0);
+  const slicedExpense = visible.filter((l) => l.amount < 0).reduce((s, l) => s + Math.abs(l.amount), 0);
+  const slicedBalance = visible.length > 0 ? visible[visible.length - 1]!.balance : summary.opening;
 
   // Простой SVG-график остатка
-  const points = ledger.map((line, i) => ({
+  const points = visible.map((line, i) => ({
     x: i,
     y: line.balance,
     at: line.at,
@@ -60,16 +70,16 @@ export function FinanceView({ finance, maxRows = 40 }: Props) {
         </div>
         <div className="bg-slate-900/60 border border-slate-800 p-2 rounded">
           <div className="text-[10px] text-slate-500">Приход</div>
-          <div className="font-mono text-emerald-400">+{summary.income}</div>
+          <div className="font-mono text-emerald-400">+{slicedIncome}</div>
         </div>
         <div className="bg-slate-900/60 border border-slate-800 p-2 rounded">
           <div className="text-[10px] text-slate-500">Расход</div>
-          <div className="font-mono text-rose-400">−{summary.expense}</div>
+          <div className="font-mono text-rose-400">−{slicedExpense}</div>
         </div>
         <div className="bg-slate-900/60 border border-slate-800 p-2 rounded">
           <div className="text-[10px] text-slate-500">Остаток</div>
           <div className="font-mono">
-            {summary.opening + summary.income - summary.expense}
+            {slicedBalance}
           </div>
         </div>
       </div>
