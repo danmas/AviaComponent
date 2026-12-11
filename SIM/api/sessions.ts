@@ -483,13 +483,9 @@ function roleRows(records: SystemRecords): RoleRow[] {
  * стенд ограничен пятнадцатью сменами, и длинная партия на нём падала.
  */
 function gameSlice(session: Session): IssuedSlice {
-  const state = replay(session.gameCommands, {
-    partTypes: session.partTypes,
-          progression: session.progression,
-    seed: session.seed,
-    horizonShifts: session.horizonShifts,
-    market: session.market,
-  });
+  // Состояние берём из кеша: он уже собран и двигается командами. replay здесь
+  // стоил квадратично — смена 60 занимала 35 с вместо 200 мс.
+  const state = session.gameState;
   const at = session.currentShift * SHIFT_MINUTES;
   const shop = shopAt(state, Math.min(at, session.horizonShifts * SHIFT_MINUTES));
   const done = shop.operations.filter((operation) => operation.status === 'done').length;
@@ -802,6 +798,9 @@ function enterShift(session: Session, next: number): void {
   // Партия игры не кончается: сыгранная смена отодвигает горизонт вперёд.
   if (session.endless && session.currentShift >= session.horizonShifts - 1) {
     session.horizonShifts = session.currentShift + SHIFT_WINDOW;
+    // Кеш состояния открыт со своим горизонтом, и цех за его пределами
+    // считается «вне горизонта». Горизонт растёт вместе с партией — растёт и он.
+    session.gameState = { ...session.gameState, horizonShifts: session.horizonShifts };
   }
   const at = session.currentShift * SHIFT_MINUTES;
   publish(session, { at, type: 'shift-started', payload: { shift: session.currentShift } });
@@ -1219,6 +1218,22 @@ export function createSessionStore(): SessionStore {
           throw new ApiError(400, 'Минута за горизонтом сессии.');
         }
         const index = Math.min(Math.floor(minute / SHIFT_MINUTES), session.horizonShifts - 1);
+        // Кеш держит все команды партии, включая будущие. Если запрошенная минута
+        // раньше последней команды, кабинет собирается из команд до неё — иначе
+        // экран на прошлой минуте показывал бы решения, которых тогда не было.
+        const lastAt = session.gameCommands.reduce((max, command) => Math.max(max, command.at), 0);
+        if (minute < lastAt) {
+          return officeAt(session.gameCommands, {
+            partTypes: session.partTypes,
+            progression: session.progression,
+            seed: session.seed,
+            horizonShifts: session.horizonShifts,
+            market: session.market,
+            shift: index,
+            minute,
+            ...(settled ? { settled } : {}),
+          });
+        }
         return officeFromState(session.gameState, {
           partTypes: session.partTypes,
           progression: session.progression,
@@ -1361,6 +1376,16 @@ export function createSessionStore(): SessionStore {
       session.record = null;
       session.playback = false;
       session.currentShift = plan.shift;
+      // Состояние партии пересобирается из оставшихся команд: кеш не знает об
+      // откате, и без этого после отката кабинет показывает стёртые заказы,
+      // а новые решения упираются в «заявки нет».
+      session.gameState = replay(session.gameCommands, {
+        seed: session.seed,
+        horizonShifts: session.currentShift + SHIFT_WINDOW,
+        partTypes: session.partTypes,
+        market: session.market,
+        progression: session.progression,
+      });
 
       return {
         shift: session.currentShift,

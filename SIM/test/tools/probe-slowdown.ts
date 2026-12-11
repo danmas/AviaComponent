@@ -37,13 +37,13 @@ const act = async (body: Record<string, unknown>): Promise<number> => {
 
 let commands = 0;
 const rows: string[] = [];
-for (let shift = 0; shift < 40; shift += 1) {
+for (let shift = 0; shift < 100; shift += 1) {
   const started = Date.now();
   const view = await office();
   const tOffice = Date.now() - started;
 
   let launched = 0;
-  for (const offer of view.offers) {
+  for (const offer of view.offers ?? []) {
     if (launched >= 2) break;
     if (offer.blockedArea !== null || offer.material > view.money.balance) continue;
     const term = [...offer.terms].filter((t) => !t.risky).sort((a, b) => b.profit - a.profit)[0];
