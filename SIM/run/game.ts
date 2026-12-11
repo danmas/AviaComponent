@@ -1021,7 +1021,7 @@ export function collectPayments(state: GameState, until: number): GameState {
   let next = state;
   // Прогон до минуты, в которую упирается команда: приёмки после неё ещё не
   // случились и денег не дают.
-  const driven = drive(state, Math.max(1, Math.ceil(until / SHIFT_MINUTES)), until);
+  const driven = driveCached(state, Math.max(1, Math.ceil(until / SHIFT_MINUTES)), until);
   for (const order of state.orders) {
     if (order.phase !== 'launched') {
       continue;
@@ -1156,6 +1156,40 @@ function resourceOf(machine: OwnedMachine): Resource {
     speed: type.speed,
     chargePieces: type.chargePieces,
   };
+}
+
+
+// Кеш прогона цеха: ключ — отпечаток запущенных заказов + минута.
+// Без него collectPayments и warehouseAt переигрывают цех от нуля на каждый
+// запрос кабинета, и цена растёт с числом заказов.
+const driveCache = new Map<string, ReturnType<typeof drive>>();
+
+function driveKey(state: GameState, until: number): string {
+  const launched = state.orders
+    .filter((order) => order.launchedAt !== null)
+    .map((order) => `${order.id}:${order.launchedAt}`)
+    .join('|');
+  return `${launched}@${until}`;
+}
+
+function driveCached(
+  state: GameState,
+  horizonShifts: number,
+  stopAt?: number,
+): ReturnType<typeof drive> {
+  const key = driveKey(state, stopAt ?? horizonShifts * SHIFT_MINUTES);
+  const hit = driveCache.get(key);
+  if (hit !== undefined) {
+    return hit;
+  }
+  const result = drive(state, horizonShifts, stopAt);
+  // Ограничиваем размер: старые ключи не нужны после сдвига минуты.
+  if (driveCache.size > 32) {
+    const first = driveCache.keys().next().value;
+    if (first !== undefined) driveCache.delete(first);
+  }
+  driveCache.set(key, result);
+  return result;
 }
 
 function drive(
