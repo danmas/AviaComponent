@@ -17,6 +17,7 @@ import { Settings,
   Sun,
 } from 'lucide-react';
 import { loadBundledDatasets, simApi, validateAndBuildDatasetFromJson } from './api/client';
+import pkg from '../package.json';
 import { GameIsometricShopView } from './components/shop/GameIsometricShopView';
 import { MachineTierGalleryModal } from './components/shop/MachineTierGalleryModal';
 import {
@@ -87,10 +88,14 @@ function readInitialTheme(): ThemeId {
  * Версия сборки на экране.
  *
  * Видна в шапке рядом с названием модели: по ней сверяют, что открыт именно
- * развёрнутый билд, а не закешированная старая страница. Держим в одном месте
- * с CHANGELOG и package.json.
+ * развёрнутый билд, а не закешированная старая страница.
+ *
+ * Берётся из package.json, а не дублируется константой: раньше значение жило
+ * в трёх местах (здесь, package.json, CHANGELOG) и разъехалось — на экране
+ * было 0.64.0 при 0.65.0 в пакете. Теперь источник один, правится в одном
+ * месте вместе с CHANGELOG.
  */
-const APP_VERSION = '0.64.0';
+const APP_VERSION: string = pkg.version;
 
 export default function App() {
   const [route, setRoute] = useState<RouteView>(() => parseHashRoute());
