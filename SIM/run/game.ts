@@ -272,6 +272,8 @@ export interface OfficeArea {
    * значит нет уровней».
    */
   readonly level: Level;
+  /** Цена перехода на следующий уровень. null — уже максимум или прогрессия выключена. */
+  readonly upgradePrice: number | null;
 }
 
 export interface OfficeOutcome {
@@ -307,6 +309,8 @@ export interface OfficeBody {
   readonly areas: readonly OfficeArea[];
   /** Уровень кабинета директора от 1 до 5. */
   readonly officeLevel: Level;
+  /** Цена перехода кабинета на следующий уровень. null — максимум или прогрессия выключена. */
+  readonly officeUpgradePrice: number | null;
   /** Включены ли накладные расходы: без флага экран не рисует долг. */
   readonly overheadOn: boolean;
   /** Неоплаченные накладные: из-за них очередная оплата приходит не полностью. */
@@ -1569,8 +1573,9 @@ function areaRows(state: GameState, minute: number): OfficeArea[] {
     // Уровень берём из партии: при выключенной прогрессии его нет, и экран
     // получает первый — иначе пришлось бы заводить на экране второе правило.
     const areaLevel = state.areaLevels[area.areaId] ?? 1;
+    const upgradePrice = state.overheadOn ? areaUpgradePrice(area.areaId, areaLevel) : null;
     if (shop === null) {
-      rows.push({ areaId: area.areaId, areaName: area.areaName, load: 0, coverage: 0, level: areaLevel });
+      rows.push({ areaId: area.areaId, areaName: area.areaName, load: 0, coverage: 0, level: areaLevel, upgradePrice });
       continue;
     }
     const units = shop.resources.filter((resource) => resource.areaId === area.areaId);
@@ -1587,6 +1592,7 @@ function areaRows(state: GameState, minute: number): OfficeArea[] {
       load: units.length === 0 ? 0 : busy / units.length,
       coverage: 1,
       level: areaLevel,
+      upgradePrice,
     });
   }
   return rows;
@@ -1774,6 +1780,7 @@ export function officeOf(
     // Кабинет и накладные отдаются наружу тем же телом: без долга игрок не
     // понимает, почему очередная оплата пришла не полностью.
     officeLevel: state.officeLevel,
+    officeUpgradePrice: state.overheadOn ? officeUpgradePrice(state.officeLevel) : null,
     overheadOn: state.overheadOn,
     overheadDebt: state.overheadDebt,
     outcome: finished ? outcomeOf(state) : null,

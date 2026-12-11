@@ -306,6 +306,8 @@ export class SimApiClient {
       | { type: 'reject'; offerId: string; at: number }
       | { type: 'buy'; areaId: string; typeId: string; at: number }
       | { type: 'launch'; orderId: string; at: number }
+      | { type: 'upgrade-area'; areaId: string; at: number }
+      | { type: 'upgrade-office'; at: number }
   ): Promise<OfficeState> {
     return this.requestJson(`/sessions/${encodeURIComponent(sessionId)}/office`, {
       method: 'POST',

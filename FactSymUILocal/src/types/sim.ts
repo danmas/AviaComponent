@@ -385,6 +385,8 @@ export interface OfficeAreaLoad {
   queuedPieces?: number;
   /** Уровень участка от 1 до 5. При выключенной прогрессии сервер отдаёт 1. */
   level?: number;
+  /** Цена перехода на следующий уровень. null — максимум или прогрессия выключена. */
+  upgradePrice?: number | null;
 }
 
 /**
@@ -443,6 +445,8 @@ export interface OfficeState {
   areas: OfficeAreaLoad[];
   /** Уровень кабинета директора от 1 до 5. */
   officeLevel?: number;
+  /** Цена перехода кабинета на следующий уровень. */
+  officeUpgradePrice?: number | null;
   /** Включены ли накладные расходы. */
   overheadOn?: boolean;
   /** Неоплаченные накладные: из-за них оплата приходит не полностью. */

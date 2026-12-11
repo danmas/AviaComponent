@@ -1302,7 +1302,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
             <span>Касса {office.money.balance.toLocaleString('ru-RU')} ₽</span>
             {office.money.income > 0 && office.money.balance < office.money.income && (
               <span className="text-cyan-300" title="Материал запущенных заказов ещё не вернулся оплатой">
-                деньги в цехе
+                деньги в цехе: {office.orders.filter(o => o.phase === 'launched').reduce((s, o) => s + (o.material ?? 0), 0).toLocaleString('ru-RU')} ₽
               </span>
             )}
           </div>
@@ -1797,6 +1797,23 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
               </h2>
               <span className="text-[10px] font-mono text-slate-500">
                 {office.officeLevel !== undefined && `кабинет Ур.${office.officeLevel} · `}
+                {office.officeUpgradePrice != null && (
+                  <button
+                    type="button"
+                    disabled={office.money.balance < office.officeUpgradePrice}
+                    onClick={() => {
+                      if (!liveSessionId) return;
+                      void simApi.postOfficeDecision(liveSessionId, {
+                        type: 'upgrade-office',
+                        at: office.minute,
+                      }).then(() => simApi.getOffice(liveSessionId).then(setOffice));
+                    }}
+                    className="ml-1 text-[10px] text-cyan-300 hover:text-cyan-100 disabled:opacity-40"
+                  >
+                    ↑ {office.officeUpgradePrice.toLocaleString('ru-RU')} ₽
+                  </button>
+                )}
+                
                 {office.overheadOn
                   ? office.overheadDebt
                     ? `долг накладных: ${Math.round(office.overheadDebt).toLocaleString('ru-RU')} ₽`
@@ -1817,6 +1834,24 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
                         {a.areaName}
                         {a.level !== undefined && (
                           <span className="text-[10px] text-violet-300 ml-1.5">Ур.{a.level}</span>
+                        )}
+                        {a.upgradePrice != null && (
+                          <button
+                            type="button"
+                            disabled={office.money.balance < a.upgradePrice}
+                            onClick={() => {
+                              if (!liveSessionId) return;
+                              void simApi.postOfficeDecision(liveSessionId, {
+                                type: 'upgrade-area',
+                                areaId: a.areaId,
+                                at: office.minute,
+                              }).then(() => simApi.getOffice(liveSessionId).then(setOffice));
+                            }}
+                            className="ml-1.5 text-[10px] text-cyan-300 hover:text-cyan-100 disabled:opacity-40 disabled:cursor-not-allowed"
+                            title={`Улучшить за ${a.upgradePrice.toLocaleString('ru-RU')} ₽`}
+                          >
+                            ↑ {a.upgradePrice.toLocaleString('ru-RU')}
+                          </button>
                         )}
                       </span>
                       <span className="text-cyan-300 font-bold tabular-nums">{loadPct}%</span>
