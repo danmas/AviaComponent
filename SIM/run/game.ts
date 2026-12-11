@@ -1790,7 +1790,7 @@ function warehouseAt(state: GameState, minute: number): OfficeWarehouse {
   if (launched.length === 0) {
     return { capacity, stored: 0, filled: 0, orders: [] };
   }
-  const driven = drive(state, Math.max(1, Math.ceil(minute / SHIFT_MINUTES)), minute);
+  const driven = driveCached(state, Math.max(1, Math.ceil(minute / SHIFT_MINUTES)), minute);
   // Что лежит на складе на эту минуту: собрано, но ещё не забрано.
   const batchesOf = new Map<string, readonly string[]>();
   for (const order of launched) {
