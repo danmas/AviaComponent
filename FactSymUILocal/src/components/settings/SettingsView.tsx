@@ -121,10 +121,10 @@ export const SettingsView: React.FC<Props> = ({ onStart, busy }) => {
             onChange={(e) => set('level', e.target.value)}
             className="w-full bg-[#07090F] border border-slate-700 rounded px-3 py-2 text-sm text-slate-100"
           >
-            <option value="clean">clean</option>
-            <option value="late">late</option>
-            <option value="paper">paper</option>
-            <option value="empty">empty</option>
+            <option value="clean">Чистый</option>
+            <option value="late">С опозданием</option>
+            <option value="paper">Бумажный</option>
+            <option value="empty">Пустой</option>
           </select>
         </label>
         <label className="block space-y-1">
@@ -134,11 +134,11 @@ export const SettingsView: React.FC<Props> = ({ onStart, busy }) => {
             onChange={(e) => set('overlay', e.target.value)}
             className="w-full bg-[#07090F] border border-slate-700 rounded px-3 py-2 text-sm text-slate-100"
           >
-            <option value="none">none</option>
-            <option value="incoming">incoming</option>
-            <option value="urgent">urgent</option>
-            <option value="breakdown">breakdown</option>
-            <option value="scrap">scrap</option>
+            <option value="none">Нет</option>
+            <option value="incoming">Входящий заказ</option>
+            <option value="urgent">Срочный заказ</option>
+            <option value="breakdown">Поломка</option>
+            <option value="scrap">Брак</option>
           </select>
         </label>
       </div>
