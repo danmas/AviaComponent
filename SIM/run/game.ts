@@ -1014,7 +1014,7 @@ export function repayOverhead(state: GameState, payment: number, at: number): Ga
   return { ...paid, overheadDebt: paid.overheadDebt - due };
 }
 
-function collectPayments(state: GameState, until: number): GameState {
+export function collectPayments(state: GameState, until: number): GameState {
   if (state.orders.every((order) => order.phase !== 'launched')) {
     return state;
   }
@@ -1793,6 +1793,36 @@ function warehouseAt(state: GameState, minute: number): OfficeWarehouse {
     filled: Math.min(1, stored / capacity),
     orders: rows,
   };
+}
+
+
+/**
+ * Кабинет из уже посчитанного состояния.
+ * Не вызывает replay: оплаты и накладные до запрошенной минуты
+ * начисляются поверх переданного состояния.
+ */
+export function officeFromState(
+  state: GameState,
+  input: {
+    readonly horizonShifts: number;
+    readonly shift: number;
+    readonly minute?: number;
+    readonly settled?: boolean;
+    // Поля ниже уже в состоянии; принимаются для совместимости вызовов.
+    readonly partTypes?: readonly PartType[];
+    readonly seed?: number;
+    readonly market?: boolean;
+    readonly progression?: boolean;
+  },
+): OfficeBody {
+  const until = input.minute ?? input.shift * SHIFT_MINUTES;
+  let next = collectPayments(state, until);
+  next = chargeOverhead(next, Math.floor(until / SHIFT_MINUTES));
+  const shift = input.minute === undefined
+    ? input.shift
+    : Math.min(Math.floor(until / SHIFT_MINUTES), Math.max(0, input.horizonShifts - 1));
+  const warehouse = warehouseAt(next, until);
+  return { ...officeOf(next, shift, input.settled === true, until), warehouse };
 }
 
 export function officeAt(

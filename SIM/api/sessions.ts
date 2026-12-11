@@ -19,7 +19,7 @@ import {
 import { buildFilm, type Film } from '../run/film.ts';
 import type { PartType } from '../plant/stand.ts';
 import { ordersFor } from '../run/catalog.ts';
-import { gameTrace, officeAt, outcomeSnapshot, replay, settle, shopAt, traceAt, type GameCommand, type OfficeBody } from '../run/game.ts';
+import { gameTrace, officeAt, officeFromState, openGame, applyCommand, collectPayments, chargeOverhead, outcomeSnapshot, replay, settle, shopAt, traceAt, type GameCommand, type OfficeBody, type GameState } from '../run/game.ts';
 import { readRecord, recordOf, type GameRecord, type GameRecordOutcome } from '../run/record.ts';
 import { EXPECTED, LEVEL_NAMES, OVERLAY_NAMES, type LevelName, type OverlayName } from '../run/levels.ts';
 import { type OrderChoice } from '../run/run.ts';
@@ -288,6 +288,11 @@ interface Session {
   readonly events: SessionEvent[];
   readonly decisionJournal: DecisionRecord[];
   readonly gameCommands: GameCommand[];
+  /**
+   * Текущее состояние партии. Двигается инкрементально при командах.
+   * replay используется только для загрузки и сборки фильма.
+   */
+  gameState: GameState;
   /**
    * Каталог типов, с которым открыта партия.
    *
@@ -1027,6 +1032,13 @@ export function createSessionStore(): SessionStore {
         events: [],
         decisionJournal: [],
         gameCommands: [],
+        gameState: openGame({
+          seed: input.seed,
+          horizonShifts,
+          partTypes,
+          market,
+          progression: input.progressionMode === true,
+        }),
         partTypes,
         record: null,
         scenarios: [],
@@ -1197,7 +1209,7 @@ export function createSessionStore(): SessionStore {
           throw new ApiError(400, 'Минута за горизонтом сессии.');
         }
         const index = Math.min(Math.floor(minute / SHIFT_MINUTES), session.horizonShifts - 1);
-        return officeAt(session.gameCommands, {
+        return officeFromState(session.gameState, {
           partTypes: session.partTypes,
           progression: session.progression,
           seed: session.seed,
@@ -1217,7 +1229,7 @@ export function createSessionStore(): SessionStore {
       // это «застывшие» цифры — ровно тот дефект, из-за которого экран не двигался.
       const nowMinute =
         shift === undefined ? Math.floor(clockMinute(session)) : index * SHIFT_MINUTES;
-      return officeAt(session.gameCommands, {
+      return officeFromState(session.gameState, {
         partTypes: session.partTypes,
           progression: session.progression,
         seed: session.seed,
@@ -1255,20 +1267,19 @@ export function createSessionStore(): SessionStore {
       const at = input.at;
       const command = officeCommand(input, at, session.market);
       try {
-        replay([...session.gameCommands, command], {
-          partTypes: session.partTypes,
-          progression: session.progression,
-          seed: session.seed,
-          horizonShifts: session.horizonShifts,
-          market: session.market,
-        });
+        // Инкрементально: оплаты и накладные до минуты, затем команда.
+        // replay остаётся для загрузки и фильма.
+        let next = collectPayments(session.gameState, command.at);
+        next = chargeOverhead(next, Math.floor(command.at / SHIFT_MINUTES));
+        next = applyCommand(next, command);
+        session.gameState = next;
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Решение кабинета отклонено.';
         throw new ApiError(409, message);
       }
       session.gameCommands.push(command);
       const index = Math.min(Math.floor(at / SHIFT_MINUTES), session.horizonShifts - 1);
-      return officeAt(session.gameCommands, {
+      return officeFromState(session.gameState, {
         partTypes: session.partTypes,
           progression: session.progression,
         seed: session.seed,
@@ -1348,7 +1359,7 @@ export function createSessionStore(): SessionStore {
         dropped: plan.dropped.length,
         scenario,
         scenarios: session.scenarios.length,
-        office: officeAt(session.gameCommands, {
+        office: officeFromState(session.gameState, {
           partTypes: session.partTypes,
           progression: session.progression,
           seed: session.seed,
@@ -1388,17 +1399,8 @@ export function createSessionStore(): SessionStore {
 
     movement(id) {
       const session = take(id);
-      const state = replay(session.gameCommands, {
-        partTypes: session.partTypes,
-          progression: session.progression,
-        seed: session.seed,
-        horizonShifts: session.horizonShifts,
-        market: session.market,
-      });
-      // След должен видеть те же деньги, что и кабинет на той же минуте:
-      // иначе накладные, посчитанные по времени, остаются за бортом ленты —
-      // касса в кабинете 12 000, а в следе 15 000 и ни одной записи.
-      return traceAt(state, session.currentShift, session.level, session.overlay);
+      // Состояние уже в сессии; traceAt доначислит оплаты и накладные до смены.
+      return traceAt(session.gameState, session.currentShift, session.level, session.overlay);
     },
 
     record(id) {
@@ -1438,13 +1440,7 @@ export function createSessionStore(): SessionStore {
         // без traceAt лента показывала 9 128 при кассе 7 628 и ни одной
         // записи о накладных за пройденные смены.
         return traceAt(
-          replay(session.gameCommands, {
-            partTypes: session.partTypes,
-          progression: session.progression,
-            seed: session.seed,
-            horizonShifts: session.horizonShifts,
-            market: session.market,
-          }),
+          session.gameState,
           session.currentShift,
           session.level,
           session.overlay,
