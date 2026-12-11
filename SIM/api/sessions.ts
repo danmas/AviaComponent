@@ -803,6 +803,10 @@ function enterShift(session: Session, next: number): void {
     session.gameState = { ...session.gameState, horizonShifts: session.horizonShifts };
   }
   const at = session.currentShift * SHIFT_MINUTES;
+  // Оплаты приходят по времени, а не по решению: смена сменилась — долги по
+  // заказам закрыты. Без этого кеш отдавал фильм без последних оплат, и лента
+  // фильма расходилась со следом (194 записи против 196).
+  session.gameState = chargeOverhead(collectPayments(session.gameState, at), session.currentShift);
   publish(session, { at, type: 'shift-started', payload: { shift: session.currentShift } });
   const slice = issue(session);
   publish(session, { at, type: 'shift-completed', payload: { shift: session.currentShift } });
@@ -1096,13 +1100,10 @@ export function createSessionStore(): SessionStore {
 
     film(id) {
       const session = take(id);
-      const state = replay(session.gameCommands, {
-        partTypes: session.partTypes,
-          progression: session.progression,
-        seed: session.seed,
-        horizonShifts: session.horizonShifts,
-        market: session.market,
-      });
+      // След и фильм собираются из одного состояния: кеш уже принял все оплаты
+      // и накладные к текущей смене. replay здесь давал другую ленту, и фильм
+      // расходился со следом на суммы последних заказов.
+      const state = session.gameState;
       const outcome = outcomeSnapshot(settle(state));
       return buildFilm({
         state,
