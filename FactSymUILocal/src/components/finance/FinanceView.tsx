@@ -52,7 +52,11 @@ export function FinanceView({ finance, minute, maxRows = 40 }: Props) {
   const { ledger, summary } = finance;
   const visible = minute === undefined ? ledger : ledger.filter((line) => line.at <= minute);
   // Лента не гарантирует порядок по времени: без сортировки линия идёт назад.
-  const ordered = [...visible].sort((a, b) => a.at - b.at || a.balance - b.balance);
+  // Сортируем ТОЛЬКО по времени. Второй ключ по balance разворачивал записи
+  // внутри одной минуты (на нулевой минуте их пачка), и остаток брался от
+  // первой записи вместо последней. Сортировка в JS стабильная, поэтому
+  // порядок ленты внутри одинакового at сохраняется как есть.
+  const ordered = [...visible].sort((a, b) => a.at - b.at);
   const shown = ordered.slice(-maxRows);
   const hidden = visible.length - shown.length;
 
