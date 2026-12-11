@@ -63,10 +63,11 @@ export function FinanceView({ finance, minute, maxRows = 40 }: Props) {
   }
 
   const maxAt = visible.length > 0 ? visible[visible.length - 1]!.at : 1;
+  const minAt = visible.length > 0 ? visible[0]!.at : 0;
   const w = 600;
   const h = 220;
 
-  const xOf = (at: number) => (at / Math.max(1, maxAt)) * w;
+  const xOf = (at: number) => ((at - minAt) / Math.max(1, maxAt - minAt)) * w;
 
   // Остаток
   const balPoints = [{ at: 0, y: summary.opening }, ...visible.map((l) => ({ at: l.at, y: l.balance }))];
@@ -203,7 +204,7 @@ export function FinanceView({ finance, minute, maxRows = 40 }: Props) {
             ))}
           </div>
         </div>
-        <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-64" onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
+        <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="w-full h-64" onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
           {bands.map((b, i) => (
             <rect key={i} x={b.x} y={0} width={b.width} height={h} fill={LEVEL_COLOR[(b.level - 1) % LEVEL_COLOR.length]} opacity={0.35} />
           ))}
