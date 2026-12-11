@@ -286,38 +286,3 @@ export function FinanceView({ finance, minute, maxRows = 40 }: Props) {
     </div>
   );
 }
-
-function ChartBox({
-  title,
-  children,
-  hover,
-  hoverEvents,
-}: {
-  title: string;
-  children: React.ReactNode;
-  hover: { at: number; x: number } | null;
-  hoverEvents: FinanceLine[];
-}) {
-  return (
-    <div className="bg-slate-900/40 border border-slate-800 rounded p-2 relative">
-      <div className="text-[10px] text-slate-500 mb-1">{title}</div>
-      {children}
-      {hover && hoverEvents.length > 0 && (
-        <div
-          className="absolute top-8 bg-slate-800 border border-slate-600 rounded p-2 text-[10px] font-mono z-10 pointer-events-none"
-          style={{ left: Math.min(hover.x * 0.9, 400) }}
-        >
-          <div className="text-slate-400 mb-1">мин {hover.at}</div>
-          {hoverEvents.slice(0, 5).map((e, i) => (
-            <div key={i} className={e.amount > 0 ? 'text-emerald-400' : 'text-rose-400'}>
-              {REASON_LABEL[e.reason] ?? e.reason}: {e.amount > 0 ? '+' : ''}
-              {e.amount} → {e.balance}
-              {e.reason === 'upgrade' && <span className="text-violet-300"> ({e.ref})</span>}
-            </div>
-          ))}
-          {hoverEvents.length > 5 && <div className="text-slate-500">…ещё {hoverEvents.length - 5}</div>}
-        </div>
-      )}
-    </div>
-  );
-}
