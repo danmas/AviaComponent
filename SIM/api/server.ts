@@ -182,6 +182,7 @@ export async function buildApp(
           endless: { type: 'boolean' },
           market: { type: 'boolean' },
           progressionMode: { type: 'boolean' },
+          openingBalance: { type: 'integer', minimum: 0 },
           pace: { type: 'string', enum: ['fast', 'medium', 'long'] },
           timeScale: { type: 'integer', enum: [1, 6, 24, 60] },
         },
@@ -199,6 +200,9 @@ export async function buildApp(
       // Прогрессия и темп партии: без проброса они молча терялись бы, и экран
       // получал бы контрактный темп, считая, что ускорение включено.
       ...(body.progressionMode === undefined ? {} : { progressionMode: body.progressionMode }),
+      // Стартовый капитал: без проброса схема его вырезала, и экран настроек
+      // молча играл на контрактных 45 000 — любое введённое число терялось.
+      ...(body.openingBalance === undefined ? {} : { openingBalance: body.openingBalance }),
       ...(body.pace === undefined ? {} : { pace: body.pace }),
       ...(body.timeScale === undefined ? {} : { timeScale: body.timeScale }),
     };

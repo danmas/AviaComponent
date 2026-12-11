@@ -507,3 +507,27 @@ test('ядро не импортирует сервер, серверу ядро
     fs.rmSync(fake, { recursive: true, force: true });
   }
 });
+
+test('стартовый капитал доходит из тела запроса до кассы кабинета', async () => {
+  // Регрессия: схема тела в server.ts не знала openingBalance, а
+  // additionalProperties: false вырезал поле. Экран настроек молча играл на
+  // контрактных 45 000, любое введённое число терялось.
+  const app = await buildApp();
+  try {
+    for (const opening of [45000, 120000, 500000]) {
+      const created = await app.inject({
+        method: 'POST',
+        url: '/v1/sessions',
+        payload: { seed: 42, level: 'clean', overlay: 'incoming', endless: true, market: true, openingBalance: opening },
+      });
+      assert.equal(created.statusCode, 201, created.body);
+      const id = (created.json() as { id: string }).id;
+      const office = await app.inject({ method: 'GET', url: `/v1/sessions/${id}/office` });
+      assert.equal(office.statusCode, 200, office.body);
+      const money = (office.json() as { money: { balance: number } }).money;
+      assert.equal(money.balance, opening, `касса равна запрошенному капиталу ${opening}`);
+    }
+  } finally {
+    await app.close();
+  }
+});
