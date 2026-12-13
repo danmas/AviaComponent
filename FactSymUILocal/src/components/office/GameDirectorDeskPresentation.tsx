@@ -38,6 +38,7 @@ import {
   type MachineTier,
 } from '../../utils/gameAssets';
 import { formatRubles, getPartTypeStyle } from '../../utils/visualTokens';
+import { sounds } from '../../utils/gameSounds';
 
 interface GameDirectorDeskPresentationProps {
   office: OfficeState;
@@ -94,21 +95,28 @@ export const GameDirectorDeskPresentation: React.FC<GameDirectorDeskPresentation
 }) => {
   const [lastStampedText, setLastStampedText] = useState<string | null>(null);
   const [cashPulse, setCashPulse] = useState<'up' | 'down' | null>(null);
+  const [soundOn, setSoundOn] = useState(false);
   const prevBalance = React.useRef(office.money.balance);
   React.useEffect(() => {
-    if (office.money.balance > prevBalance.current) setCashPulse('up');
-    else if (office.money.balance < prevBalance.current) setCashPulse('down');
+    if (office.money.balance > prevBalance.current) {
+      setCashPulse('up');
+      if (soundOn) sounds.coin();
+    } else if (office.money.balance < prevBalance.current) {
+      setCashPulse('down');
+      if (soundOn) sounds.spend();
+    }
     prevBalance.current = office.money.balance;
     if (office.money.balance !== prevBalance.current) {
       const t = window.setTimeout(() => setCashPulse(null), 600);
       return () => window.clearTimeout(t);
     }
-  }, [office.money.balance]);
+  }, [office.money.balance, soundOn]);
   const mood = getDirectorMoodQuip(office);
   const officeAsset = resolveTieredMachineAsset('office', officeTier);
   const officeHeroImg = officeAsset?.image ?? GAME_IMAGES.directorOffice;
 
   const triggerStampFeedback = (label: string) => {
+    if (soundOn) sounds.stamp();
     setLastStampedText(label);
     window.setTimeout(() => {
       setLastStampedText((cur) => (cur === label ? null : cur));
@@ -211,7 +219,14 @@ export const GameDirectorDeskPresentation: React.FC<GameDirectorDeskPresentation
             <div className="rounded-lg border border-amber-700/45 bg-[#171310] p-2.5">
               <div className="flex items-center justify-between text-[10px] font-mono text-amber-200/70">
                 <span>Сейф</span>
-                <Coins className="w-3.5 h-3.5 text-amber-400" />
+                <button
+                  type="button"
+                  onClick={() => setSoundOn((v) => !v)}
+                  className={`text-[10px] ${soundOn ? 'text-amber-300' : 'text-slate-500'}`}
+                  title={soundOn ? 'Звук вкл' : 'Звук выкл'}
+                >
+                  {soundOn ? '🔊' : '🔇'}
+                </button>
               </div>
               <div
                 className={`text-lg sm:text-xl font-mono font-bold tabular-nums mt-1 transition-all duration-300 ${
@@ -426,6 +441,7 @@ export const GameDirectorDeskPresentation: React.FC<GameDirectorDeskPresentation
                       <button
                         type="button"
                         onClick={() => {
+                          if (soundOn) sounds.shred();
                           triggerStampFeedback('В ШРЕДЕР!');
                           onRejectOffer(offer);
                         }}
