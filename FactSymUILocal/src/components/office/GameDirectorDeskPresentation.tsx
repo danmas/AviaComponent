@@ -15,6 +15,11 @@ import {
   ShoppingCart,
   Stamp,
   Trash2,
+  Flame,
+  Lock,
+  TrendingUp,
+  TrendingDown,
+  Circle,
 } from 'lucide-react';
 import type {
   OfficeOffer,
@@ -88,6 +93,17 @@ export const GameDirectorDeskPresentation: React.FC<GameDirectorDeskPresentation
   onOpenGallery,
 }) => {
   const [lastStampedText, setLastStampedText] = useState<string | null>(null);
+  const [cashPulse, setCashPulse] = useState<'up' | 'down' | null>(null);
+  const prevBalance = React.useRef(office.money.balance);
+  React.useEffect(() => {
+    if (office.money.balance > prevBalance.current) setCashPulse('up');
+    else if (office.money.balance < prevBalance.current) setCashPulse('down');
+    prevBalance.current = office.money.balance;
+    if (office.money.balance !== prevBalance.current) {
+      const t = window.setTimeout(() => setCashPulse(null), 600);
+      return () => window.clearTimeout(t);
+    }
+  }, [office.money.balance]);
   const mood = getDirectorMoodQuip(office);
   const officeAsset = resolveTieredMachineAsset('office', officeTier);
   const officeHeroImg = officeAsset?.image ?? GAME_IMAGES.directorOffice;
@@ -198,7 +214,9 @@ export const GameDirectorDeskPresentation: React.FC<GameDirectorDeskPresentation
                 <Coins className="w-3.5 h-3.5 text-amber-400" />
               </div>
               <div
-                className={`text-sm sm:text-base font-mono font-bold tabular-nums mt-1 ${
+                className={`text-lg sm:text-xl font-mono font-bold tabular-nums mt-1 transition-all duration-300 ${
+                  cashPulse === 'up' ? 'text-emerald-300 scale-110' :
+                  cashPulse === 'down' ? 'text-rose-400 scale-110' :
                   office.money.balance < 0 ? 'text-orange-300' : 'text-amber-100'
                 }`}
               >
@@ -371,6 +389,18 @@ export const GameDirectorDeskPresentation: React.FC<GameDirectorDeskPresentation
                       <span className="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/45 font-mono text-xs font-bold text-amber-200">
                         {offer.id}
                       </span>
+                      {offer.complexity && (
+                        <span className="inline-flex items-center gap-0.5" title={offer.complexity}>
+                          {[1, 2, 3].slice(0, offer.complexity === 'simple' ? 1 : offer.complexity === 'medium' ? 2 : 3).map((n) => (
+                            <Circle key={n} className={`w-2.5 h-2.5 ${
+                              offer.complexity === 'complex' ? 'text-rose-400 fill-rose-400' :
+                              offer.complexity === 'medium' ? 'text-amber-400 fill-amber-400' :
+                              'text-slate-400 fill-slate-400'
+                            }`} />
+                          ))}
+                        </span>
+                      )}
+                      {offer.blockedArea && <Lock className="w-3.5 h-3.5 text-rose-400" />}
                       <div className="flex flex-wrap items-center gap-1.5">
                         {offer.lines.map((line) => {
                           const st = getPartTypeStyle(line.typeId, allTypeIds);
@@ -389,9 +419,9 @@ export const GameDirectorDeskPresentation: React.FC<GameDirectorDeskPresentation
                     </div>
 
                     <div className="flex items-center gap-3">
-                      <span className="text-xs font-mono tabular-nums text-slate-400">
-                        Сырьё:{' '}
-                        <strong className="text-slate-100">{formatRubles(offer.material)}</strong>
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-500/15 border border-rose-500/30 text-xs font-mono text-rose-300">
+                        <TrendingDown className="w-+3 h-3" />
+                        {formatRubles(offer.material)}
                       </span>
                       <button
                         type="button"
@@ -399,9 +429,9 @@ export const GameDirectorDeskPresentation: React.FC<GameDirectorDeskPresentation
                           triggerStampFeedback('В ШРЕДЕР!');
                           onRejectOffer(offer);
                         }}
-                        className="px-2 py-1 rounded text-[11px] font-mono border border-slate-700/70 text-slate-400 hover:border-orange-400 hover:text-orange-300 transition-colors cursor-pointer"
+                        className="px-2 py-1 rounded text-[11px] font-mono border border-slate-700/70 text-slate-400 hover:border-orange-400 hover:text-orange-300 transition-colors cursor-pointer active:scale-90"
                       >
-                        В шредер
+                        🗑
                       </button>
                     </div>
                   </div>
@@ -427,23 +457,20 @@ export const GameDirectorDeskPresentation: React.FC<GameDirectorDeskPresentation
                           <span className="font-bold text-amber-100 uppercase">{t.label}</span>
                           <span className="text-amber-200/70 tabular-nums">{t.shifts} см.</span>
                         </div>
-                        <div className="mt-1.5 flex items-baseline justify-between font-mono tabular-nums">
+                        <div className="mt-1.5 font-mono tabular-nums">
                           <span className="text-sm font-bold text-emerald-300">
                             {formatRubles(t.payment)}
                           </span>
-                          <span className="text-[11px] text-amber-200/75">
+                        </div>
+                        <div className="mt-1 flex items-center justify-between text-[10px]">
+                          <span className={`inline-flex items-center gap-0.5 font-mono ${
+                            t.profit > 5000 ? 'text-emerald-300 text-xs' : 'text-emerald-400/80'
+                          }`}>
+                            <TrendingUp className="w-3 h-3" />
                             +{formatRubles(t.profit)}
                           </span>
+                          {t.risky && <Flame className="w-3.5 h-3.5 text-orange-400" />}
                         </div>
-                        {t.risky ? (
-                          <div className="mt-1 text-[10px] font-mono text-orange-300">
-                            🔥 Горячий срок (печь 1440м!)
-                          </div>
-                        ) : (
-                          <div className="mt-1 text-[10px] font-mono text-amber-200/55">
-                            Поставить печать →
-                          </div>
-                        )}
                       </button>
                     ))}
                   </div>
@@ -479,15 +506,28 @@ export const GameDirectorDeskPresentation: React.FC<GameDirectorDeskPresentation
                         <span className="text-slate-400">({ord.termLabel})</span>
                         <span
                           className={
-                            ord.phase === 'done'
-                              ? 'text-emerald-300 font-semibold'
+                            ord.phase === 'paid' || ord.phase === 'done'
+                              ? 'text-emerald-300'
                               : ord.phase === 'launched'
                                 ? 'text-cyan-300'
-                                : 'text-amber-300 font-semibold'
+                                : ord.phase === 'penalized'
+                                  ? 'text-rose-400'
+                                  : 'text-amber-300'
                           }
                         >
-                          · {ord.phaseLabel}
+                          {ord.phase === 'paid' ? '✓' : ord.phase === 'launched' ? '⚙' : ord.phase === 'penalized' ? '✗' : '○'}
                         </span>
+                      </div>
+                      <div className="h-1 bg-slate-800 mt-1 rounded overflow-hidden">
+                        <div
+                          className={`h-full ${
+                            ord.phase === 'paid' ? 'bg-emerald-400 w-full' :
+                            ord.phase === 'done' ? 'bg-cyan-400 w-3/4' :
+                            ord.phase === 'launched' ? 'bg-cyan-400 w-1/2' :
+                            ord.phase === 'penalized' ? 'bg-rose-400 w-full' :
+                            'bg-amber-400 w-1/4'
+                          }`}
+                        />
                       </div>
                       <div className="font-mono text-[11px] text-slate-400 tabular-nums mt-0.5">
                         Выручка {formatRubles(ord.payment)} · Сырьё {formatRubles(ord.material)}
