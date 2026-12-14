@@ -307,6 +307,20 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
     [dataset.partTypes]
   );
 
+  const partRoutes = useMemo(() => {
+    const map = new Map<string, string[]>();
+    for (const [id, info] of Object.entries(MARKET_TYPE_FALLBACK)) {
+      map.set(id, info.route);
+    }
+    for (const pt of dataset.partTypes) {
+      map.set(
+        pt.id,
+        pt.route.map((step) => step.areaId).filter((areaId) => areaId !== 'area-fg'),
+      );
+    }
+    return map;
+  }, [dataset.partTypes]);
+
   const areaNameById = useMemo(
     () => new Map(dataset.areas.map((a) => [a.areaId, a.areaName])),
     [dataset.areas]
@@ -1080,6 +1094,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
         onChangeOfficeTier={onChangeOfficeTier}
         scenarios={scenarios}
         partTypeNames={partTypeNames}
+        partRoutes={partRoutes}
         allTypeIds={allTypeIds}
         liveSessionId={liveSessionId}
         apiBusy={apiBusy}

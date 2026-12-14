@@ -39,6 +39,7 @@ import {
 } from '../../utils/gameAssets';
 import { formatRubles, getPartTypeStyle } from '../../utils/visualTokens';
 import { sounds } from '../../utils/gameSounds';
+import { MoneyBags, OrderScene } from './OrderPicture';
 
 interface GameDirectorDeskPresentationProps {
   office: OfficeState;
@@ -46,6 +47,8 @@ interface GameDirectorDeskPresentationProps {
   onChangeOfficeTier?: (tier: MachineTier) => void;
   scenarios: ScenarioSummary[];
   partTypeNames: Map<string, string>;
+  /** Маршрут типа: идентификаторы участков или их названия, по порядку цеха. */
+  partRoutes: ReadonlyMap<string, readonly string[]>;
   allTypeIds: string[];
   liveSessionId: string | null;
   apiBusy: boolean;
@@ -73,6 +76,7 @@ export const GameDirectorDeskPresentation: React.FC<GameDirectorDeskPresentation
   onChangeOfficeTier,
   scenarios,
   partTypeNames,
+  partRoutes,
   allTypeIds,
   liveSessionId,
   apiBusy,
@@ -452,6 +456,13 @@ export const GameDirectorDeskPresentation: React.FC<GameDirectorDeskPresentation
                     </div>
                   </div>
 
+                  <OrderScene
+                    lines={offer.lines}
+                    routes={partRoutes}
+                    amount={Math.max(0, ...offer.terms.map((t) => t.payment), offer.payment ?? 0)}
+                    urgent={offer.terms.some((t) => t.risky)}
+                  />
+
                   {/* Three Tactile Stamp Term Options */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     {offer.terms.map((t) => (
@@ -473,10 +484,11 @@ export const GameDirectorDeskPresentation: React.FC<GameDirectorDeskPresentation
                           <span className="font-bold text-amber-100 uppercase">{t.label}</span>
                           <span className="text-amber-200/70 tabular-nums">{t.shifts} см.</span>
                         </div>
-                        <div className="mt-1.5 font-mono tabular-nums">
+                        <div className="mt-1.5 flex items-center justify-between font-mono tabular-nums">
                           <span className="text-sm font-bold text-emerald-300">
                             {formatRubles(t.payment)}
                           </span>
+                          <MoneyBags amount={t.payment} compact />
                         </div>
                         <div className="mt-1 flex items-center justify-between text-[10px]">
                           <span className={`inline-flex items-center gap-0.5 font-mono ${
