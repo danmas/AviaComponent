@@ -39,7 +39,7 @@ import {
 } from '../../utils/gameAssets';
 import { formatRubles, getPartTypeStyle } from '../../utils/visualTokens';
 import { sounds } from '../../utils/gameSounds';
-import { MoneyBags, OrderScene } from './OrderPicture';
+import { MoneyBags, OrderScene, useOrderIcons } from './OrderPicture';
 
 interface GameDirectorDeskPresentationProps {
   office: OfficeState;
@@ -68,6 +68,8 @@ interface GameDirectorDeskPresentationProps {
   onDeleteScenario: (id: string) => void;
   onOpenShopReview: (atMinute?: number) => void;
   onOpenGallery?: () => void;
+  /** Большие иконки заказов. По умолчанию маленькие — они легче. */
+  largeIcons?: boolean;
 }
 
 export const GameDirectorDeskPresentation: React.FC<GameDirectorDeskPresentationProps> = ({
@@ -96,7 +98,9 @@ export const GameDirectorDeskPresentation: React.FC<GameDirectorDeskPresentation
   onDeleteScenario,
   onOpenShopReview,
   onOpenGallery,
+  largeIcons = false,
 }) => {
+  const orderIcons = useOrderIcons(largeIcons);
   const [lastStampedText, setLastStampedText] = useState<string | null>(null);
   const [cashPulse, setCashPulse] = useState<'up' | 'down' | null>(null);
   const [soundOn, setSoundOn] = useState(false);
@@ -461,6 +465,8 @@ export const GameDirectorDeskPresentation: React.FC<GameDirectorDeskPresentation
                     routes={partRoutes}
                     amount={Math.max(0, ...offer.terms.map((t) => t.payment), offer.payment ?? 0)}
                     urgent={offer.terms.some((t) => t.risky)}
+                    icons={orderIcons.icons}
+                    scale={orderIcons.scale}
                   />
 
                   {/* Three Tactile Stamp Term Options */}
@@ -488,7 +494,7 @@ export const GameDirectorDeskPresentation: React.FC<GameDirectorDeskPresentation
                           <span className="text-sm font-bold text-emerald-300">
                             {formatRubles(t.payment)}
                           </span>
-                          <MoneyBags amount={t.payment} compact />
+                          <MoneyBags amount={t.payment} compact icons={orderIcons.icons} scale={orderIcons.scale} />
                         </div>
                         <div className="mt-1 flex items-center justify-between text-[10px]">
                           <span className={`inline-flex items-center gap-0.5 font-mono ${
@@ -523,10 +529,18 @@ export const GameDirectorDeskPresentation: React.FC<GameDirectorDeskPresentation
                   Штампуйте заказ слева, затем нажмите «Пустить в цех!».
                 </div>
               ) : (
-                office.orders.map((ord) => (
+                office.orders.map((ord) => {
+                  const isTaken = ord.phase === 'taken';
+                  const deficit = Math.max(0, ord.material - office.money.balance);
+                  const refusalText = isTaken
+                    ? deficit > 0
+                      ? `Запуск отклонён: материал стоит ${ord.material}, на счёте ${office.money.balance}.`
+                      : ord.launchBlocked
+                    : null;
+                  return (
                   <div
                     key={ord.id}
-                    className="px-4 py-3 flex items-center justify-between gap-3 text-xs"
+                    className="px-4 py-3 flex items-start justify-between gap-3 text-xs"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 font-mono">
@@ -564,20 +578,28 @@ export const GameDirectorDeskPresentation: React.FC<GameDirectorDeskPresentation
                     </div>
 
                     {ord.phase === 'taken' && (
-                      <button
-                        type="button"
-                        disabled={apiBusy}
-                        onClick={() => {
-                          triggerStampFeedback('В ЦЕХ!');
-                          onLaunchOrder(ord);
-                        }}
-                        className="px-3 py-1.5 rounded-lg text-xs font-mono font-bold bg-emerald-500/20 border border-emerald-400 text-emerald-200 hover:bg-emerald-500/30 shrink-0 inline-flex items-center gap-1 cursor-pointer"
-                      >
-                        <Play className="w-3 h-3" /> В цех!
-                      </button>
+                      <div className="flex flex-col items-end gap-1 shrink-0 max-w-[240px]">
+                        <button
+                          type="button"
+                          disabled={apiBusy}
+                          onClick={() => {
+                            triggerStampFeedback('В ЦЕХ!');
+                            onLaunchOrder(ord);
+                          }}
+                          className="px-3 py-1.5 rounded-lg text-xs font-mono font-bold bg-emerald-500/20 border border-emerald-400 text-emerald-200 hover:bg-emerald-500/30 shrink-0 inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Play className="w-3 h-3" /> В цех!
+                        </button>
+                        {refusalText && (
+                          <p className="text-[10px] leading-snug font-mono text-amber-200 text-right">
+                            {refusalText}
+                          </p>
+                        )}
+                      </div>
                     )}
                   </div>
-                ))
+                  );
+                })
               )}
             </div>
           </div>

@@ -141,6 +141,21 @@ export default function App() {
     }
   }, [presentationMode]);
 
+  const [largeIcons, setLargeIcons] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('sim-large-icons') === '1';
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('sim-large-icons', largeIcons ? '1' : '0');
+    } catch {
+      // Хранилище недоступно: размер иконок живёт до перезагрузки.
+    }
+  }, [largeIcons]);
+
   /** Выбор уровня в галерее — только предпросмотр картинки, не покупка. */
   const handleChangePreviewTier = (lineId: MachineLineId, tier: MachineTier) => {
     setPreviewTiers((prev) => ({ ...prev, [lineId]: tier }));
@@ -846,6 +861,8 @@ export default function App() {
             <div className={route === 'settings' ? '' : 'hidden'}>
               <SettingsView
                 busy={false}
+                largeIcons={largeIcons}
+                onLargeIconsChange={setLargeIcons}
                 onStart={async (settings: GameSettings) => {
                   try {
                     const created = await simApi.createSession({
@@ -871,6 +888,7 @@ export default function App() {
               <DirectorOfficeView
                 dataset={timelineIndex.dataset}
                 presentationMode={presentationMode}
+                largeIcons={largeIcons}
                 officeTier={previewTiers.office}
                 onChangeOfficeTier={(tier) => handleChangePreviewTier('office', tier)}
                 onOpenGallery={() => setMachineGalleryOpen(true)}

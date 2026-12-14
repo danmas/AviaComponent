@@ -66,6 +66,8 @@ interface DirectorOfficeViewProps {
    * партии — получается замкнутый круг «нет сессии → нет часов → нет снимка».
    */
   onSessionOpened: (sessionId: string | null) => void;
+  /** Большие иконки на карточках заказов. Не влияет на партию. */
+  largeIcons?: boolean;
 }
 
 const COMPLEXITY_META: Record<OfferComplexity, { label: string; badgeClass: string }> = {
@@ -262,6 +264,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
   onToggleClock,
   onClockChange,
   onSessionOpened,
+  largeIcons = false,
 }) => {
   const [office, setOffice] = useState<OfficeState>(() => buildInitialOfflineOffice(dataset));
   const [scenarios, setScenarios] = useState<ScenarioSummary[]>([]);
@@ -721,7 +724,12 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
         await syncLiveTraceToShop(liveSessionId);
         setDecisionMadeThisShift(true);
       } catch (err) {
-        setApiStatusMsg(err instanceof Error ? err.message : 'Ошибка запуска');
+        const message = err instanceof Error ? err.message : 'Ошибка запуска';
+        setApiStatusMsg(message);
+        setOffice((prev) => ({
+          ...prev,
+          orders: prev.orders.map((o) => (o.id === order.id ? { ...o, launchBlocked: message } : o)),
+        }));
       } finally {
         setApiBusy(false);
       }
@@ -729,9 +737,12 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
     }
 
     if (office.money.balance < order.material) {
-      setApiStatusMsg(
-        `Запуск отклонён: материал стоит ${order.material}, на счёте ${office.money.balance}.`
-      );
+      const message = `Запуск отклонён: материал стоит ${order.material}, на счёте ${office.money.balance}.`;
+      setApiStatusMsg(message);
+      setOffice((prev) => ({
+        ...prev,
+        orders: prev.orders.map((o) => (o.id === order.id ? { ...o, launchBlocked: message } : o)),
+      }));
       return;
     }
 
@@ -1114,6 +1125,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
         onDeleteScenario={(id) => setScenarios((prev) => prev.filter((x) => x.id !== id))}
         onOpenShopReview={onOpenShopReview}
         onOpenGallery={onOpenGallery}
+        largeIcons={largeIcons}
       />
     );
   }

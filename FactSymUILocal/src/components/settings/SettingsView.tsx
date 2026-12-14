@@ -26,9 +26,11 @@ const DEFAULTS: GameSettings = {
 interface Props {
   onStart: (settings: GameSettings) => void;
   busy?: boolean;
+  largeIcons: boolean;
+  onLargeIconsChange: (large: boolean) => void;
 }
 
-export const SettingsView: React.FC<Props> = ({ onStart, busy }) => {
+export const SettingsView: React.FC<Props> = ({ onStart, busy, largeIcons, onLargeIconsChange }) => {
   const [settings, setSettings] = useState<GameSettings>(DEFAULTS);
 
   const set = <K extends keyof GameSettings>(key: K, value: GameSettings[K]) =>
@@ -142,6 +144,21 @@ export const SettingsView: React.FC<Props> = ({ onStart, busy }) => {
           </select>
         </label>
       </div>
+
+      <label className="block space-y-1">
+        <span className="text-xs text-slate-400">Иконки заказов</span>
+        <select
+          value={largeIcons ? 'large' : 'small'}
+          onChange={(e) => onLargeIconsChange(e.target.value === 'large')}
+          className="w-full bg-[#07090F] border border-slate-700 rounded px-3 py-2 text-sm text-slate-100"
+        >
+          <option value="small">Маленькие</option>
+          <option value="large">Большие</option>
+        </select>
+        <span className="block text-xs text-slate-500">
+          Маленькие грузятся сразу. Большие чётче и крупнее, но тяжелее.
+        </span>
+      </label>
 
       <label className="block space-y-1">
         <span className="text-xs text-slate-400">Seed</span>
