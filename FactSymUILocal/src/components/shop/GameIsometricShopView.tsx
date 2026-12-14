@@ -29,6 +29,7 @@ import {
   MiniaturePartIcon,
 } from '../../utils/gameAssets';
 import { getHeatColorHex, getPartTypeStyle } from '../../utils/visualTokens';
+import { useCursorZoom } from './useCursorZoom';
 
 interface GameIsometricShopViewProps {
   index: TimelineIndex;
@@ -79,6 +80,7 @@ export const GameIsometricShopView: React.FC<GameIsometricShopViewProps> = ({
   const [showHumor, setShowHumor] = useState<boolean>(true);
   const dragStartRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
+  useCursorZoom(viewportRef, zoom, pan, setZoom, setPan, 0.65, 2.4);
 
   const sortedAreas = useMemo(
     () => [...snapshot.areas].sort((a, b) => a.area.routeStep - b.area.routeStep),
@@ -221,13 +223,6 @@ export const GameIsometricShopView: React.FC<GameIsometricShopViewProps> = ({
       ),
     [snapshot.parts, filterOrderId, filterTypeId]
   );
-
-  const handleWheel: React.WheelEventHandler<HTMLDivElement> = (e) => {
-    if (!e.ctrlKey && !e.metaKey) return;
-    e.preventDefault();
-    const delta = e.deltaY > 0 ? -0.14 : 0.14;
-    setZoom((z) => Math.max(0.65, Math.min(2.4, Number((z + delta).toFixed(2)))));
-  };
 
   const handlePointerDown: React.PointerEventHandler<HTMLDivElement> = (e) => {
     if ((e.target as HTMLElement).closest('button')) return;
@@ -461,14 +456,13 @@ export const GameIsometricShopView: React.FC<GameIsometricShopViewProps> = ({
       {/* Interactive Warm Isometric Workshop Board */}
       <div
         ref={viewportRef}
-        onWheel={handleWheel}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerLeave={handlePointerUp}
         className={`relative w-full ${
           allCompact ? 'h-[540px]' : 'h-[720px]'
-        } overflow-hidden game-workshop-floor select-none ${
+        } overflow-hidden overscroll-contain game-workshop-floor select-none ${
           isDragging ? 'cursor-grabbing' : 'cursor-grab'
         }`}
       >
@@ -479,7 +473,7 @@ export const GameIsometricShopView: React.FC<GameIsometricShopViewProps> = ({
             transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
             transformOrigin: '0 0',
           }}
-          className="relative transition-transform duration-75"
+          className="relative"
         >
           {/* SVG Golden Workshop Conveyor Lanes & Bypass Arcs */}
           <svg

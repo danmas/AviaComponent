@@ -13,6 +13,7 @@ import {
 import type { AreaSnapshot, MachineSnapshot, PartSnapshot, ShopSnapshot, TimelineIndex } from '../../engine/replayEngine';
 import { formatDurationCompact } from '../../engine/replayEngine';
 import { getHeatBorderStyle, getHeatColorHex, getPartTypeStyle } from '../../utils/visualTokens';
+import { useCursorZoom } from './useCursorZoom';
 
 interface SpatialBlueprintViewProps {
   index: TimelineIndex;
@@ -58,6 +59,7 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
   const [compactAreas, setCompactAreas] = useState<Set<string>>(() => new Set());
   const dragStartRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
+  useCursorZoom(viewportRef, zoom, pan, setZoom, setPan, 0.65, 2.6);
 
   const sortedAreas = useMemo(
     () => [...snapshot.areas].sort((a, b) => a.area.routeStep - b.area.routeStep),
@@ -220,13 +222,6 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
     setZoom(1);
     setPan({ x: 0, y: 0 });
     setFocusedAreaId(null);
-  };
-
-  const handleWheel: React.WheelEventHandler<HTMLDivElement> = (e) => {
-    if (!e.ctrlKey && !e.metaKey && Math.abs(e.deltaY) < 4) return;
-    e.preventDefault();
-    const delta = e.deltaY > 0 ? -0.14 : 0.14;
-    setZoom((z) => Number(Math.max(0.65, Math.min(2.6, z + delta)).toFixed(2)));
   };
 
   const handleMouseDown: React.MouseEventHandler<HTMLDivElement> = (e) => {
@@ -423,17 +418,16 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
       {/* Interactive Zoomable Floor Stage */}
       <div
         ref={viewportRef}
-        onWheel={handleWheel}
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseUp}
-        className={`relative w-full h-[640px] overflow-hidden blueprint-grid select-none ${
+        className={`relative w-full h-[640px] overflow-hidden overscroll-contain blueprint-grid select-none ${
           isDragging ? 'cursor-grabbing' : 'cursor-grab'
         }`}
       >
         <div
-          className="origin-top-left transition-transform duration-150 ease-out"
+          className="origin-top-left"
           style={{
             width: STAGE_WIDTH,
             height: STAGE_HEIGHT,
