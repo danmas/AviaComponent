@@ -134,6 +134,10 @@ export function FinanceView({ finance, minute, maxRows = 40 }: Props) {
     .join(' ');
 
 
+  const yBal = (balance: number) =>
+    h - ((balance - minBal) / balRange) * (h - 16) - 8;
+  const yScaled = (value: number) => h - (value / maxScale) * (h - 16) - 8;
+
   // Уровень по сменам для фона
   const shiftMinutes = 720;
   const bands: { x: number; width: number; level: number }[] = [];
@@ -228,13 +232,41 @@ export function FinanceView({ finance, minute, maxRows = 40 }: Props) {
           })}
           {/* Приход */}
           {incomePath && <path d={incomePathScaled} fill="none" stroke="#34d399" strokeWidth="1.5" />}
+          {incomePoints.map((p, i) => (
+            <circle key={`in-${i}`} cx={xOf(p.at)} cy={yScaled(p.y)} r={2.4} fill="#34d399" stroke="#022c22" strokeWidth="0.4" />
+          ))}
           {/* Остаток */}
           <path d={balPathScaled} fill="none" stroke="#22d3ee" strokeWidth="1.8" />
-          {/* Маркеры апгрейдов */}
+          {ordered.map((line, i) => (
+            <circle
+              key={`bal-${i}`}
+              cx={xOf(line.at)}
+              cy={yBal(line.balance)}
+              r={2.2}
+              fill={REASON_COLOR[line.reason] ?? '#22d3ee'}
+              stroke="#0f172a"
+              strokeWidth="0.4"
+            />
+          ))}
+          {/* Расход по причинам — точки на своих линиях */}
+          {expenseReasons.map((reason) =>
+            expenseSeries[reason]!.map((p, i) => (
+              <circle
+                key={`${reason}-${i}`}
+                cx={xOf(p.at)}
+                cy={yScaled(p.y)}
+                r={2.4}
+                fill={REASON_COLOR[reason]}
+                stroke="#0f172a"
+                strokeWidth="0.4"
+              />
+            )),
+          )}
+          {/* Апгрейды крупнее, чтобы уровень читался среди остальных точек */}
           {upgrades.map((u, i) => {
             const x = xOf(u.at);
-            const y = h - ((u.balance - minBal) / balRange) * (h - 16) - 8;
-            return <circle key={i} cx={x} cy={y} r={3.5} fill="#a78bfa" stroke="#1e1b4b" strokeWidth="0.5" />;
+            const y = yBal(u.balance);
+            return <circle key={`up-${i}`} cx={x} cy={y} r={4} fill="#a78bfa" stroke="#1e1b4b" strokeWidth="0.6" />;
           })}
           {hover && <line x1={hover.x} y1={0} x2={hover.x} y2={h} stroke="#94a3b8" strokeDasharray="3,2" />}
         </svg>
