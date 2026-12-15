@@ -34,7 +34,9 @@ import type {
 } from '../../types/sim';
 import type { MachineTier } from '../../utils/gameAssets';
 import { formatRubles } from '../../utils/visualTokens';
+import { sounds } from '../../utils/gameSounds';
 import { GameDirectorDeskPresentation } from './GameDirectorDeskPresentation';
+import { GameToasts, type GameToastItem, type ToastKind } from './GameToasts';
 
 interface DirectorOfficeViewProps {
   dataset: LoadedDataset;
@@ -309,6 +311,57 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
   } | null>(null);
   const [showIntegrationPanel, setShowIntegrationPanel] = useState(false);
   const [decisionMadeThisShift, setDecisionMadeThisShift] = useState(false);
+  const [toasts, setToasts] = useState<GameToastItem[]>([]);
+  const seenJournal = useRef<Set<string>>(new Set());
+  const seenWaiting = useRef<Set<string>>(new Set());
+  const primed = useRef(false);
+
+  const pushToast = (kind: ToastKind, title: string, detail: string, lines?: GameToastItem['lines']) => {
+    const id = `${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setToasts((prev) => [{ id, kind, title, detail, lines }, ...prev].slice(0, 3));
+    if (kind === 'accept') sounds.accept();
+    else if (kind === 'launch') sounds.stamp();
+    else if (kind === 'ready') sounds.ready();
+    else if (kind === 'payment') sounds.coin();
+    else sounds.refuse();
+  };
+  const dismissToast = (id: string) => setToasts((prev) => prev.filter((t) => t.id !== id));
+
+  // Готовность и оплата приходят не от кнопки, а от часов. Первый снимок
+  // только запоминаем, иначе тосты всплывут на всю историю сразу.
+  useEffect(() => {
+    const journalKeys = office.journal.map((row) => `${row.at}|${row.action ?? ''}|${row.consequence ?? row.summary ?? ''}`);
+    const waitingIds = (office.warehouse.orders ?? [])
+      .filter((row): row is Exclude<typeof row, string> => typeof row !== 'string' && row.waiting > 0)
+      .map((row) => row.orderId);
+    if (!primed.current) {
+      for (const key of journalKeys) seenJournal.current.add(key);
+      for (const id of waitingIds) seenWaiting.current.add(id);
+      primed.current = true;
+      return;
+    }
+    for (const row of office.journal) {
+      const key = `${row.at}|${row.action ?? ''}|${row.consequence ?? row.summary ?? ''}`;
+      if (seenJournal.current.has(key)) continue;
+      seenJournal.current.add(key);
+      const text = row.consequence ?? row.summary ?? '';
+      if (row.action === 'money' && text.includes('зачисление')) {
+        pushToast('payment', 'Пришли деньги', text);
+      }
+    }
+    for (const row of office.warehouse.orders ?? []) {
+      if (typeof row === 'string' || row.waiting <= 0) continue;
+      if (seenWaiting.current.has(row.orderId)) continue;
+      seenWaiting.current.add(row.orderId);
+      const order = office.orders.find((item) => item.id === row.orderId);
+      pushToast(
+        'ready',
+        'Ждёт покупателя',
+        `${row.orderId}: ${row.pieces} шт, оплата ${formatRubles(row.payment ?? 0)}`,
+        order?.lines,
+      );
+    }
+  }, [office.journal, office.warehouse, office.orders]);
 
   // Названия типов деталей — для диорамы кабинета: она подписывает состав заказа
   // человеческими именами, а не идентификаторами `Т-Ф-Сл-К`.
@@ -637,8 +690,11 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
         setOffice({ ...nextOffice, horizonShifts: office.horizonShifts });
         setSelectedOfferId((prev) => (prev === offer.id ? null : prev));
         setDecisionMadeThisShift(true);
+        pushToast('accept', 'Заказ принят', `${offer.id}: ${formatRubles(term.payment)}`, offer.lines);
       } catch (err) {
-        setApiStatusMsg(err instanceof Error ? err.message : 'Ошибка принятия заказа');
+        const message = err instanceof Error ? err.message : 'Ошибка принятия заказа';
+        setApiStatusMsg(message);
+        pushToast('refuse', 'Не вышло', message, offer.lines);
       } finally {
         setApiBusy(false);
       }
@@ -681,6 +737,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
     }));
     setSelectedOfferId((prev) => (prev === offer.id ? null : prev));
     setDecisionMadeThisShift(true);
+    pushToast('accept', 'Заказ принят', `${offer.id}: ${formatRubles(term.payment)}`, offer.lines);
   };
 
   const handleRejectOffer = async (offer: OfficeOffer) => {
@@ -730,9 +787,11 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
         setOffice({ ...nextOffice, horizonShifts: office.horizonShifts });
         await syncLiveTraceToShop(liveSessionId);
         setDecisionMadeThisShift(true);
+        pushToast('launch', 'Запущен в цех', `${order.id}: материал ${formatRubles(order.material)}`, order.lines);
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Ошибка запуска';
         setApiStatusMsg(message);
+        pushToast('refuse', 'Не вышло', message, order.lines);
         setOffice((prev) => ({
           ...prev,
           orders: prev.orders.map((o) => (o.id === order.id ? { ...o, launchBlocked: message } : o)),
@@ -746,6 +805,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
     if (office.money.balance < order.material) {
       const message = `Запуск отклонён: материал стоит ${order.material}, на счёте ${office.money.balance}.`;
       setApiStatusMsg(message);
+      pushToast('refuse', 'Не вышло', message, order.lines);
       setOffice((prev) => ({
         ...prev,
         orders: prev.orders.map((o) => (o.id === order.id ? { ...o, launchBlocked: message } : o)),
@@ -811,6 +871,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
       };
     });
     setDecisionMadeThisShift(true);
+    pushToast('launch', 'Запущен в цех', `${order.id}: материал ${formatRubles(order.material)}`, order.lines);
   };
 
   const handlePurchaseMachine = async (item: OfficePurchaseItem) => {
@@ -1155,6 +1216,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
   // Возвращаемся рано, чтобы строгий экран не платил за лишнюю разметку.
   if (presentationMode === 'game') {
     return (
+      <>
       <GameDirectorDeskPresentation
         office={office}
         officeTier={officeTier}
@@ -1193,11 +1255,14 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
         volume={volume}
         onVolumeChange={onVolumeChange}
       />
+      <GameToasts items={toasts} onDone={dismissToast} />
+      </>
     );
   }
 
   return (
     <div className="space-y-5">
+      <GameToasts items={toasts} onDone={dismissToast} />
       {/* Top Executive KPI Strip (Strictly Director's Asymmetry: NO shopfloor queues/machines) */}
       <div className="grid grid-cols-1 md:grid-cols-4 border border-slate-800 bg-[#0B101B]">
         <div className="p-4 border-b md:border-b-0 md:border-r border-slate-800">

@@ -53,4 +53,16 @@ export const sounds = {
     tone(180, 0.15, 'sawtooth', 0.1);
     setTimeout(() => tone(120, 0.2, 'sawtooth', 0.07), 100);
   },
+  accept(): void {
+    tone(660, 0.07, 'sine', 0.12);
+    setTimeout(() => tone(880, 0.1, 'sine', 0.1), 70);
+  },
+  ready(): void {
+    tone(520, 0.08, 'triangle', 0.12);
+    setTimeout(() => tone(780, 0.12, 'triangle', 0.1), 90);
+  },
+  refuse(): void {
+    tone(220, 0.12, 'square', 0.08);
+    setTimeout(() => tone(160, 0.16, 'square', 0.06), 80);
+  },
 };
