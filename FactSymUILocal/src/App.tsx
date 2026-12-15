@@ -45,6 +45,7 @@ import {
   type WhatIfExtraCapacity,
 } from './engine/analyticsEngine';
 import { buildTimelineIndex, computeShopSnapshotAt } from './engine/replayEngine';
+import { sounds, setVolume as applySoundVolume } from './utils/gameSounds';
 import type {
   AlertItem,
   AlertThresholds,
@@ -155,6 +156,24 @@ export default function App() {
       // Хранилище недоступно: размер иконок живёт до перезагрузки.
     }
   }, [largeIcons]);
+
+  const [volume, setVolumeState] = useState<number>(() => {
+    try {
+      const saved = window.localStorage.getItem('sim-volume');
+      const n = saved === null ? 0.7 : Number(saved);
+      return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 0.7;
+    } catch {
+      return 0.7;
+    }
+  });
+  useEffect(() => {
+    applySoundVolume(volume);
+    try {
+      window.localStorage.setItem('sim-volume', String(volume));
+    } catch {
+      // Хранилище недоступно: громкость живёт до перезагрузки.
+    }
+  }, [volume]);
 
   /** Выбор уровня в галерее — только предпросмотр картинки, не покупка. */
   const handleChangePreviewTier = (lineId: MachineLineId, tier: MachineTier) => {
@@ -887,6 +906,12 @@ export default function App() {
                 busy={false}
                 largeIcons={largeIcons}
                 onLargeIconsChange={setLargeIcons}
+                volume={volume}
+                onVolumeChange={(next) => {
+                  setVolumeState(next);
+                  applySoundVolume(next);
+                  if (next > 0) sounds.coin();
+                }}
                 onStart={async (settings: GameSettings) => {
                   try {
                     const created = await simApi.createSession({
@@ -923,6 +948,8 @@ export default function App() {
                 dataset={timelineIndex.dataset}
                 presentationMode={presentationMode}
                 largeIcons={largeIcons}
+                volume={volume}
+                onVolumeChange={setVolumeState}
                 officeTier={previewTiers.office}
                 onChangeOfficeTier={(tier) => handleChangePreviewTier('office', tier)}
                 onChangeAreaTier={(areaId, tier) => {
@@ -1035,9 +1062,9 @@ export default function App() {
               }}
             />
           </>
-        ) : route === 'shop' ? (
-          /* Digital Twin Shopfloor Review (#/shop) with 3 Switchable Dark-Neon Design Variants */
-          <div className="space-y-4">
+        ) : null}
+          {/* Цех не размонтируется: сжатие участков и масштаб переживают уход на другую вкладку. */}
+          <div className={route === 'shop' ? 'space-y-4' : 'hidden'}>
             {/* Playback Controls & File Switcher */}
             <PlaybackBar
               index={timelineIndex}
@@ -1282,7 +1309,6 @@ export default function App() {
               )}
             </div>
           </div>
-            ) : null}
           </>
         )}
       </main>

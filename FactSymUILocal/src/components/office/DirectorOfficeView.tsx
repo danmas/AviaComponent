@@ -70,6 +70,8 @@ interface DirectorOfficeViewProps {
   onSessionOpened: (sessionId: string | null) => void;
   /** Большие иконки на карточках заказов. Не влияет на партию. */
   largeIcons?: boolean;
+  volume?: number;
+  onVolumeChange?: (volume: number) => void;
 }
 
 const COMPLEXITY_META: Record<OfferComplexity, { label: string; badgeClass: string }> = {
@@ -268,6 +270,8 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
   onClockChange,
   onSessionOpened,
   largeIcons = false,
+  volume = 0.7,
+  onVolumeChange,
 }) => {
   const [office, setOffice] = useState<OfficeState>(() => buildInitialOfflineOffice(dataset));
   const [scenarios, setScenarios] = useState<ScenarioSummary[]>([]);
@@ -1186,6 +1190,8 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
         onOpenShopReview={onOpenShopReview}
         onOpenGallery={onOpenGallery}
         largeIcons={largeIcons}
+        volume={volume}
+        onVolumeChange={onVolumeChange}
       />
     );
   }

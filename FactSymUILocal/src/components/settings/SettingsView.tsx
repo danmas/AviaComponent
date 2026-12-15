@@ -14,7 +14,7 @@ export interface GameSettings {
 
 const DEFAULTS: GameSettings = {
   openingBalance: 45000,
-  progressionMode: false,
+  progressionMode: true,
   market: true,
   level: 'clean',
   overlay: 'incoming',
@@ -28,9 +28,11 @@ interface Props {
   busy?: boolean;
   largeIcons: boolean;
   onLargeIconsChange: (large: boolean) => void;
+  volume: number;
+  onVolumeChange: (volume: number) => void;
 }
 
-export const SettingsView: React.FC<Props> = ({ onStart, busy, largeIcons, onLargeIconsChange }) => {
+export const SettingsView: React.FC<Props> = ({ onStart, busy, largeIcons, onLargeIconsChange, volume, onVolumeChange }) => {
   const [settings, setSettings] = useState<GameSettings>(DEFAULTS);
 
   const set = <K extends keyof GameSettings>(key: K, value: GameSettings[K]) =>
@@ -73,6 +75,21 @@ export const SettingsView: React.FC<Props> = ({ onStart, busy, largeIcons, onLar
           По умолчанию маленькие: грузятся сразу. Большие чётче, но тяжелее. Партию не перезапускает.
         </p>
       </div>
+
+      <label className="block space-y-1">
+        <span className="text-xs text-slate-400">Громкость, {Math.round(volume * 100)}%</span>
+        <input
+          type="range"
+          min={0}
+          max={100}
+          value={Math.round(volume * 100)}
+          onChange={(e) => onVolumeChange(Number(e.target.value) / 100)}
+          className="w-full"
+        />
+        <span className="block text-xs text-slate-500">
+          0 — тишина. Движок ползунка сразу играет пробный звук.
+        </span>
+      </label>
 
       <label className="block space-y-1">
         <span className="text-xs text-slate-400">Стартовый капитал, ₽</span>

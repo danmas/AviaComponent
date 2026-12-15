@@ -80,6 +80,8 @@ interface GameDirectorDeskPresentationProps {
   onOpenGallery?: () => void;
   /** Большие иконки заказов. По умолчанию маленькие — они легче. */
   largeIcons?: boolean;
+  volume?: number;
+  onVolumeChange?: (volume: number) => void;
 }
 
 export const GameDirectorDeskPresentation: React.FC<GameDirectorDeskPresentationProps> = ({
@@ -117,12 +119,15 @@ export const GameDirectorDeskPresentation: React.FC<GameDirectorDeskPresentation
   onOpenShopReview,
   onOpenGallery,
   largeIcons = false,
+  volume = 0.7,
+  onVolumeChange,
 }) => {
   const orderIcons = useOrderIcons(largeIcons);
   const [lastStampedText, setLastStampedText] = useState<string | null>(null);
   const [cashPulse, setCashPulse] = useState<'up' | 'down' | null>(null);
-  const [soundOn, setSoundOn] = useState(false);
+  const soundOn = volume > 0;
   const prevBalance = React.useRef(office.money.balance);
+  const mutedVolume = React.useRef(volume || 0.7);
   React.useEffect(() => {
     if (office.money.balance > prevBalance.current) {
       setCashPulse('up');
@@ -268,7 +273,14 @@ export const GameDirectorDeskPresentation: React.FC<GameDirectorDeskPresentation
                 <span>Сейф</span>
                 <button
                   type="button"
-                  onClick={() => setSoundOn((v) => !v)}
+                  onClick={() => {
+                    if (volume > 0) {
+                      mutedVolume.current = volume;
+                      onVolumeChange?.(0);
+                    } else {
+                      onVolumeChange?.(mutedVolume.current || 0.7);
+                    }
+                  }}
                   className={`text-[10px] ${soundOn ? 'text-amber-300' : 'text-slate-500'}`}
                   title={soundOn ? 'Звук вкл' : 'Звук выкл'}
                 >
