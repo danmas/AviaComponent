@@ -30,6 +30,7 @@ import { AlertCenterDrawer } from './components/alerts/AlertCenterDrawer';
 import { AnalyticsView } from './components/analytics/AnalyticsView';
 import { FinanceView } from './components/finance/FinanceView';
 import { DirectorOfficeView } from './components/office/DirectorOfficeView';
+import { GameToasts, type GameToastItem } from './components/office/GameToasts';
 import { SettingsView, type GameSettings } from './components/settings/SettingsView';
 import { GanttFlowView } from './components/shop/GanttFlowView';
 import { MachineDetailModal } from './components/shop/MachineDetailModal';
@@ -52,6 +53,7 @@ import type {
   ClockState,
   DesignVariantId,
   LoadedDataset,
+  OfficeOrder,
   PlayMode,
   RouteView,
   ThemeId,
@@ -174,6 +176,12 @@ export default function App() {
       // Хранилище недоступно: громкость живёт до перезагрузки.
     }
   }, [volume]);
+  const [toasts, setToasts] = useState<GameToastItem[]>([]);
+  const pushToast = (item: Omit<GameToastItem, 'id'>) => {
+    const id = `${item.kind}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setToasts((prev) => [{ ...item, id }, ...prev].slice(0, 3));
+  };
+  const dismissToast = (id: string) => setToasts((prev) => prev.filter((t) => t.id !== id));
 
   /** Выбор уровня в галерее — только предпросмотр картинки, не покупка. */
   const handleChangePreviewTier = (lineId: MachineLineId, tier: MachineTier) => {
@@ -237,6 +245,8 @@ export default function App() {
   const [liveFinance, setLiveFinance] = useState<LoadedDataset['finance']>(undefined);
   /** Запрос к часам в полёте: кнопка времени не принимает повторных нажатий. */
   const [clockBusy, setClockBusy] = useState<boolean>(false);
+  const [paceBusy, setPaceBusy] = useState(false);
+  const [waitingCards, setWaitingCards] = useState<OfficeOrder[]>([]);
   const [modeNotice, setModeNotice] = useState<string | null>(null);
   const [selectedPartId, setSelectedPartId] = useState<string | null>(null);
   const [selectedMachineId, setSelectedMachineId] = useState<string | null>(null);
@@ -429,6 +439,48 @@ export default function App() {
       );
     } finally {
       setClockBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    if (mode !== 'party' || !liveSessionId) {
+      setWaitingCards([]);
+      return;
+    }
+    let stop = false;
+    const pull = async () => {
+      try {
+        const office = await simApi.getOffice(liveSessionId);
+        if (stop) return;
+        setWaitingCards(office.orders.filter((order) => order.phase === 'taken' || order.phase === 'launched'));
+      } catch {
+        // Кабинет недоступен — стопка просто пустая.
+      }
+    };
+    void pull();
+    const timer = window.setInterval(pull, 2000);
+    return () => {
+      stop = true;
+      window.clearInterval(timer);
+    };
+  }, [mode, liveSessionId]);
+
+  const handleSetPace = async (scale: number) => {
+    if (liveSessionId === null || paceBusy) return;
+    setPaceBusy(true);
+    try {
+      let next = await simApi.setPace(liveSessionId, scale);
+      if (!next.running) {
+        next = await simApi.startClock(liveSessionId);
+        if (next.timeScale !== scale) next = await simApi.setPace(liveSessionId, scale);
+      }
+      setPartyClock(next);
+      setMinute(next.minute);
+      setModeNotice(null);
+    } catch (err) {
+      setModeNotice(err instanceof Error ? `Темп: ${err.message}` : 'Темп не сменился');
+    } finally {
+      setPaceBusy(false);
     }
   };
 
@@ -644,6 +696,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#07090F] text-slate-100" style={{ backgroundColor: 'var(--sim-bg-canvas)' }}>
+      <GameToasts items={toasts} onDone={dismissToast} />
       {/* 3-Zone Top Header Bar (Wordmark — Navigation — Primary Alert Action) */}
       <header
         className="sticky top-0 z-40 h-14 border-b border-slate-800 bg-[#0A0E17]/95 backdrop-blur-sm px-4 lg:px-6 flex items-center justify-between gap-4"
@@ -984,6 +1037,7 @@ export default function App() {
                   if (atMin !== undefined) setMinute(Math.min(timelineIndex.maxMinute, atMin));
                   navigate('shop');
                 }}
+                onToast={pushToast}
                 onLiveDatasetLoaded={(liveDs) => {
                   setDataset(liveDs);
                   setActiveDatasetKey('custom');
@@ -1085,6 +1139,37 @@ export default function App() {
               onSelectBundledDataset={handleSelectBundledDataset}
               onUploadFile={handleUploadFile}
             />
+            {mode === 'party' && liveSessionId && (
+              <div className="flex flex-wrap items-center gap-1.5 border border-slate-800 bg-[#0B101B] px-3.5 py-2">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500 mr-1">
+                  Темп
+                </span>
+                {[
+                  { scale: 1, label: '1×', hint: 'смена за час' },
+                  { scale: 6, label: '6×', hint: 'смена за 10 минут' },
+                  { scale: 24, label: '24×', hint: 'смена за 2,5 минуты' },
+                  { scale: 60, label: '60×', hint: 'смена за минуту' },
+                ].map((item) => {
+                  const active = (partyClock?.timeScale ?? 1) === item.scale;
+                  return (
+                    <button
+                      key={item.scale}
+                      type="button"
+                      disabled={clockBusy || paceBusy}
+                      onClick={() => void handleSetPace(item.scale)}
+                      title={`Темп ${item.label}: ${item.hint}`}
+                      className={`px-2.5 py-1 text-xs font-mono font-semibold border transition-colors ${
+                        active
+                          ? 'border-cyan-400 bg-cyan-500/20 text-cyan-100'
+                          : 'border-slate-700 text-slate-300 hover:border-cyan-400 hover:text-cyan-100'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             {/* Design Variant Switcher + Live Filters Bar */}
             <div className="flex flex-wrap items-center justify-between gap-3 border border-slate-800 bg-[#0B101B] px-3.5 py-2.5">
@@ -1244,6 +1329,7 @@ export default function App() {
                     onOpenGallery={() => setMachineGalleryOpen(true)}
                     onSelectPart={(pid) => setSelectedPartId(pid)}
                     onSelectMachine={(mid) => setSelectedMachineId(mid)}
+                    waitingOrders={waitingCards}
                   />
                 ) : designVariant === 'spatial' && (
                   <SpatialBlueprintView
@@ -1256,6 +1342,7 @@ export default function App() {
                     showHeatmap={showHeatmap}
                     onSelectPart={(pid) => setSelectedPartId(pid)}
                     onSelectMachine={(mid) => setSelectedMachineId(mid)}
+                    waitingOrders={waitingCards}
                   />
                 )}
 

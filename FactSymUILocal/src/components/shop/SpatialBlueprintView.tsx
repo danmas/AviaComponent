@@ -11,9 +11,13 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import type { AreaSnapshot, MachineSnapshot, PartSnapshot, ShopSnapshot, TimelineIndex } from '../../engine/replayEngine';
+import type { OfficeOrder } from '../../types/sim';
 import { formatDurationCompact } from '../../engine/replayEngine';
-import { getHeatBorderStyle, getHeatColorHex, getPartTypeStyle } from '../../utils/visualTokens';
+import { getHeatBorderStyle, getHeatColorHex, getPartTypeStyle, formatRubles } from '../../utils/visualTokens';
+import { MoneyBags, useOrderIcons } from '../office/OrderPicture';
 import { useCursorZoom } from './useCursorZoom';
+import { useFlyingParts } from './useFlightProgress';
+import { liveRoutes, waitingOrders } from './liveRoutes';
 
 interface SpatialBlueprintViewProps {
   index: TimelineIndex;
@@ -25,6 +29,7 @@ interface SpatialBlueprintViewProps {
   showHeatmap: boolean;
   onSelectPart: (partId: string) => void;
   onSelectMachine: (machineId: string) => void;
+  waitingOrders?: OfficeOrder[];
 }
 
 interface AreaCoord {
@@ -50,6 +55,7 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
   showHeatmap,
   onSelectPart,
   onSelectMachine,
+  waitingOrders: waitingCards = [],
 }) => {
   const [zoom, setZoom] = useState<number>(1);
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -60,6 +66,7 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
   const dragStartRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
   useCursorZoom(viewportRef, zoom, pan, setZoom, setPan, 0.65, 2.6);
+  const orderIcons = useOrderIcons(false);
 
   const sortedAreas = useMemo(
     () => [...snapshot.areas].sort((a, b) => a.area.routeStep - b.area.routeStep),
@@ -148,9 +155,21 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
   const selectedPart = selectedPartId ? snapshot.partsById.get(selectedPartId) ?? null : null;
   const activeRouteTypeId = selectedPart?.typeId ?? (filterTypeId !== 'all' ? filterTypeId : highlightedTypeId);
 
-  // Build route polylines for all part types so user sees bypass topology explicitly
+  const routes = useMemo(() => liveRoutes(snapshot.parts), [snapshot.parts]);
+  const waiting = useMemo(() => waitingOrders(snapshot.parts), [snapshot.parts]);
+  const activeTypeIds = useMemo(() => {
+    const ids = new Set(routes.map((r) => r.typeId));
+    for (const order of waitingCards) {
+      for (const line of order.lines ?? []) ids.add(line.typeId);
+    }
+    return ids;
+  }, [routes, waitingCards]);
+
+  // Маршруты только живых партий. Нет партии — линии нет.
   const routeLines = useMemo(() => {
-    return index.dataset.partTypes.map((pt, ptIdx) => {
+    return index.dataset.partTypes
+      .filter((pt) => activeTypeIds.has(pt.id))
+      .map((pt, ptIdx) => {
       const style = getPartTypeStyle(pt.id, allTypeIds);
       const offsetY = (ptIdx - 1) * 10;
       const segments: Array<{
@@ -203,7 +222,7 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
 
       return { partType: pt, style, segments };
     });
-  }, [index.dataset.partTypes, index.areasById, allTypeIds, areaCoords, allCompact]);
+  }, [index.dataset.partTypes, index.areasById, allTypeIds, areaCoords, allCompact, activeTypeIds]);
 
   const focusOnArea = (areaId: string, targetZoom = 1.65) => {
     const coord = areaCoords.get(areaId);
@@ -248,20 +267,7 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
     return true;
   };
 
-  // Parts currently visually transitioning between areas
-  const transitParts = useMemo(
-    () =>
-      snapshot.parts.filter(
-        (p) =>
-          p.previousAreaId &&
-          p.previousAreaId !== p.areaId &&
-          p.transitProgress > 0 &&
-          p.transitProgress < 1 &&
-          partMatchesFilter(p)
-      ),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [snapshot.parts, filterOrderId, filterTypeId]
-  );
+  const { flying, progress: flightOf } = useFlyingParts(snapshot.parts);
 
   return (
     <div className="flex flex-col border border-slate-800 bg-[#0A0E17] overflow-hidden">
@@ -414,6 +420,35 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
           })}
         </div>
       </div>
+      {(waiting.length > 0 || routes.length > 0) && (
+        <div className="flex flex-wrap items-center gap-2 px-4 py-1.5 border-b border-slate-800 bg-[#0A0E17]">
+          {waiting.length > 0 && (
+            <span className="text-[11px] font-mono text-slate-400">Ждут старта:</span>
+          )}
+          {waiting.map((order) => {
+            const color = getPartTypeStyle(order.typeId, allTypeIds).accentHex;
+            return (
+              <span
+                key={order.orderId}
+                className="inline-flex items-center gap-1.5 px-2 py-0.5 border text-[11px] font-mono"
+                style={{ borderColor: color, color }}
+              >
+                <span className="w-2 h-2" style={{ background: color }} />
+                {order.orderId} · {order.pieces} шт
+              </span>
+            );
+          })}
+          {routes.map((route) => {
+            const color = getPartTypeStyle(route.typeId, allTypeIds).accentHex;
+            return (
+              <span key={route.typeId} className="inline-flex items-center gap-1 text-[11px] font-mono text-slate-300">
+                <span className="w-4 h-0.5" style={{ background: color }} />
+                {route.typeName}
+              </span>
+            );
+          })}
+        </div>
+      )}
 
       {/* Interactive Zoomable Floor Stage */}
       <div
@@ -426,6 +461,29 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
           isDragging ? 'cursor-grabbing' : 'cursor-grab'
         }`}
       >
+        {waitingCards.length > 0 && (
+          <div className="absolute left-2 top-2 z-40 flex flex-col gap-1.5 max-h-[90%] overflow-y-auto pointer-events-none">
+            {waitingCards.map((order) => {
+              const profit = order.payment - order.material;
+              return (
+                <div
+                  key={order.id}
+                  className="pointer-events-auto w-[168px] border-2 border-slate-700 bg-[#0B101B]/95 p-2 shadow-lg"
+                >
+                  <div className="flex items-center justify-between text-[11px] font-mono">
+                    <span className="font-bold text-slate-100 uppercase">{order.termLabel}</span>
+                    <span className="text-slate-400">{order.id}</span>
+                  </div>
+                  <div className="mt-1 flex items-center justify-between">
+                    <span className="text-sm font-bold text-emerald-300 font-mono">{formatRubles(order.payment)}</span>
+                    <MoneyBags amount={order.payment} compact icons={orderIcons.icons} scale={0.55} />
+                  </div>
+                  <div className="mt-0.5 text-[10px] font-mono text-emerald-400">+{formatRubles(profit)}</div>
+                </div>
+              );
+            })}
+          </div>
+        )}
         <div
           className="origin-top-left"
           style={{
@@ -472,8 +530,6 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
 
             {/* Route bus paths */}
             {routeLines.map(({ partType, style, segments }) => {
-              const isHighlighted = activeRouteTypeId === partType.id;
-              const isDimmed = activeRouteTypeId !== null && !isHighlighted;
               return (
                 <g key={partType.id}>
                   {segments.map((seg, sIdx) => (
@@ -481,23 +537,11 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
                       <path
                         d={seg.d}
                         fill="none"
-                        stroke="var(--sim-route-line)"
-                        strokeWidth={isHighlighted ? 2.5 : 1.4}
-                        strokeOpacity={isDimmed ? 0.12 : isHighlighted ? 0.92 : 0.55}
+                        stroke={style.accentHex}
+                        strokeWidth={2.4}
+                        strokeOpacity={0.9}
                         strokeDasharray={seg.isBypass ? '6 4' : undefined}
-                        filter={isHighlighted ? 'url(#neon-glow)' : undefined}
                       />
-                      {isHighlighted && (
-                        <path
-                          d={seg.d}
-                          fill="none"
-                          stroke="#ffffff"
-                          strokeWidth={1.2}
-                          strokeOpacity={0.75}
-                          strokeDasharray="4 24"
-                          className="animate-flow-dash"
-                        />
-                      )}
                     </g>
                   ))}
                 </g>
@@ -505,18 +549,18 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
             })}
 
             {/* Animated in-transit part particles moving between stations */}
-            {transitParts.map((part) => {
-              const from = part.previousAreaId ? areaCoords.get(part.previousAreaId) : null;
-              const to = areaCoords.get(part.areaId);
+            {flying.map((part) => {
+              const from = areaCoords.get(part.fromAreaId);
+              const to = areaCoords.get(part.toAreaId);
               if (!from || !to) return null;
-              const t = part.transitProgress;
+              const t = flightOf(part.partId);
               const x = from.cx + (to.cx - from.cx) * t;
               const y = from.cy + (to.cy - from.cy) * t;
               const st = getPartTypeStyle(part.typeId, allTypeIds);
               return (
                 <g key={`transit-${part.partId}`} transform={`translate(${x}, ${y})`}>
-                  <circle r={11} fill={st.accentHex} fillOpacity={0.22} />
-                  <circle r={5.5} fill={st.accentHex} stroke="var(--sim-bg-canvas)" strokeWidth={1.5} />
+                  <circle r={16} fill={st.accentHex} fillOpacity={0.28} />
+                  <circle r={8} fill={st.accentHex} stroke="var(--sim-bg-canvas)" strokeWidth={2} />
                   <text
                     y={-12}
                     textAnchor="middle"

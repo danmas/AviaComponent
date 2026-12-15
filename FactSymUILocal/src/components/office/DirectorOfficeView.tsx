@@ -36,7 +36,7 @@ import type { MachineTier } from '../../utils/gameAssets';
 import { formatRubles } from '../../utils/visualTokens';
 import { sounds } from '../../utils/gameSounds';
 import { GameDirectorDeskPresentation } from './GameDirectorDeskPresentation';
-import { GameToasts, type GameToastItem, type ToastKind } from './GameToasts';
+import { type GameToastItem, type ToastKind } from './GameToasts';
 
 interface DirectorOfficeViewProps {
   dataset: LoadedDataset;
@@ -74,6 +74,8 @@ interface DirectorOfficeViewProps {
   largeIcons?: boolean;
   volume?: number;
   onVolumeChange?: (volume: number) => void;
+  /** Важное событие: тост рисует экран, чтобы он был виден на всех вкладках. */
+  onToast?: (item: Omit<GameToastItem, 'id'>) => void;
 }
 
 const COMPLEXITY_META: Record<OfferComplexity, { label: string; badgeClass: string }> = {
@@ -274,6 +276,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
   largeIcons = false,
   volume = 0.7,
   onVolumeChange,
+  onToast,
 }) => {
   const [office, setOffice] = useState<OfficeState>(() => buildInitialOfflineOffice(dataset));
   const [scenarios, setScenarios] = useState<ScenarioSummary[]>([]);
@@ -311,21 +314,18 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
   } | null>(null);
   const [showIntegrationPanel, setShowIntegrationPanel] = useState(false);
   const [decisionMadeThisShift, setDecisionMadeThisShift] = useState(false);
-  const [toasts, setToasts] = useState<GameToastItem[]>([]);
   const seenJournal = useRef<Set<string>>(new Set());
   const seenWaiting = useRef<Set<string>>(new Set());
   const primed = useRef(false);
 
   const pushToast = (kind: ToastKind, title: string, detail: string, lines?: GameToastItem['lines']) => {
-    const id = `${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    setToasts((prev) => [{ id, kind, title, detail, lines }, ...prev].slice(0, 3));
+    onToast?.({ kind, title, detail, lines });
     if (kind === 'accept') sounds.accept();
     else if (kind === 'launch') sounds.stamp();
     else if (kind === 'ready') sounds.ready();
     else if (kind === 'payment') sounds.coin();
     else sounds.refuse();
   };
-  const dismissToast = (id: string) => setToasts((prev) => prev.filter((t) => t.id !== id));
 
   // Готовность и оплата приходят не от кнопки, а от часов. Первый снимок
   // только запоминаем, иначе тосты всплывут на всю историю сразу.
@@ -1255,14 +1255,12 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
         volume={volume}
         onVolumeChange={onVolumeChange}
       />
-      <GameToasts items={toasts} onDone={dismissToast} />
       </>
     );
   }
 
   return (
     <div className="space-y-5">
-      <GameToasts items={toasts} onDone={dismissToast} />
       {/* Top Executive KPI Strip (Strictly Director's Asymmetry: NO shopfloor queues/machines) */}
       <div className="grid grid-cols-1 md:grid-cols-4 border border-slate-800 bg-[#0B101B]">
         <div className="p-4 border-b md:border-b-0 md:border-r border-slate-800">
