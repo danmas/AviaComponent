@@ -235,12 +235,15 @@ export class SimApiClient {
     return this.requestJson('/openapi.json');
   }
 
-  async getCatalog(): Promise<{
+  async getCatalog(sessionId?: string): Promise<{
     areas: Area[];
     resources: Resource[];
     machineTypes: MachineType[];
     partTypes: PartType[];
   }> {
+    const typesPath = sessionId
+      ? `/part-types?session=${encodeURIComponent(sessionId)}`
+      : '/part-types';
     const [areasRes, resourcesRes, typesRes] = await Promise.all([
       this.requestJson<{ apiVersion: string; areas: Area[]; resources: Resource[] }>('/areas'),
       this.requestJson<{
@@ -248,7 +251,7 @@ export class SimApiClient {
         resources: Resource[];
         machineTypes: MachineType[];
       }>('/resources'),
-      this.requestJson<{ apiVersion: string; types: PartType[] }>('/part-types'),
+      this.requestJson<{ apiVersion: string; types: PartType[] }>(typesPath),
     ]);
 
     return {

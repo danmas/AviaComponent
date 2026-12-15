@@ -632,7 +632,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
   const syncLiveTraceToShop = async (sessionId: string) => {
     try {
       const [catalog, trace] = await Promise.all([
-        simApi.getCatalog(),
+        simApi.getCatalog(sessionId),
         simApi.getTrace(sessionId),
       ]);
       // Первым снимок садимся на текущую минуту: у живой сессии кадров мало,

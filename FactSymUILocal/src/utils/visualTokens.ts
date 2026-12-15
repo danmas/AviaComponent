@@ -41,7 +41,8 @@ const PALETTE: TypeVisualStyle[] = [
 
 export function getPartTypeStyle(typeId: string, allTypeIds?: string[]): TypeVisualStyle {
   if (allTypeIds && allTypeIds.length > 0) {
-    const idx = allTypeIds.indexOf(typeId);
+    const sorted = [...allTypeIds].sort();
+    const idx = sorted.indexOf(typeId);
     if (idx >= 0) {
       return PALETTE[idx % PALETTE.length];
     }

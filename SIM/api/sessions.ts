@@ -929,6 +929,8 @@ export interface SessionStore {
    * смена темпа откатывала бы партию назад.
    */
   pace(id: string, timeScale: number): ClockState;
+  /** Типы деталей этой партии. Совпадают с теми, по которым идут заказы. */
+  partTypes(id: string): readonly PartType[];
   trace(id: string): Trace;
   /** Фильм партии: самодостаточный слепок для внешнего рисовальщика. */
   film(id: string): Film;
@@ -1073,6 +1075,10 @@ export function createSessionStore(): SessionStore {
 
     view(id, shift) {
       return view(take(id), shift);
+    },
+
+    partTypes(id) {
+      return take(id).partTypes;
     },
 
     shop(id, shift) {

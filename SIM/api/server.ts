@@ -101,6 +101,20 @@ function isAddrInUse(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && (error as { code?: unknown }).code === 'EADDRINUSE';
 }
 
+function serializeType(type: { id: string; name: string; route: readonly { areaId: string; machineClass: string | null; baseMinutes: number; spread: number; effort: { kind: string; amount: number } | null }[] }) {
+  return {
+    id: type.id,
+    name: type.name,
+    route: type.route.map((step) => ({
+      areaId: step.areaId,
+      machineClass: step.machineClass,
+      baseMinutes: step.baseMinutes,
+      spread: step.spread,
+      effort: step.effort === null ? null : { kind: step.effort.kind, amount: step.effort.amount },
+    })),
+  };
+}
+
 export async function buildApp(
   store: SessionStore = createSessionStore(),
   cors: CorsConfig = { origins: [] },
@@ -256,22 +270,20 @@ export async function buildApp(
 
   // Каталог типов: маршрут принадлежит типу, отдельного списка маршрутов нет.
   app.get(pathV1('/part-types'), {
-    schema: { response: { 200: anyObject, 400: errorBody } },
-  }, async (_request, reply) => {
+    schema: { response: { 200: anyObject, 400: errorBody, 404: errorBody } },
+  }, async (request, reply) => {
+    const sessionId = (request.query as { session?: string }).session;
+    if (sessionId) {
+      const types = store.partTypes(sessionId);
+      return reply.send(versioned({
+        source: 'session',
+        types: types.map(serializeType),
+      }));
+    }
     const catalog = readCatalog();
     return reply.send(versioned({
       source: catalog.source,
-      types: catalog.types.map((type) => ({
-        id: type.id,
-        name: type.name,
-        route: type.route.map((step) => ({
-          areaId: step.areaId,
-          machineClass: step.machineClass,
-          baseMinutes: step.baseMinutes,
-          spread: step.spread,
-          effort: step.effort === null ? null : { kind: step.effort.kind, amount: step.effort.amount },
-        })),
-      })),
+      types: catalog.types.map(serializeType),
     }));
   });
 

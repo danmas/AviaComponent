@@ -34,6 +34,7 @@ import { MoneyBags, useOrderIcons } from '../office/OrderPicture';
 import { useCursorZoom } from './useCursorZoom';
 import { useFlyingParts } from './useFlightProgress';
 import { liveRoutes, waitingOrders } from './liveRoutes';
+import { lanesOf } from './routeLanes';
 
 interface GameIsometricShopViewProps {
   index: TimelineIndex;
@@ -534,67 +535,28 @@ export const GameIsometricShopView: React.FC<GameIsometricShopViewProps> = ({
           }}
           className="relative"
         >
-          {/* Дорожки маршрутов: обычные блоки, не SVG, чтобы их было видно поверх карточек. */}
-          {routeEdges.map((edge, index) => {
+          {/* Дорожки маршрутов: полоса на тип, не больше шести, остальное — «и ещё N». */}
+          {routeEdges.map((edge) => {
             const from = areaCoords.get(edge.fromAreaId);
             const to = areaCoords.get(edge.toAreaId);
             if (!from || !to) return null;
-            const color = getPartTypeStyle(edge.typeIds[0]!, allTypeIds).accentHex;
-            const lane = index * 8;
-            const y = Math.max(8, Math.min(from.y, to.y) - 22 - lane);
-            const x1 = Math.min(from.cx, to.cx);
-            const x2 = Math.max(from.cx, to.cx);
-            return (
-              <div key={edge.key} className="pointer-events-none" style={{ zIndex: 30 }}>
-                <div
-                  style={{
-                    position: 'absolute',
-                    left: from.cx - 4,
-                    top: y,
-                    width: 8,
-                    height: from.y - y,
-                    background: color,
-                    borderRadius: 4,
-                  }}
-                />
-                <div
-                  style={{
-                    position: 'absolute',
-                    left: x1,
-                    top: y - 4,
-                    width: Math.max(8, x2 - x1),
-                    height: 8,
-                    background: color,
-                    borderRadius: 4,
-                    boxShadow: `0 0 12px ${color}`,
-                  }}
-                />
-                <div
-                  style={{
-                    position: 'absolute',
-                    left: to.cx - 4,
-                    top: y,
-                    width: 8,
-                    height: to.y - y,
-                    background: color,
-                    borderRadius: 4,
-                  }}
-                />
-                <div
-                  style={{
-                    position: 'absolute',
-                    left: (x1 + x2) / 2 - 18,
-                    top: y - 16,
-                    color,
-                    fontSize: 11,
-                    fontWeight: 700,
-                    fontFamily: 'JetBrains Mono, monospace',
-                  }}
-                >
-                  {edge.typeIds.join('·')}
+            const lanes = lanesOf(edge.typeIds);
+            return lanes.map((lane, index) => {
+              const color = lane.overflow ? '#8b7355' : getPartTypeStyle(lane.typeId, allTypeIds).accentHex;
+              const y = Math.max(8, Math.min(from.y, to.y) - 14 - index * 10);
+              const x1 = Math.min(from.cx, to.cx);
+              const x2 = Math.max(from.cx, to.cx);
+              return (
+                <div key={`${edge.key}-${lane.typeId}`} className="pointer-events-none" style={{ zIndex: 30 }}>
+                  <div style={{ position: 'absolute', left: from.cx - 3, top: y, width: 6, height: Math.max(6, from.y - y), background: color, borderRadius: 3 }} />
+                  <div style={{ position: 'absolute', left: x1, top: y - 3, width: Math.max(6, x2 - x1), height: 6, background: color, borderRadius: 3, boxShadow: `0 0 10px ${color}` }} />
+                  <div style={{ position: 'absolute', left: to.cx - 3, top: y, width: 6, height: Math.max(6, to.y - y), background: color, borderRadius: 3 }} />
+                  <div style={{ position: 'absolute', left: (x1 + x2) / 2 - 16, top: y - 14, color, fontSize: 10, fontWeight: 700, fontFamily: 'JetBrains Mono, monospace' }}>
+                    {lane.overflow ? `и ещё ${lane.rest}` : lane.typeId}
+                  </div>
                 </div>
-              </div>
-            );
+              );
+            });
           })}
 
           {/* Animated Miniature Workshop Carts Carrying Parts in Transit */}
