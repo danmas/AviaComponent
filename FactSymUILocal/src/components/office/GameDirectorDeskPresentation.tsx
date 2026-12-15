@@ -9,6 +9,7 @@ import {
   History,
   Images,
   Package,
+  Pause,
   Play,
   RotateCcw,
   Server,
@@ -26,6 +27,7 @@ import type {
   OfficeOrder,
   OfficePurchaseItem,
   OfficeState,
+  ClockState,
   ScenarioSummary,
 } from '../../types/sim';
 import {
@@ -63,8 +65,16 @@ interface GameDirectorDeskPresentationProps {
   onRejectOffer: (offer: OfficeOffer) => void;
   onLaunchOrder: (order: OfficeOrder) => void;
   onPurchaseMachine: (item: OfficePurchaseItem) => void;
+  onUpgradeArea: (areaId: string) => void;
+  onUpgradeOffice: () => void;
   onAdvanceShift: () => void;
   onRewind: () => void;
+  clock?: ClockState | null;
+  clockBusy?: boolean;
+  paceBusy?: boolean;
+  paceNotice?: string | null;
+  onToggleClock?: () => void;
+  onSetPace?: (scale: number) => void;
   onDeleteScenario: (id: string) => void;
   onOpenShopReview: (atMinute?: number) => void;
   onOpenGallery?: () => void;
@@ -74,7 +84,7 @@ interface GameDirectorDeskPresentationProps {
 
 export const GameDirectorDeskPresentation: React.FC<GameDirectorDeskPresentationProps> = ({
   office,
-  officeTier = 3,
+  officeTier = 1,
   onChangeOfficeTier,
   scenarios,
   partTypeNames,
@@ -93,8 +103,16 @@ export const GameDirectorDeskPresentation: React.FC<GameDirectorDeskPresentation
   onRejectOffer,
   onLaunchOrder,
   onPurchaseMachine,
+  onUpgradeArea,
+  onUpgradeOffice,
   onAdvanceShift,
   onRewind,
+  clock,
+  clockBusy,
+  paceBusy,
+  paceNotice,
+  onToggleClock,
+  onSetPace,
   onDeleteScenario,
   onOpenShopReview,
   onOpenGallery,
@@ -167,7 +185,27 @@ export const GameDirectorDeskPresentation: React.FC<GameDirectorDeskPresentation
             </div>
 
             {onChangeOfficeTier && (
-              <div className="flex items-center rounded-md border border-amber-600/50 bg-[#151210]/90 backdrop-blur-sm overflow-hidden text-[11px] font-mono">
+              <div className="flex items-center gap-2">
+                {office.officeLevel !== undefined && (
+                  <div className="flex items-center gap-1.5 rounded-md border border-amber-600/50 bg-[#151210]/90 backdrop-blur-sm px-2 py-1 text-[11px] font-mono">
+                    <span className="text-amber-100">Кабинет Ур.{office.officeLevel}</span>
+                    {office.officeUpgradePrice != null && (
+                      <button
+                        type="button"
+                        disabled={apiBusy || office.money.balance < office.officeUpgradePrice}
+                        onClick={() => {
+                          triggerStampFeedback('КАБИНЕТ!');
+                          onUpgradeOffice();
+                        }}
+                        title="Поднять кабинет. Сначала все шесть участков должны быть на следующем уровне."
+                        className="px-1.5 py-0.5 rounded border border-cyan-400/60 text-cyan-200 hover:bg-cyan-500/20 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                      >
+                        ↑ {formatRubles(office.officeUpgradePrice)}
+                      </button>
+                    )}
+                  </div>
+                )}
+                <div className="flex items-center rounded-md border border-amber-600/50 bg-[#151210]/90 backdrop-blur-sm overflow-hidden text-[11px] font-mono">
                 {ALL_MACHINE_TIERS.map((t) => (
                   <button
                     key={t}
@@ -187,6 +225,7 @@ export const GameDirectorDeskPresentation: React.FC<GameDirectorDeskPresentation
                     {t}
                   </button>
                 ))}
+                </div>
               </div>
             )}
           </div>
@@ -285,15 +324,33 @@ export const GameDirectorDeskPresentation: React.FC<GameDirectorDeskPresentation
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                disabled={apiBusy}
+                disabled={apiBusy || clockBusy}
                 onClick={() => {
+                  if (liveSessionId && onToggleClock) {
+                    onToggleClock();
+                    return;
+                  }
                   triggerStampFeedback(`СМЕНА ${office.shift + 2}!`);
                   onAdvanceShift();
                 }}
                 className="flex-1 px-4 py-2.5 rounded-lg text-xs font-mono font-bold bg-amber-400 text-[#1A1510] hover:bg-amber-300 active:scale-[0.99] transition-all flex items-center justify-center gap-2 shadow-lg cursor-pointer"
               >
-                <FastForward className="w-4 h-4" />
-                Закрыть смену (+720 мин)
+                {liveSessionId ? (
+                  clock?.running ? (
+                    <>
+                      <Pause className="w-4 h-4" /> Пауза
+                    </>
+                  ) : (
+                    <>
+                      <Play className="w-4 h-4" /> Продолжить
+                    </>
+                  )
+                ) : (
+                  <>
+                    <FastForward className="w-4 h-4" />
+                    Закрыть смену (+720 мин)
+                  </>
+                )}
               </button>
               <button
                 type="button"
@@ -305,6 +362,40 @@ export const GameDirectorDeskPresentation: React.FC<GameDirectorDeskPresentation
                 <RotateCcw className="w-4 h-4" />
               </button>
             </div>
+            {liveSessionId && onSetPace && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-mono text-amber-200/70 uppercase tracking-wide mr-1">
+                  Темп
+                </span>
+                {[
+                  { scale: 1, label: '1×', hint: 'смена за час' },
+                  { scale: 6, label: '6×', hint: 'смена за 10 минут' },
+                  { scale: 24, label: '24×', hint: 'смена за 2,5 минуты' },
+                  { scale: 60, label: '60×', hint: 'смена за минуту' },
+                ].map((item) => {
+                  const active = (clock?.timeScale ?? 1) === item.scale;
+                  return (
+                    <button
+                      key={item.scale}
+                      type="button"
+                      disabled={clockBusy || paceBusy}
+                      onClick={() => onSetPace(item.scale)}
+                      title={`Темп ${item.label}: ${item.hint}`}
+                      className={`px-2.5 py-1.5 rounded text-xs font-mono font-semibold border transition-colors cursor-pointer ${
+                        active
+                          ? 'border-amber-400 bg-amber-400/20 text-amber-100'
+                          : 'border-amber-800/60 text-amber-200/80 hover:border-amber-400 hover:text-amber-100'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+                {paceNotice && (
+                  <span className="text-[11px] font-mono text-rose-300">{paceNotice}</span>
+                )}
+              </div>
+            )}
 
             {/* Post-Decision Shopfloor Diorama Walkdown CTA */}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-900/40">
@@ -614,14 +705,14 @@ export const GameDirectorDeskPresentation: React.FC<GameDirectorDeskPresentation
             </div>
             <div className="p-3.5 grid grid-cols-2 gap-2.5">
               {office.areas.map((a) => {
-                // `loadPct` у нас необязателен: у участка без данных считаем 0 %.
                 const loadPct: number = a.loadPct ?? 0;
+                const canUpgrade = a.upgradePrice != null && office.money.balance >= a.upgradePrice;
                 return (
                 <div
                   key={a.areaId}
                   className="rounded-lg border border-slate-800 bg-[#070A12] px-3 py-2 font-mono"
                 >
-                  <div className="flex items-center justify-between text-[11px]">
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
                     <span className="text-slate-200 truncate">{a.areaName}</span>
                     <span
                       className={`font-bold tabular-nums ${
@@ -647,8 +738,25 @@ export const GameDirectorDeskPresentation: React.FC<GameDirectorDeskPresentation
                       style={{ width: `${Math.min(100, loadPct)}%` }}
                     />
                   </div>
-                  <div className="text-[10px] text-slate-500 mt-1 tabular-nums">
-                    станков: {a.machinesCount}
+                  <div className="flex items-center justify-between gap-2 mt-1.5">
+                    <span className="text-[10px] text-slate-500 tabular-nums">
+                      {a.level !== undefined ? `Ур.${a.level}` : ''}
+                      {a.level !== undefined ? ' · ' : ''}
+                      станков: {a.machinesCount}
+                    </span>
+                    {a.upgradePrice != null && (
+                      <button
+                        type="button"
+                        disabled={apiBusy || !canUpgrade}
+                        onClick={() => {
+                          triggerStampFeedback('УЧАСТОК!');
+                          onUpgradeArea(a.areaId);
+                        }}
+                        className="px-1.5 py-0.5 rounded text-[10px] font-mono border border-violet-400/50 text-violet-200 hover:bg-violet-500/20 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                      >
+                        ↑ {formatRubles(a.upgradePrice)}
+                      </button>
+                    )}
                   </div>
                 </div>
                 );

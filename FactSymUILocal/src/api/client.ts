@@ -122,6 +122,7 @@ export function validateAndBuildDatasetFromJson(
     hasValidTraceFrames: Array.isArray(trace.frames) && trace.frames.length > 0,
     shiftMinutes: trace.meta?.shiftMinutes ?? 720,
     horizonShifts: trace.meta?.horizonShifts ?? 12,
+    finance: trace.finance,
   };
 }
 

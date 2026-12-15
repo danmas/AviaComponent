@@ -44,7 +44,7 @@ export function FinanceView({ finance, minute, maxRows = 40 }: Props) {
   if (!finance) {
     return (
       <div className="p-6 text-slate-400 text-sm">
-        Финансовых данных в этом фильме нет.
+        Финансовых данных нет. В живой партии они появятся после старта. В записи — только если фильм их содержит.
       </div>
     );
   }
@@ -75,8 +75,10 @@ export function FinanceView({ finance, minute, maxRows = 40 }: Props) {
 
   const xOf = (at: number) => ((at - minAt) / Math.max(1, maxAt - minAt)) * w;
 
-  // Остаток
-  const balPoints = ordered.map((l) => ({ at: l.at, y: l.balance }));
+  // Остаток. Пустая лента — точка на стартовом остатке, иначе график пустой.
+  const balPoints = ordered.length > 0
+    ? ordered.map((l) => ({ at: l.at, y: l.balance }))
+    : [{ at: 0, y: summary.opening }];
   const maxBal = Math.max(...balPoints.map((p) => p.y), 1);
   const minBal = Math.min(...balPoints.map((p) => p.y), 0);
   const balRange = Math.max(1, maxBal - minBal);

@@ -66,14 +66,14 @@ export interface MachineTierPreviewMap {
 }
 
 export const DEFAULT_MACHINE_TIERS: MachineTierPreviewMap = {
-  lathe: 3,
-  mill: 3,
-  furnace: 3,
-  bench: 3,
-  test: 3,
-  qc: 3,
-  warehouse: 3,
-  office: 3,
+  lathe: 1,
+  mill: 1,
+  furnace: 1,
+  bench: 1,
+  test: 1,
+  qc: 1,
+  warehouse: 1,
+  office: 1,
 };
 
 export interface MachineTierAsset {

@@ -214,6 +214,8 @@ export default function App() {
    * утверждает «время идёт».
    */
   const [partyClock, setPartyClock] = useState<ClockState | null>(null);
+  /** Лента живой партии. Страница «Финансы» читает её, а не запись примера. */
+  const [liveFinance, setLiveFinance] = useState<LoadedDataset['finance']>(undefined);
   /** Запрос к часам в полёте: кнопка времени не принимает повторных нажатий. */
   const [clockBusy, setClockBusy] = useState<boolean>(false);
   const [modeNotice, setModeNotice] = useState<string | null>(null);
@@ -363,6 +365,28 @@ export default function App() {
       clearInterval(ticker);
     };
   }, [mode, liveSessionId]);
+
+  // Финансы живой партии: лента не лежит в примере, её отдаёт след сессии.
+  useEffect(() => {
+    if (mode !== 'party' || liveSessionId === null || route !== 'finance') return;
+    let cancelled = false;
+    const pull = async () => {
+      try {
+        const trace = await simApi.getTrace(liveSessionId);
+        if (!cancelled) setLiveFinance(trace.finance);
+      } catch {
+        // Следующий опрос догонит.
+      }
+    };
+    void pull();
+    const ticker = setInterval(() => {
+      void pull();
+    }, 3000);
+    return () => {
+      cancelled = true;
+      clearInterval(ticker);
+    };
+  }, [mode, liveSessionId, route]);
 
   /**
    * Пуск и пауза часов партии.
@@ -877,6 +901,16 @@ export default function App() {
                     });
                     setLiveSessionId(created.id);
                     setPartyActive(true);
+                    setPreviewTiers({
+                      lathe: 1,
+                      mill: 1,
+                      furnace: 1,
+                      bench: 1,
+                      test: 1,
+                      qc: 1,
+                      warehouse: 1,
+                      office: 1,
+                    });
                     navigate('office');
                   } catch (err) {
                     console.error('Не удалось создать сессию', err);
@@ -891,6 +925,23 @@ export default function App() {
                 largeIcons={largeIcons}
                 officeTier={previewTiers.office}
                 onChangeOfficeTier={(tier) => handleChangePreviewTier('office', tier)}
+                onChangeAreaTier={(areaId, tier) => {
+                  const line =
+                    areaId.includes('cnc') || areaId.includes('turn')
+                      ? 'lathe'
+                      : areaId.includes('mill')
+                        ? 'mill'
+                        : areaId.includes('heat') || areaId.includes('furnace')
+                          ? 'furnace'
+                          : areaId.includes('bench')
+                            ? 'bench'
+                            : areaId.includes('test')
+                              ? 'test'
+                              : areaId.includes('final') || areaId.includes('qc')
+                                ? 'qc'
+                                : 'warehouse';
+                  handleChangePreviewTier(line, tier);
+                }}
                 onOpenGallery={() => setMachineGalleryOpen(true)}
                 partyMode={mode === 'party'}
                 clock={partyClock}
@@ -946,7 +997,10 @@ export default function App() {
                   onSelectBundledDataset={handleSelectBundledDataset}
                   onUploadFile={handleUploadFile}
                 />
-                <FinanceView finance={dataset?.finance} minute={minute} />
+                <FinanceView
+                  finance={mode === 'party' ? liveFinance ?? dataset?.finance : dataset?.finance}
+                  minute={mode === 'party' ? partyClock?.minute ?? minute : minute}
+                />
               </div>
             ) : route === 'analytics' ? (
           <>

@@ -43,6 +43,37 @@ export const SettingsView: React.FC<Props> = ({ onStart, busy, largeIcons, onLar
         <h1 className="text-lg font-medium">Настройки партии</h1>
       </div>
 
+      <div className="rounded-lg border border-slate-700 bg-[#0B101B] p-3 space-y-2">
+        <div className="text-sm text-slate-100">Картинки заказов</div>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => onLargeIconsChange(false)}
+            className={`flex-1 rounded px-3 py-2 text-sm border ${
+              !largeIcons
+                ? 'border-cyan-400 bg-cyan-500/20 text-cyan-100'
+                : 'border-slate-700 text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            Маленькие
+          </button>
+          <button
+            type="button"
+            onClick={() => onLargeIconsChange(true)}
+            className={`flex-1 rounded px-3 py-2 text-sm border ${
+              largeIcons
+                ? 'border-cyan-400 bg-cyan-500/20 text-cyan-100'
+                : 'border-slate-700 text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            Большие
+          </button>
+        </div>
+        <p className="text-xs text-slate-500">
+          По умолчанию маленькие: грузятся сразу. Большие чётче, но тяжелее. Партию не перезапускает.
+        </p>
+      </div>
+
       <label className="block space-y-1">
         <span className="text-xs text-slate-400">Стартовый капитал, ₽</span>
         <input
@@ -117,7 +148,7 @@ export const SettingsView: React.FC<Props> = ({ onStart, busy, largeIcons, onLar
 
       <div className="grid grid-cols-2 gap-4">
         <label className="block space-y-1">
-          <span className="text-xs text-slate-400">Уровень</span>
+          <span className="text-xs text-slate-400">Учёт цеха</span>
           <select
             value={settings.level}
             onChange={(e) => set('level', e.target.value)}
@@ -128,6 +159,16 @@ export const SettingsView: React.FC<Props> = ({ onStart, busy, largeIcons, onLar
             <option value="paper">Бумажный</option>
             <option value="empty">Пустой</option>
           </select>
+          <span className="block text-[11px] text-slate-500 leading-snug">
+            {settings.level === 'late'
+              ? 'Мастер пишет только на следующей смене. Факт отстаёт от цеха.'
+              : settings.level === 'paper'
+                ? 'Около трети событий остаётся на бумаге и в систему не попадает.'
+                : settings.level === 'empty'
+                  ? 'Часть стартовых заказов без срока, материала или норм.'
+                  : 'Мастер пишет сразу. Почти всё видно в системе.'}
+            {' '}Это не уровень кабинета: тот растёт кнопками в игре.
+          </span>
         </label>
         <label className="block space-y-1">
           <span className="text-xs text-slate-400">Помеха</span>
@@ -142,23 +183,19 @@ export const SettingsView: React.FC<Props> = ({ onStart, busy, largeIcons, onLar
             <option value="breakdown">Поломка</option>
             <option value="scrap">Брак</option>
           </select>
+          <span className="block text-[11px] text-slate-500 leading-snug">
+            {settings.overlay === 'incoming'
+              ? 'По ходу партии придёт ещё один заказ.'
+              : settings.overlay === 'urgent'
+                ? 'Один заказ станет срочным: срок короче, риск выше.'
+                : settings.overlay === 'breakdown'
+                  ? 'В прогоне будет поломка станка.'
+                  : settings.overlay === 'scrap'
+                    ? 'В прогоне будет брак на контроле.'
+                    : 'Ничего сверх обычного хода партии.'}
+          </span>
         </label>
       </div>
-
-      <label className="block space-y-1">
-        <span className="text-xs text-slate-400">Иконки заказов</span>
-        <select
-          value={largeIcons ? 'large' : 'small'}
-          onChange={(e) => onLargeIconsChange(e.target.value === 'large')}
-          className="w-full bg-[#07090F] border border-slate-700 rounded px-3 py-2 text-sm text-slate-100"
-        >
-          <option value="small">Маленькие</option>
-          <option value="large">Большие</option>
-        </select>
-        <span className="block text-xs text-slate-500">
-          Маленькие грузятся сразу. Большие чётче и крупнее, но тяжелее.
-        </span>
-      </label>
 
       <label className="block space-y-1">
         <span className="text-xs text-slate-400">Seed</span>

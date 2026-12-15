@@ -43,6 +43,8 @@ interface DirectorOfficeViewProps {
   /** Выбранный уровень кабинета (1–5) для диорамы. */
   officeTier?: MachineTier;
   onChangeOfficeTier?: (tier: MachineTier) => void;
+  /** Картинка участка следует за настоящим уровнем, не за примеркой. */
+  onChangeAreaTier?: (areaId: string, tier: MachineTier) => void;
   onOpenShopReview: (atMinute?: number) => void;
   onLiveDatasetLoaded: (dataset: LoadedDataset) => void;
   onOpenGallery?: () => void;
@@ -255,6 +257,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
   presentationMode = 'simulator',
   officeTier = 3,
   onChangeOfficeTier,
+  onChangeAreaTier,
   onOpenShopReview,
   onLiveDatasetLoaded,
   onOpenGallery,
@@ -870,6 +873,55 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
     setDecisionMadeThisShift(true);
   };
 
+  const handleUpgradeArea = async (areaId: string) => {
+    if (!liveSessionId) {
+      setApiStatusMsg('Улучшение участка доступно в живой партии.');
+      return;
+    }
+    setApiBusy(true);
+    try {
+      const nextOffice = await simApi.postOfficeDecision(liveSessionId, {
+        type: 'upgrade-area',
+        areaId,
+        at: office.minute,
+      });
+      setOffice({ ...nextOffice, horizonShifts: office.horizonShifts });
+      const raised = nextOffice.areas.find((area) => area.areaId === areaId)?.level;
+      if (raised !== undefined && raised >= 1 && raised <= 5) {
+        onChangeAreaTier?.(areaId, raised as MachineTier);
+      }
+      setDecisionMadeThisShift(true);
+    } catch (err) {
+      setApiStatusMsg(err instanceof Error ? err.message : 'Участок не улучшен');
+    } finally {
+      setApiBusy(false);
+    }
+  };
+
+  const handleUpgradeOffice = async () => {
+    if (!liveSessionId) {
+      setApiStatusMsg('Переход кабинета доступен в живой партии.');
+      return;
+    }
+    setApiBusy(true);
+    try {
+      const nextOffice = await simApi.postOfficeDecision(liveSessionId, {
+        type: 'upgrade-office',
+        at: office.minute,
+      });
+      setOffice({ ...nextOffice, horizonShifts: office.horizonShifts });
+      const nextLevel = nextOffice.officeLevel;
+      if (nextLevel !== undefined && nextLevel >= 1 && nextLevel <= 5) {
+        onChangeOfficeTier?.(nextLevel as MachineTier);
+      }
+      setDecisionMadeThisShift(true);
+    } catch (err) {
+      setApiStatusMsg(err instanceof Error ? err.message : 'Кабинет не перешёл');
+    } finally {
+      setApiBusy(false);
+    }
+  };
+
   /**
    * Пуск и пауза часов партии.
    *
@@ -1120,8 +1172,16 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
         onRejectOffer={handleRejectOffer}
         onLaunchOrder={handleLaunchOrder}
         onPurchaseMachine={handlePurchaseMachine}
+        onUpgradeArea={handleUpgradeArea}
+        onUpgradeOffice={handleUpgradeOffice}
         onAdvanceShift={handleAdvanceShift}
         onRewind={handleRewind}
+        clock={clock}
+        clockBusy={clockBusy}
+        paceBusy={paceBusy}
+        paceNotice={paceNotice}
+        onToggleClock={handleToggleClock}
+        onSetPace={(scale) => void handleSetPace(scale)}
         onDeleteScenario={(id) => setScenarios((prev) => prev.filter((x) => x.id !== id))}
         onOpenShopReview={onOpenShopReview}
         onOpenGallery={onOpenGallery}
