@@ -452,7 +452,11 @@ export default function App() {
       try {
         const office = await simApi.getOffice(liveSessionId);
         if (stop) return;
-        setWaitingCards(office.orders.filter((order) => order.phase === 'taken' || order.phase === 'launched'));
+        setWaitingCards(
+          office.orders.filter(
+            (order) => order.phase === 'taken' || order.phase === 'launched',
+          ),
+        );
       } catch {
         // Кабинет недоступен — стопка просто пустая.
       }
@@ -1330,6 +1334,7 @@ export default function App() {
                     onSelectPart={(pid) => setSelectedPartId(pid)}
                     onSelectMachine={(mid) => setSelectedMachineId(mid)}
                     waitingOrders={waitingCards}
+                    partyMode={mode === 'party'}
                   />
                 ) : designVariant === 'spatial' && (
                   <SpatialBlueprintView
@@ -1343,6 +1348,7 @@ export default function App() {
                     onSelectPart={(pid) => setSelectedPartId(pid)}
                     onSelectMachine={(mid) => setSelectedMachineId(mid)}
                     waitingOrders={waitingCards}
+                    partyMode={mode === 'party'}
                   />
                 )}
 

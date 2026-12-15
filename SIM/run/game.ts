@@ -1775,6 +1775,7 @@ export function officeOf(
       // Запуск закрыт по причине, которую знает сам запуск: та же проверка,
       // чтобы экран не заводил второе правило и не разошёлся с ним.
       launchBlocked: order.phase === 'taken' ? launchRefusal(state, order, moment) : null,
+      lines: order.lines.map((line) => ({ typeId: line.typeId, pieces: line.pieces })),
     })),
     areas: areaRows(state, moment),
     // Кабинет и накладные отдаются наружу тем же телом: без долга игрок не

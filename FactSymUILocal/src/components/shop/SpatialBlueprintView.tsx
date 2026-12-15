@@ -30,6 +30,7 @@ interface SpatialBlueprintViewProps {
   onSelectPart: (partId: string) => void;
   onSelectMachine: (machineId: string) => void;
   waitingOrders?: OfficeOrder[];
+  partyMode?: boolean;
 }
 
 interface AreaCoord {
@@ -56,6 +57,7 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
   onSelectPart,
   onSelectMachine,
   waitingOrders: waitingCards = [],
+  partyMode = false,
 }) => {
   const [zoom, setZoom] = useState<number>(1);
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -155,11 +157,17 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
   const selectedPart = selectedPartId ? snapshot.partsById.get(selectedPartId) ?? null : null;
   const activeRouteTypeId = selectedPart?.typeId ?? (filterTypeId !== 'all' ? filterTypeId : highlightedTypeId);
 
-  const routes = useMemo(() => liveRoutes(snapshot.parts), [snapshot.parts]);
+  const routes = useMemo(() => {
+    const all = liveRoutes(snapshot.parts);
+    if (!partyMode) return all;
+    const orderIds = new Set(waitingCards.map((order) => order.id));
+    return all.filter((route) => route.orderIds.some((id) => orderIds.has(id)));
+  }, [snapshot.parts, partyMode, waitingCards]);
   const waiting = useMemo(() => waitingOrders(snapshot.parts), [snapshot.parts]);
   const activeTypeIds = useMemo(() => {
     const ids = new Set(routes.map((r) => r.typeId));
     for (const order of waitingCards) {
+      if (order.phase === 'done' || order.phase === 'paid' || order.phase === 'failed') continue;
       for (const line of order.lines ?? []) ids.add(line.typeId);
     }
     return ids;

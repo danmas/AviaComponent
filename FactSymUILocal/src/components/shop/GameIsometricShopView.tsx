@@ -48,6 +48,7 @@ interface GameIsometricShopViewProps {
   onSelectPart: (partId: string) => void;
   onSelectMachine: (machineId: string) => void;
   waitingOrders?: OfficeOrder[];
+  partyMode?: boolean;
 }
 
 interface AreaCoord {
@@ -76,6 +77,7 @@ export const GameIsometricShopView: React.FC<GameIsometricShopViewProps> = ({
   onSelectPart,
   onSelectMachine,
   waitingOrders: waitingCards = [],
+  partyMode = false,
 }) => {
   const [zoom, setZoom] = useState<number>(1);
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -182,11 +184,17 @@ export const GameIsometricShopView: React.FC<GameIsometricShopViewProps> = ({
 
   const selectedPart = selectedPartId ? snapshot.partsById.get(selectedPartId) ?? null : null;
 
-  const routes = useMemo(() => liveRoutes(snapshot.parts), [snapshot.parts]);
+  const routes = useMemo(() => {
+    const all = liveRoutes(snapshot.parts);
+    if (!partyMode) return all;
+    const orderIds = new Set(waitingCards.map((order) => order.id));
+    return all.filter((route) => route.orderIds.some((id) => orderIds.has(id)));
+  }, [snapshot.parts, partyMode, waitingCards]);
   const waiting = useMemo(() => waitingOrders(snapshot.parts), [snapshot.parts]);
   const activeTypeIds = useMemo(() => {
     const ids = new Set(routes.map((r) => r.typeId));
     for (const order of waitingCards) {
+      if (order.phase === 'done' || order.phase === 'paid' || order.phase === 'failed') continue;
       for (const line of order.lines ?? []) ids.add(line.typeId);
     }
     return ids;
@@ -273,35 +281,21 @@ export const GameIsometricShopView: React.FC<GameIsometricShopViewProps> = ({
     const from = areaCoords.get(fromId);
     const to = areaCoords.get(toId);
     if (!from || !to) return null;
-    const offset = (lane - 1) * 8;
+    const offset = lane * 10;
 
-    if (from.row === to.row) {
-      const left = from.x < to.x ? from : to;
-      const right = from.x < to.x ? to : from;
-      const x1 = left.x + left.w;
-      const y1 = left.cy + offset;
-      const x2 = right.x;
-      const y2 = right.cy + offset;
-      if (isBypass) {
-        const archY = left.row === 0 ? Math.min(left.y, right.y) - 36 : Math.max(left.y + left.h, right.y + right.h) + 28;
-        return {
-          d: `M ${x1} ${y1} L ${x1} ${archY} L ${x2} ${archY} L ${x2} ${y2}`,
-          x1, y1, cx: (x1 + x2) / 2, cy: archY, x2, y2,
-        };
-      }
-      return { d: `M ${x1} ${y1} L ${x2} ${y2}`, x1, y1, cx: (x1 + x2) / 2, cy: (y1 + y2) / 2, x2, y2 };
-    }
+    const corridorY = (from.row === 0 && to.row === 0)
+      ? Math.min(from.y, to.y) - 18 - offset
+      : (from.row === 1 && to.row === 1)
+        ? Math.max(from.y + from.h, to.y + to.h) + 16 + offset
+        : Math.max(from.y + from.h, to.y + to.h) / 2 + 8 + offset;
 
-    const upper = from.y < to.y ? from : to;
-    const lower = from.y < to.y ? to : from;
-    const x1 = upper.cx + offset;
-    const y1 = upper.y + upper.h;
-    const x2 = lower.cx + offset;
-    const y2 = lower.y;
-    const midY = (y1 + y2) / 2;
+    const x1 = from.cx;
+    const y1 = from.row === 0 ? from.y : from.y + from.h;
+    const x2 = to.cx;
+    const y2 = to.row === 0 ? to.y : to.y + to.h;
     return {
-      d: `M ${x1} ${y1} L ${x1} ${midY} L ${x2} ${midY} L ${x2} ${y2}`,
-      x1, y1, cx: (x1 + x2) / 2, cy: midY, x2, y2,
+      d: `M ${x1} ${y1} L ${x1} ${corridorY} L ${x2} ${corridorY} L ${x2} ${y2}`,
+      x1, y1, cx: (x1 + x2) / 2, cy: corridorY, x2, y2,
     };
   };
 
@@ -479,10 +473,15 @@ export const GameIsometricShopView: React.FC<GameIsometricShopViewProps> = ({
           )}
           {routes.map((route) => {
             const color = getPartTypeStyle(route.typeId, allTypeIds).accentHex;
+            const partType = index.dataset.partTypes.find((pt) => pt.id === route.typeId);
+            const path = (partType?.route ?? [])
+              .map((step) => index.areasById.get(step.areaId)?.areaName ?? step.areaId)
+              .join(' → ');
             return (
-              <span key={route.typeId} className="inline-flex items-center gap-1 text-[11px] font-mono text-amber-100/80">
-                <span className="w-4 h-0.5" style={{ background: color }} />
-                {route.typeName}
+              <span key={route.typeId} className="inline-flex items-center gap-1 text-[11px] font-mono text-amber-100">
+                <span className="w-4 h-1 rounded" style={{ background: color }} />
+                <span className="font-bold">{route.typeId}</span>
+                <span className="text-amber-200/70">{path}</span>
               </span>
             );
           })}
@@ -535,65 +534,68 @@ export const GameIsometricShopView: React.FC<GameIsometricShopViewProps> = ({
           }}
           className="relative"
         >
-          {/* SVG Golden Workshop Conveyor Lanes & Bypass Arcs */}
-          <svg
-            width={STAGE_WIDTH}
-            height={stageHeight}
-            viewBox={`0 0 ${STAGE_WIDTH} ${stageHeight}`}
-            className="absolute inset-0 pointer-events-none z-[2]"
-          >
-            <defs>
-              <marker
-                id="game-arrow-gold"
-                markerWidth="8"
-                markerHeight="8"
-                refX="7"
-                refY="4"
-                orient="auto"
-              >
-                <path d="M0,0.5 L7.5,4 L0,7.5 z" fill="#fbbf24" />
-              </marker>
-              <marker
-                id="game-arrow-muted"
-                markerWidth="7"
-                markerHeight="7"
-                refX="6"
-                refY="3.5"
-                orient="auto"
-              >
-                <path d="M0,0.5 L6.5,3.5 L0,6.5 z" fill="#786652" />
-              </marker>
-            </defs>
-
-            {routeEdges.map((edge, index) => {
-              const geom = computeEdgeGeometry(edge.fromAreaId, edge.toAreaId, edge.isBypass, index % 4);
-              if (!geom) return null;
-              const color = getPartTypeStyle(edge.typeIds[0]!, allTypeIds).accentHex;
-
-              return (
-                <g key={edge.key}>
-                  <path
-                    d={geom.d}
-                    fill="none"
-                    stroke={color}
-                    strokeOpacity={0.9}
-                    strokeWidth={7}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d={geom.d}
-                    fill="none"
-                    stroke="#1A1715"
-                    strokeWidth={2}
-                    strokeDasharray="6 8"
-                    strokeLinecap="round"
-                    className="animate-flow-dash"
-                  />
-                </g>
-              );
-            })}
-          </svg>
+          {/* Дорожки маршрутов: обычные блоки, не SVG, чтобы их было видно поверх карточек. */}
+          {routeEdges.map((edge, index) => {
+            const from = areaCoords.get(edge.fromAreaId);
+            const to = areaCoords.get(edge.toAreaId);
+            if (!from || !to) return null;
+            const color = getPartTypeStyle(edge.typeIds[0]!, allTypeIds).accentHex;
+            const lane = index * 8;
+            const y = Math.max(8, Math.min(from.y, to.y) - 22 - lane);
+            const x1 = Math.min(from.cx, to.cx);
+            const x2 = Math.max(from.cx, to.cx);
+            return (
+              <div key={edge.key} className="pointer-events-none" style={{ zIndex: 30 }}>
+                <div
+                  style={{
+                    position: 'absolute',
+                    left: from.cx - 4,
+                    top: y,
+                    width: 8,
+                    height: from.y - y,
+                    background: color,
+                    borderRadius: 4,
+                  }}
+                />
+                <div
+                  style={{
+                    position: 'absolute',
+                    left: x1,
+                    top: y - 4,
+                    width: Math.max(8, x2 - x1),
+                    height: 8,
+                    background: color,
+                    borderRadius: 4,
+                    boxShadow: `0 0 12px ${color}`,
+                  }}
+                />
+                <div
+                  style={{
+                    position: 'absolute',
+                    left: to.cx - 4,
+                    top: y,
+                    width: 8,
+                    height: to.y - y,
+                    background: color,
+                    borderRadius: 4,
+                  }}
+                />
+                <div
+                  style={{
+                    position: 'absolute',
+                    left: (x1 + x2) / 2 - 18,
+                    top: y - 16,
+                    color,
+                    fontSize: 11,
+                    fontWeight: 700,
+                    fontFamily: 'JetBrains Mono, monospace',
+                  }}
+                >
+                  {edge.typeIds.join('·')}
+                </div>
+              </div>
+            );
+          })}
 
           {/* Animated Miniature Workshop Carts Carrying Parts in Transit */}
           {flying.map((part) => {
@@ -656,13 +658,26 @@ export const GameIsometricShopView: React.FC<GameIsometricShopViewProps> = ({
               : aSnap.processingParts.length > 0;
 
             const heatHex = getHeatColorHex(aSnap.heatIntensity);
+            const onLiveRoute = routeEdges.some(
+              (edge) => edge.fromAreaId === aSnap.area.areaId || edge.toAreaId === aSnap.area.areaId,
+            );
+            const routeColor = onLiveRoute
+              ? getPartTypeStyle(
+                  routeEdges.find(
+                    (edge) => edge.fromAreaId === aSnap.area.areaId || edge.toAreaId === aSnap.area.areaId,
+                  )!.typeIds[0]!,
+                  allTypeIds,
+                ).accentHex
+              : null;
             const borderColor = isSelectedCurrentArea
               ? '#fbbf24'
-              : showHeatmap && aSnap.heatIntensity >= 0.45
-                ? heatHex
-                : isPartOnRoute
-                  ? 'rgba(251, 191, 36, 0.7)'
-                  : 'rgba(180, 138, 88, 0.34)';
+              : routeColor
+                ? routeColor
+                : showHeatmap && aSnap.heatIntensity >= 0.45
+                  ? heatHex
+                  : isPartOnRoute
+                    ? 'rgba(251, 191, 36, 0.7)'
+                    : 'rgba(180, 138, 88, 0.34)';
 
             if (isCompact) {
               return (
