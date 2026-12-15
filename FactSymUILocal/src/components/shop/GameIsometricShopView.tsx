@@ -34,7 +34,7 @@ import { MoneyBags, useOrderIcons } from '../office/OrderPicture';
 import { useCursorZoom } from './useCursorZoom';
 import { useFlyingParts } from './useFlightProgress';
 import { liveRoutes, waitingOrders } from './liveRoutes';
-import { lanesOf } from './routeLanes';
+import { lanesOf, pointOnPolyline, routePolyline } from './routeLanes';
 
 interface GameIsometricShopViewProps {
   index: TimelineIndex;
@@ -551,38 +551,14 @@ export const GameIsometricShopView: React.FC<GameIsometricShopViewProps> = ({
               return lanes.map((lane, index) => {
                 const color = lane.overflow ? '#8b7355' : getPartTypeStyle(lane.typeId, allTypeIds).accentHex;
                 const shift = (index - (lanes.length - 1) / 2) * 8;
-                const sameRow = from.row === to.row;
-                let d: string;
-                let labelX: number;
-                let labelY: number;
-                if (sameRow) {
-                  const left = from.x < to.x ? from : to;
-                  const right = from.x < to.x ? to : from;
-                  const y = left.cy + shift;
-                  const x1 = left.x + left.w;
-                  const x2 = right.x;
-                  const skips = Math.abs(from.x - to.x) > from.w + 80;
-                  d = skips
-                    ? `M ${x1} ${y} L ${x1} ${left.y - 16 + shift} L ${x2} ${right.y - 16 + shift} L ${x2} ${right.cy + shift}`
-                    : `M ${x1} ${y} L ${x2} ${right.cy + shift}`;
-                  labelX = (x1 + x2) / 2;
-                  labelY = skips ? left.y - 22 : y - 8;
-                } else {
-                  const upper = from.y < to.y ? from : to;
-                  const lower = from.y < to.y ? to : from;
-                  const x = upper.cx + shift;
-                  const y1 = upper.y + upper.h;
-                  const y2 = lower.y;
-                  const midY = (y1 + y2) / 2;
-                  d = `M ${x} ${y1} L ${x} ${midY} L ${lower.cx + shift} ${midY} L ${lower.cx + shift} ${y2}`;
-                  labelX = (x + lower.cx) / 2;
-                  labelY = midY - 6;
-                }
+                const points = routePolyline(from, to, shift);
+                const d = `M ${points.map((p) => `${p.x} ${p.y}`).join(' L ')}`;
+                const mid = points[Math.floor(points.length / 2)]!;
                 return (
                   <g key={`${edge.key}-${lane.typeId}`}>
                     <path d={d} fill="none" stroke={color} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />
                     <path d={d} fill="none" stroke="#1A1715" strokeWidth={1.5} strokeDasharray="6 7" strokeLinecap="round" />
-                    <text x={labelX} y={labelY} textAnchor="middle" fill={color} fontSize="10" fontWeight="700" fontFamily="JetBrains Mono, monospace">
+                    <text x={mid.x} y={mid.y - 8} textAnchor="middle" fill={color} fontSize="10" fontWeight="700" fontFamily="JetBrains Mono, monospace">
                       {lane.overflow ? `и ещё ${lane.rest}` : lane.typeId}
                     </text>
                   </g>
@@ -593,16 +569,10 @@ export const GameIsometricShopView: React.FC<GameIsometricShopViewProps> = ({
 
           {/* Animated Miniature Workshop Carts Carrying Parts in Transit */}
           {flying.map((part) => {
-            const geom = computeEdgeGeometry(
-              part.fromAreaId,
-              part.toAreaId,
-              false
-            );
-            if (!geom) return null;
-            const t = flightOf(part.partId);
-            const inv = 1 - t;
-            const px = inv * inv * geom.x1 + 2 * inv * t * geom.cx + t * t * geom.x2;
-            const py = inv * inv * geom.y1 + 2 * inv * t * geom.cy + t * t * geom.y2;
+            const from = areaCoords.get(part.fromAreaId);
+            const to = areaCoords.get(part.toAreaId);
+            if (!from || !to) return null;
+            const point = pointOnPolyline(routePolyline(from, to), flightOf(part.partId));
             const st = getPartTypeStyle(part.typeId, allTypeIds);
 
             return (
@@ -613,7 +583,7 @@ export const GameIsometricShopView: React.FC<GameIsometricShopViewProps> = ({
                   e.stopPropagation();
                   onSelectPart(part.partId);
                 }}
-                style={{ left: px, top: py }}
+                style={{ left: point.x - 18, top: point.y - 14 }}
                 className="absolute z-30 animate-cart-bob flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border-2 border-amber-300 bg-[#26201B] shadow-[0_6px_18px_rgba(251,191,36,0.55)] hover:scale-110 transition-transform"
                 title={`Тележка везёт ${part.partId} (${part.typeName})`}
               >
