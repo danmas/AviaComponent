@@ -535,29 +535,61 @@ export const GameIsometricShopView: React.FC<GameIsometricShopViewProps> = ({
           }}
           className="relative"
         >
-          {/* Дорожки маршрутов: полоса на тип, не больше шести, остальное — «и ещё N». */}
-          {routeEdges.map((edge) => {
-            const from = areaCoords.get(edge.fromAreaId);
-            const to = areaCoords.get(edge.toAreaId);
-            if (!from || !to) return null;
-            const lanes = lanesOf(edge.typeIds);
-            return lanes.map((lane, index) => {
-              const color = lane.overflow ? '#8b7355' : getPartTypeStyle(lane.typeId, allTypeIds).accentHex;
-              const y = Math.max(8, Math.min(from.y, to.y) - 14 - index * 10);
-              const x1 = Math.min(from.cx, to.cx);
-              const x2 = Math.max(from.cx, to.cx);
-              return (
-                <div key={`${edge.key}-${lane.typeId}`} className="pointer-events-none" style={{ zIndex: 30 }}>
-                  <div style={{ position: 'absolute', left: from.cx - 3, top: y, width: 6, height: Math.max(6, from.y - y), background: color, borderRadius: 3 }} />
-                  <div style={{ position: 'absolute', left: x1, top: y - 3, width: Math.max(6, x2 - x1), height: 6, background: color, borderRadius: 3, boxShadow: `0 0 10px ${color}` }} />
-                  <div style={{ position: 'absolute', left: to.cx - 3, top: y, width: 6, height: Math.max(6, to.y - y), background: color, borderRadius: 3 }} />
-                  <div style={{ position: 'absolute', left: (x1 + x2) / 2 - 16, top: y - 14, color, fontSize: 10, fontWeight: 700, fontFamily: 'JetBrains Mono, monospace' }}>
-                    {lane.overflow ? `и ещё ${lane.rest}` : lane.typeId}
-                  </div>
-                </div>
-              );
-            });
-          })}
+          {/* Дорожки: от края участка к краю следующего, в проходе, не шиной сверху. */}
+          <svg
+            width={STAGE_WIDTH}
+            height={stageHeight}
+            viewBox={`0 0 ${STAGE_WIDTH} ${stageHeight}`}
+            className="absolute inset-0 pointer-events-none"
+            style={{ zIndex: 4 }}
+          >
+            {routeEdges.map((edge) => {
+              const from = areaCoords.get(edge.fromAreaId);
+              const to = areaCoords.get(edge.toAreaId);
+              if (!from || !to) return null;
+              const lanes = lanesOf(edge.typeIds);
+              return lanes.map((lane, index) => {
+                const color = lane.overflow ? '#8b7355' : getPartTypeStyle(lane.typeId, allTypeIds).accentHex;
+                const shift = (index - (lanes.length - 1) / 2) * 8;
+                const sameRow = from.row === to.row;
+                let d: string;
+                let labelX: number;
+                let labelY: number;
+                if (sameRow) {
+                  const left = from.x < to.x ? from : to;
+                  const right = from.x < to.x ? to : from;
+                  const y = left.cy + shift;
+                  const x1 = left.x + left.w;
+                  const x2 = right.x;
+                  const skips = Math.abs(from.x - to.x) > from.w + 80;
+                  d = skips
+                    ? `M ${x1} ${y} L ${x1} ${left.y - 16 + shift} L ${x2} ${right.y - 16 + shift} L ${x2} ${right.cy + shift}`
+                    : `M ${x1} ${y} L ${x2} ${right.cy + shift}`;
+                  labelX = (x1 + x2) / 2;
+                  labelY = skips ? left.y - 22 : y - 8;
+                } else {
+                  const upper = from.y < to.y ? from : to;
+                  const lower = from.y < to.y ? to : from;
+                  const x = upper.cx + shift;
+                  const y1 = upper.y + upper.h;
+                  const y2 = lower.y;
+                  const midY = (y1 + y2) / 2;
+                  d = `M ${x} ${y1} L ${x} ${midY} L ${lower.cx + shift} ${midY} L ${lower.cx + shift} ${y2}`;
+                  labelX = (x + lower.cx) / 2;
+                  labelY = midY - 6;
+                }
+                return (
+                  <g key={`${edge.key}-${lane.typeId}`}>
+                    <path d={d} fill="none" stroke={color} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />
+                    <path d={d} fill="none" stroke="#1A1715" strokeWidth={1.5} strokeDasharray="6 7" strokeLinecap="round" />
+                    <text x={labelX} y={labelY} textAnchor="middle" fill={color} fontSize="10" fontWeight="700" fontFamily="JetBrains Mono, monospace">
+                      {lane.overflow ? `и ещё ${lane.rest}` : lane.typeId}
+                    </text>
+                  </g>
+                );
+              });
+            })}
+          </svg>
 
           {/* Animated Miniature Workshop Carts Carrying Parts in Transit */}
           {flying.map((part) => {
