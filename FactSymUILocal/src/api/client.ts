@@ -262,6 +262,14 @@ export class SimApiClient {
     };
   }
 
+  /** Срез цеха живой партии, включая купленные станки. */
+  async getGameShop(sessionId: string, minute: number): Promise<{ resources: Resource[] }> {
+    const body = await this.requestJson<{
+      reality?: { resources?: Resource[] };
+    }>(`/sessions/${encodeURIComponent(sessionId)}/game-shop?minute=${minute}`);
+    return { resources: body.reality?.resources ?? [] };
+  }
+
   async createSession(params: {
     seed?: number;
     level?: string;

@@ -237,7 +237,7 @@ test('персонал не ворота, маршрут требует стан
   assert.match(closed ?? '', /Термообработка/);
 });
 
-test('покупка открывает запуск со следующей смены и видна в цехе', () => {
+test('покупка сразу ставит станок на участок и открывает запуск', () => {
   // Остаток с запасом: на стартовом капитале станок не купить — это проверяется отдельно.
   // Парк без печи: стартовая печь здесь не участвует, иначе запуск открыт и без покупки.
   const noFurnace = FULL.filter((machine) => machine.machineClass !== 'charge');
@@ -246,11 +246,9 @@ test('покупка открывает запуск со следующей с�
   const before = state.account.balance;
   state = buy(state, 'area-heat', 'type-heat', 0);
   assert.equal(state.account.balance, before - machinePriceOf('charge'));
-  assert.equal(state.owned[0]?.availableFrom, 720);
-  assert.throws(() => launch(state, 'offer-1', 0), /Термообработка/);
-  assert.equal(shopAt(state, 0).resources.some((resource) => resource.id.startsWith('bought-')), false);
-  state = launch(state, 'offer-1', 720);
-  const shop = shopAt(state, 720);
+  assert.equal(state.owned[0]?.availableFrom, 0);
+  state = launch(state, 'offer-1', 0);
+  const shop = shopAt(state, 0);
   const bought = shop.resources.find((resource) => resource.id === 'bought-area-heat-1');
   assert.ok(bought);
   assert.equal(bought.machineClass, 'charge');

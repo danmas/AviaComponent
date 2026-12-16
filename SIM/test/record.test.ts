@@ -78,9 +78,9 @@ test('запуск и покупка смотрят в минуту цеха', (
   assert.ok(appeared.length > 0);
   assert.ok(appeared.every((event) => event.at === 500));
   state = buy(state, 'area-mill', 'type-mill', 500);
-  assert.equal(state.owned[0]?.availableFrom, 720);
+  assert.equal(state.owned[0]?.availableFrom, 500);
   assert.equal(shopAt(state, 0).resources.some((resource) => resource.id.startsWith('bought-')), false);
-  const later = shopAt(state, 720);
+  const later = shopAt(state, 500);
   assert.equal(later.resources.some((resource) => resource.id === 'bought-area-mill-1'), true);
 });
 

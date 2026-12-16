@@ -18,7 +18,7 @@ import {
   WAREHOUSE_AREA,
   type Level,
 } from '../contract/progression.ts';
-import { instant, nextShiftStart, SHIFT_MINUTES, shiftWindow } from '../contract/time.ts';
+import { instant, SHIFT_MINUTES, shiftWindow } from '../contract/time.ts';
 import { launchBatch } from '../plant/batch.ts';
 import { MARKET_PART_TYPES, typeOf } from '../plant/catalog.ts';
 import { runShop, type ScheduledArrival, type ScheduledLaunch, type ShopCompletion, type ShopPickup, type ShopShipment, type ShopStart } from '../plant/engine.ts';
@@ -737,7 +737,7 @@ export function buy(state: GameState, areaId: string, typeId: string, at: number
     areaId,
     machineClass,
     typeId,
-    availableFrom: nextShiftStart(instant(moment)),
+    availableFrom: moment,
   };
   const bought = note(
     state,
@@ -745,7 +745,7 @@ export function buy(state: GameState, areaId: string, typeId: string, at: number
     'buy-machine',
     id,
     `купить станок ${typeId} на участке ${area.areaName}`,
-    'станок встанет в работу с начала следующей смены',
+    'станок сразу встаёт на участок',
     String(price),
   );
   const spent = postSpend(bought, price, 'purchase', moment, id);
@@ -1253,6 +1253,11 @@ function drive(
   pickups: readonly ShopPickup[];
 } {
   let shop = createShopFrom(state.fleet);
+  for (const machine of state.owned) {
+    if (machine.availableFrom === 0) {
+      shop = { ...shop, resources: [...shop.resources, resourceOf(machine)] };
+    }
+  }
   const dueByBatch = new Map<string, number | null>();
   const launches: ScheduledLaunch[] = [];
   for (const order of state.orders) {

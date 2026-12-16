@@ -30,6 +30,7 @@ import type {
   OfficePurchaseItem,
   OfficeState,
   PresentationMode,
+  Resource,
   ScenarioSummary,
 } from '../../types/sim';
 import type { MachineTier } from '../../utils/gameAssets';
@@ -284,6 +285,14 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
   // Сессия, для которой цех уже получил первый снимок: повторные синхронизации
   // обновляют только данные, не возвращая прокрутку цеха назад.
   const traceSyncedRef = useRef<string | null>(null);
+  // Поколение синхронизации цеха. Ответ, ушедший до покупки, не имеет права
+  // перезаписать снимок, снятый уже после неё: иначе станок исчезает.
+  const syncGenRef = useRef(0);
+  // Уже показанные станки. Неудачный срез не подменяет их пустым каталогом.
+  const knownShopResourcesRef = useRef<Resource[]>(dataset.resources);
+  const syncLiveRef = useRef<(sessionId: string, minute?: number) => Promise<void>>(
+    async () => {},
+  );
   /**
    * Часы в ref для секундного тикера.
    *
@@ -610,7 +619,9 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
             if (shiftChanged || staleByTime) {
               syncedShift = next.currentShift;
               lastTraceSyncAt = Date.now();
-              await syncLiveTraceToShop(liveSessionId);
+              // Минуту берём из часов, а не из замыкания эффекта: эффект живёт
+              // всю сессию, и минута открытия партии отсекала купленный станок.
+              await syncLiveRef.current(liveSessionId, next.minute);
             }
           }
         } catch {
@@ -627,14 +638,39 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
       clearInterval(ticker);
       disconnect();
     };
-  }, [liveSessionId, partyMode]);
+  }, [liveSessionId, partyMode, syncLiveRef]);
 
-  const syncLiveTraceToShop = async (sessionId: string) => {
+  const syncLiveTraceToShop = async (sessionId: string, minute?: number) => {
+    const at = minute ?? clockRef.current?.minute ?? office.minute;
+    const gen = ++syncGenRef.current;
     try {
       const [catalog, trace] = await Promise.all([
         simApi.getCatalog(sessionId),
         simApi.getTrace(sessionId),
       ]);
+      // Пустой ответ или ошибка среза не стирают купленные станки. Раньше
+      // сбой подменялся `{ resources: [] }`, и на участке оставался только
+      // каталог стенда.
+      let shopResources: Resource[] | null = null;
+      try {
+        const shop = await simApi.getGameShop(sessionId, at);
+        shopResources = shop.resources;
+      } catch {
+        shopResources = null;
+      }
+      if (gen !== syncGenRef.current) {
+        return;
+      }
+      const resources = [...catalog.resources];
+      const seen = new Set(resources.map((resource) => resource.id));
+      const extras = [...(shopResources ?? []), ...knownShopResourcesRef.current];
+      for (const resource of extras) {
+        if (!seen.has(resource.id)) {
+          seen.add(resource.id);
+          resources.push(resource);
+        }
+      }
+      knownShopResourcesRef.current = resources;
       // Первым снимок садимся на текущую минуту: у живой сессии кадров мало,
       // и цех на дефолтной 360 выглядел пустым при живых партиях.
       // Дальше минуту ведёт серверный таймер, и повторная синхронизация
@@ -647,7 +683,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
         label: `Живая сессия ${sessionId}`,
         liveSessionId: sessionId,
         areas: catalog.areas,
-        resources: catalog.resources,
+        resources,
         machineTypes: catalog.machineTypes,
         partTypes: catalog.partTypes,
         prices: dataset.prices,
@@ -661,7 +697,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
         // Текущая минута живой сессии: разбор открывается на ней, а не на
         // выдуманной 360, иначе цех пуст при живых партиях. При повторной
         // синхронизации минуту не навязываем — её уже ведёт серверный таймер.
-        startMinute: firstSync ? office.minute : undefined,
+        startMinute: firstSync ? at : undefined,
         // Финансовая лента приходит в том же ответе следа. Без неё страница
         // «Финансы» в живой партии писала «данных нет», хотя они есть.
         finance: trace.finance,
@@ -670,6 +706,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
       // Fall back to current dataset if live trace fetch fails
     }
   };
+  syncLiveRef.current = syncLiveTraceToShop;
 
   // Director Decision Handlers (Live /v1 when connected, otherwise deterministic local simulation)
   const handleTakeOffer = async (offer: OfficeOffer, termKind?: 'short' | 'mid' | 'long') => {
@@ -887,6 +924,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
         });
         setOffice({ ...nextOffice, horizonShifts: office.horizonShifts });
         setDecisionMadeThisShift(true);
+        await syncLiveTraceToShop(liveSessionId, nextOffice.minute);
       } catch (err) {
         setApiStatusMsg(err instanceof Error ? err.message : 'Ошибка покупки оборудования');
       } finally {
