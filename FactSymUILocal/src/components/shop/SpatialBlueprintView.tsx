@@ -30,6 +30,7 @@ interface SpatialBlueprintViewProps {
   onSelectPart: (partId: string) => void;
   onSelectMachine: (machineId: string) => void;
   waitingOrders?: OfficeOrder[];
+  stockOrders?: OfficeOrder[];
   partyMode?: boolean;
 }
 
@@ -57,6 +58,7 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
   onSelectPart,
   onSelectMachine,
   waitingOrders: waitingCards = [],
+  stockOrders: _stockCards = [],
   partyMode = false,
 }) => {
   const [zoom, setZoom] = useState<number>(1);

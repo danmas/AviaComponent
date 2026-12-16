@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Coffee,
   Crosshair,
@@ -32,7 +32,7 @@ import {
 import { getHeatColorHex, getPartTypeStyle, formatRubles } from '../../utils/visualTokens';
 import { MoneyBags, useOrderIcons } from '../office/OrderPicture';
 import { useCursorZoom } from './useCursorZoom';
-import { useFlyingParts } from './useFlightProgress';
+import { useFlyingParts, FLIGHT_MS } from './useFlightProgress';
 import { liveRoutes, waitingOrders } from './liveRoutes';
 import { lanesOf, pointOnPolyline, routePolyline } from './routeLanes';
 
@@ -49,6 +49,7 @@ interface GameIsometricShopViewProps {
   onSelectPart: (partId: string) => void;
   onSelectMachine: (machineId: string) => void;
   waitingOrders?: OfficeOrder[];
+  stockOrders?: OfficeOrder[];
   partyMode?: boolean;
 }
 
@@ -78,6 +79,7 @@ export const GameIsometricShopView: React.FC<GameIsometricShopViewProps> = ({
   onSelectPart,
   onSelectMachine,
   waitingOrders: waitingCards = [],
+  stockOrders: stockCards = [],
   partyMode = false,
 }) => {
   const [zoom, setZoom] = useState<number>(1);
@@ -240,6 +242,36 @@ export const GameIsometricShopView: React.FC<GameIsometricShopViewProps> = ({
   }, [index, activeTypeIds]);
 
   const { flying, progress: flightOf } = useFlyingParts(snapshot.parts);
+  const [crossing, setCrossing] = useState<Array<{ order: OfficeOrder; startedAt: number }>>([]);
+  const seenStock = useRef<Set<string>>(new Set());
+  const primedStock = useRef(false);
+
+  useEffect(() => {
+    const ids = new Set(stockCards.map((order) => order.id));
+    if (!primedStock.current) {
+      seenStock.current = ids;
+      primedStock.current = true;
+      return;
+    }
+    const now = Date.now();
+    const fresh = stockCards.filter((order) => !seenStock.current.has(order.id));
+    if (fresh.length > 0) {
+      setCrossing((prev) => [
+        ...prev,
+        ...fresh.map((order) => ({ order, startedAt: now })),
+      ]);
+    }
+    seenStock.current = ids;
+  }, [stockCards]);
+
+  useEffect(() => {
+    if (crossing.length === 0) return;
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      setCrossing((prev) => prev.filter((row) => now - row.startedAt < FLIGHT_MS));
+    }, 200);
+    return () => window.clearInterval(timer);
+  }, [crossing.length]);
 
   const handlePointerDown: React.PointerEventHandler<HTMLDivElement> = (e) => {
     if ((e.target as HTMLElement).closest('button')) return;
@@ -510,7 +542,7 @@ export const GameIsometricShopView: React.FC<GameIsometricShopViewProps> = ({
                 <div
                   key={order.id}
                   className="pointer-events-auto w-[168px] rounded-lg border-2 border-amber-700/50 bg-[#15120F]/95 p-2 shadow-lg"
-                  title={`${order.id}: ждёт старта`}
+                  title={`${order.id}: в работе`}
                 >
                   <div className="flex items-center justify-between text-[11px] font-mono">
                     <span className="font-bold text-amber-100 uppercase">{order.termLabel}</span>
@@ -526,6 +558,39 @@ export const GameIsometricShopView: React.FC<GameIsometricShopViewProps> = ({
             })}
           </div>
         )}
+        {stockCards.length > 0 && (
+          <div className="absolute right-2 top-2 z-40 flex flex-col gap-1.5 max-h-[90%] overflow-y-auto pointer-events-none">
+            {stockCards.map((order) => {
+              const profit = order.payment - order.material;
+              return (
+                <div
+                  key={order.id}
+                  className="pointer-events-auto w-[168px] rounded-lg border-2 border-sky-500/60 bg-[#12161C]/95 p-2 shadow-lg"
+                  title={`${order.id}: на складе, ждёт покупателя`}
+                >
+                  <div className="flex items-center justify-between text-[11px] font-mono">
+                    <span className="font-bold text-sky-100 uppercase">На складе</span>
+                    <span className="text-sky-200/70">{order.id}</span>
+                  </div>
+                  <div className="mt-1 text-sm font-bold text-emerald-300 font-mono">{formatRubles(order.payment)}</div>
+                  <div className="mt-0.5 text-[10px] font-mono text-emerald-400">+{formatRubles(profit)}</div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {crossing.map((row) => {
+          const t = Math.min(1, (Date.now() - row.startedAt) / FLIGHT_MS);
+          return (
+            <div
+              key={`cross-${row.order.id}`}
+              className="absolute z-50 pointer-events-none w-[140px] rounded-lg border border-sky-400/70 bg-[#12161C]/95 px-2 py-1 shadow-lg"
+              style={{ left: `calc(${t * 100}% - 70px)`, top: 4 }}
+            >
+              <div className="text-[11px] font-mono text-sky-100">{row.order.id} → склад</div>
+            </div>
+          );
+        })}
         <div
           style={{
             width: STAGE_WIDTH,

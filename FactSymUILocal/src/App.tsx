@@ -247,6 +247,7 @@ export default function App() {
   const [clockBusy, setClockBusy] = useState<boolean>(false);
   const [paceBusy, setPaceBusy] = useState(false);
   const [waitingCards, setWaitingCards] = useState<OfficeOrder[]>([]);
+  const [stockCards, setStockCards] = useState<OfficeOrder[]>([]);
   const [modeNotice, setModeNotice] = useState<string | null>(null);
   const [selectedPartId, setSelectedPartId] = useState<string | null>(null);
   const [selectedMachineId, setSelectedMachineId] = useState<string | null>(null);
@@ -445,6 +446,7 @@ export default function App() {
   useEffect(() => {
     if (mode !== 'party' || !liveSessionId) {
       setWaitingCards([]);
+      setStockCards([]);
       return;
     }
     let stop = false;
@@ -457,6 +459,13 @@ export default function App() {
             (order) => order.phase === 'taken' || order.phase === 'launched',
           ),
         );
+        const byId = new Map(office.orders.map((order) => [order.id, order]));
+        const stocked = office.warehouse.orders
+          .map((row) => (typeof row === 'string' ? { orderId: row, pickupAt: Number.POSITIVE_INFINITY } : row))
+          .filter((row) => row.pickupAt > office.minute)
+          .map((row) => byId.get(row.orderId))
+          .filter((order): order is OfficeOrder => order !== undefined);
+        setStockCards(stocked);
       } catch {
         // Кабинет недоступен — стопка просто пустая.
       }
@@ -1334,6 +1343,7 @@ export default function App() {
                     onSelectPart={(pid) => setSelectedPartId(pid)}
                     onSelectMachine={(mid) => setSelectedMachineId(mid)}
                     waitingOrders={waitingCards}
+                    stockOrders={stockCards}
                     partyMode={mode === 'party'}
                   />
                 ) : designVariant === 'spatial' && (
@@ -1348,6 +1358,7 @@ export default function App() {
                     onSelectPart={(pid) => setSelectedPartId(pid)}
                     onSelectMachine={(mid) => setSelectedMachineId(mid)}
                     waitingOrders={waitingCards}
+                    stockOrders={stockCards}
                     partyMode={mode === 'party'}
                   />
                 )}
