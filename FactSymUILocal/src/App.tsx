@@ -970,6 +970,7 @@ export default function App() {
             <div className={route === 'settings' ? '' : 'hidden'}>
               <SettingsView
                 busy={false}
+                sessionId={liveSessionId}
                 largeIcons={largeIcons}
                 onLargeIconsChange={setLargeIcons}
                 volume={volume}

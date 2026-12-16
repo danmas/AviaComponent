@@ -66,12 +66,11 @@ export const WAREHOUSE_AREA = 'area-fg';
  * Индекс 0 — переход с 1-го уровня на 2-й.
  */
 export const EPOCHS = [
-  // Отношение shiftCost / orderPriceMultiplier ≤ 1 500 (уровень 1).
-  // Уровни 2–4 приведены к этому правилу: 2.5×1500=3750, 6×1500=9000, 15×1500=22500.
-  { areas: 20_371, office: 7_000, orderPriceMultiplier: 1, shiftCost: 1_500 },
-  { areas: 53_143, office: 20_000, orderPriceMultiplier: 2.5, shiftCost: 3_750 },
-  { areas: 132_857, office: 50_000, orderPriceMultiplier: 6, shiftCost: 9_000 },
-  { areas: 345_429, office: 130_000, orderPriceMultiplier: 15, shiftCost: 22_500 },
+  // Плоский срез 1 000 ₽ с каждой ставки. Потолок отношения к множителю — 1 500.
+  { areas: 20_371, office: 7_000, orderPriceMultiplier: 1, shiftCost: 500 },
+  { areas: 53_143, office: 20_000, orderPriceMultiplier: 2.5, shiftCost: 2_750 },
+  { areas: 132_857, office: 50_000, orderPriceMultiplier: 6, shiftCost: 8_000 },
+  { areas: 345_429, office: 130_000, orderPriceMultiplier: 15, shiftCost: 21_500 },
 ] as const;
 
 /**
@@ -174,6 +173,11 @@ export function orderPriceMultiplierOf(level: Level): number {
 /** Накладные расходы за смену для уровня кабинета. */
 export function shiftCostOf(level: Level): number {
   return epochFor(level).shiftCost;
+}
+
+/** Накладные за смену по уровням кабинета: уровень 5 берёт сумму четвёртого. */
+export function defaultShiftCosts(): readonly number[] {
+  return LEVELS.map((level) => shiftCostOf(level));
 }
 
 /** Потолок долга накладных для уровня кабинета. */

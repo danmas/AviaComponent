@@ -337,6 +337,30 @@ export async function buildApp(
     return versioned(store.deleteScenario(id, scenarioId));
   });
 
+  // Накладные по уровням кабинета. Новые суммы — с минуты сохранения.
+  app.get(pathV1('/sessions/:id/overhead'), {
+    schema: { response: { 200: anyObject, 404: errorBody } },
+  }, async (request) => {
+    const { id } = request.params as { id: string };
+    return versioned(store.overhead(id));
+  });
+
+  app.put(pathV1('/sessions/:id/overhead'), {
+    schema: {
+      body: {
+        type: 'object',
+        required: ['costs'],
+        additionalProperties: false,
+        properties: { costs: { type: 'array', items: { type: 'integer', minimum: 0 }, minItems: 5, maxItems: 5 } },
+      },
+      response: { 200: anyObject, 400: errorBody, 404: errorBody, 409: errorBody },
+    },
+  }, async (request) => {
+    const { id } = request.params as { id: string };
+    const body = request.body as { costs: number[] };
+    return versioned(store.setOverhead(id, body.costs));
+  });
+
   // Фильм: самодостаточный слепок партии для внешнего рисовальщика.
   app.get(pathV1('/sessions/:id/film'), {
     schema: { response: { 200: anyObject, 400: errorBody, 404: errorBody } },

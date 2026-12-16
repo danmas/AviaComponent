@@ -632,7 +632,7 @@ export const GameDirectorDeskPresentation: React.FC<GameDirectorDeskPresentation
                   Штампуйте заказ слева, затем нажмите «Пустить в цех!».
                 </div>
               ) : (
-                office.orders.map((ord) => {
+                [...office.orders].reverse().map((ord) => {
                   const isTaken = ord.phase === 'taken';
                   const deficit = Math.max(0, ord.material - office.money.balance);
                   const refusalText = isTaken

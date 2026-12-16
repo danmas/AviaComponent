@@ -36,6 +36,8 @@ function copyCommand(command: GameCommand): GameCommand {
       return { type: 'upgrade-area', areaId: command.areaId, at: command.at };
     case 'upgrade-office':
       return { type: 'upgrade-office', at: command.at };
+    case 'set-overhead':
+      return { type: 'set-overhead', at: command.at, costs: [...command.costs] };
     default: {
       const unknown: never = command;
       throw new Error(`Неизвестная команда записи: ${JSON.stringify(unknown)}`);

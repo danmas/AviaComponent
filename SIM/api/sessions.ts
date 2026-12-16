@@ -19,7 +19,7 @@ import {
 import { buildFilm, type Film } from '../run/film.ts';
 import type { PartType } from '../plant/stand.ts';
 import { ordersFor } from '../run/catalog.ts';
-import { gameTrace, officeAt, officeFromState, openGame, applyCommand, collectPayments, chargeOverhead, outcomeSnapshot, replay, settle, shopAt, traceAt, type GameCommand, type OfficeBody, type GameState } from '../run/game.ts';
+import { gameTrace, officeAt, officeFromState, openGame, applyCommand, collectPayments, chargeOverhead, outcomeSnapshot, replay, settle, shopAt, traceAt, setOverhead, overheadCostsNow, type GameCommand, type OfficeBody, type GameState } from '../run/game.ts';
 import { readRecord, recordOf, type GameRecord, type GameRecordOutcome } from '../run/record.ts';
 import { EXPECTED, LEVEL_NAMES, OVERLAY_NAMES, type LevelName, type OverlayName } from '../run/levels.ts';
 import { type OrderChoice } from '../run/run.ts';
@@ -940,6 +940,10 @@ export interface SessionStore {
   deleteScenario(id: string, scenarioId: string): { removed: string; scenarios: number };
   office(id: string, shift?: number, minute?: number, settled?: boolean): OfficeBody;
   officeAct(id: string, input: OfficeActInput): OfficeBody;
+  /** Текущие ставки накладных по уровням кабинета. */
+  overhead(id: string): { from: number; costs: readonly number[] };
+  /** Поставить ставки с текущей минуты. Прошлые списания не пересчитываются. */
+  setOverhead(id: string, costs: readonly number[]): { from: number; costs: readonly number[] };
   movement(id: string): Trace;
   record(id: string): GameRecord;
   playback(id: string): GameRecord;
@@ -1320,6 +1324,35 @@ export function createSessionStore(): SessionStore {
         shift: index,
         minute: at,
       });
+    },
+
+    overhead(id) {
+      const session = take(id);
+      const rates = session.gameState.overheadRates;
+      const last = rates[rates.length - 1];
+      return { from: last?.from ?? 0, costs: overheadCostsNow(session.gameState) };
+    },
+
+    setOverhead(id, costs) {
+      const session = take(id);
+      if (session.playback) {
+        throw new ApiError(409, 'Идёт просмотр записи. Накладные не меняются.');
+      }
+      const at = Math.floor(clockMinute(session));
+      const command: GameCommand = { type: 'set-overhead', at, costs };
+      try {
+        let next = collectPayments(session.gameState, at);
+        next = chargeOverhead(next, Math.floor(at / SHIFT_MINUTES));
+        next = setOverhead(next, costs, at);
+        session.gameState = next;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Накладные отклонены.';
+        throw new ApiError(400, message);
+      }
+      session.gameCommands.push(command);
+      const rates = session.gameState.overheadRates;
+      const last = rates[rates.length - 1]!;
+      return { from: last.from, costs: last.costs };
     },
 
     /**

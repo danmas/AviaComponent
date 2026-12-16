@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { Settings, Play, RotateCcw } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Settings, Play } from 'lucide-react';
+import { simApi } from '../../api/client';
 
 export interface GameSettings {
   openingBalance: number;
@@ -30,10 +31,52 @@ interface Props {
   onLargeIconsChange: (large: boolean) => void;
   volume: number;
   onVolumeChange: (volume: number) => void;
+  /** Живая партия. Без неё вкладка накладных некуда сохранять. */
+  sessionId?: string | null;
 }
 
-export const SettingsView: React.FC<Props> = ({ onStart, busy, largeIcons, onLargeIconsChange, volume, onVolumeChange }) => {
+export const SettingsView: React.FC<Props> = ({
+  onStart,
+  busy,
+  largeIcons,
+  onLargeIconsChange,
+  volume,
+  onVolumeChange,
+  sessionId,
+}) => {
   const [settings, setSettings] = useState<GameSettings>(DEFAULTS);
+  const [tab, setTab] = useState<'party' | 'overhead'>('party');
+  const [costs, setCosts] = useState<number[]>([500, 2750, 8000, 21500, 21500]);
+  const [overheadNote, setOverheadNote] = useState<string | null>(null);
+  const [overheadBusy, setOverheadBusy] = useState(false);
+
+  useEffect(() => {
+    if (!sessionId || tab !== 'overhead') return;
+    let stop = false;
+    simApi.getOverhead(sessionId).then((row) => {
+      if (!stop) setCosts(row.costs.map((value) => value));
+    }).catch(() => {
+      if (!stop) setOverheadNote('Не удалось прочитать текущие накладные.');
+    });
+    return () => {
+      stop = true;
+    };
+  }, [sessionId, tab]);
+
+  const saveOverhead = async () => {
+    if (!sessionId) return;
+    setOverheadBusy(true);
+    setOverheadNote(null);
+    try {
+      const saved = await simApi.saveOverhead(sessionId, costs.map((value) => Math.round(value)));
+      setCosts(saved.costs.map((value) => value));
+      setOverheadNote(`Сохранено с минуты ${saved.from}. Уже списанные смены не пересчитаны.`);
+    } catch (error) {
+      setOverheadNote(error instanceof Error ? error.message : 'Не сохранилось.');
+    } finally {
+      setOverheadBusy(false);
+    }
+  };
 
   const set = <K extends keyof GameSettings>(key: K, value: GameSettings[K]) =>
     setSettings((prev) => ({ ...prev, [key]: value }));
@@ -44,6 +87,66 @@ export const SettingsView: React.FC<Props> = ({ onStart, busy, largeIcons, onLar
         <Settings className="w-5 h-5" />
         <h1 className="text-lg font-medium">Настройки партии</h1>
       </div>
+
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={() => setTab('party')}
+          className={`rounded px-3 py-1.5 text-sm border ${
+            tab === 'party' ? 'border-cyan-400 bg-cyan-500/20 text-cyan-100' : 'border-slate-700 text-slate-400'
+          }`}
+        >
+          Партия
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('overhead')}
+          className={`rounded px-3 py-1.5 text-sm border ${
+            tab === 'overhead' ? 'border-cyan-400 bg-cyan-500/20 text-cyan-100' : 'border-slate-700 text-slate-400'
+          }`}
+        >
+          Накладные
+        </button>
+      </div>
+
+      {tab === 'overhead' ? (
+        <div className="space-y-4">
+          <p className="text-xs text-slate-400">
+            Сумма за смену для каждого уровня кабинета. Новые суммы списываются со следующей ещё не
+            начисленной смены. Уже прошедшие списания не пересчитываются.
+          </p>
+          {!sessionId && (
+            <p className="text-xs text-amber-300">Сначала начните партию — сохранять некуда.</p>
+          )}
+          {costs.map((cost, index) => (
+            <label key={index} className="block space-y-1">
+              <span className="text-xs text-slate-400">Уровень {index + 1}, ₽ за смену</span>
+              <input
+                type="number"
+                min={0}
+                step={100}
+                value={cost}
+                onChange={(event) => {
+                  const next = [...costs];
+                  next[index] = Number(event.target.value);
+                  setCosts(next);
+                }}
+                className="w-full bg-[#07090F] border border-slate-700 rounded px-3 py-2 text-sm text-slate-100"
+              />
+            </label>
+          ))}
+          <button
+            type="button"
+            disabled={!sessionId || overheadBusy}
+            onClick={() => void saveOverhead()}
+            className="w-full rounded bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white px-4 py-2.5 text-sm font-medium"
+          >
+            Сохранить
+          </button>
+          {overheadNote && <p className="text-xs text-slate-300">{overheadNote}</p>}
+        </div>
+      ) : (
+      <>
 
       <div className="rounded-lg border border-slate-700 bg-[#0B101B] p-3 space-y-2">
         <div className="text-sm text-slate-100">Картинки заказов</div>
@@ -233,6 +336,8 @@ export const SettingsView: React.FC<Props> = ({ onStart, busy, largeIcons, onLar
         <Play className="w-4 h-4" />
         Начать партию
       </button>
+      </>
+      )}
     </div>
   );
 };

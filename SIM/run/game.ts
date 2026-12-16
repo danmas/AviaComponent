@@ -9,8 +9,8 @@ import { CONTRACT_STAND } from '../contract/stand.ts';
 import {
   areaUpgradePrice,
   MAX_LEVEL,
+  defaultShiftCosts,
   orderPriceMultiplierOf,
-  overheadDebtCap,
   officeUpgradePrice,
   OVERHEAD_RULE,
   PRODUCTION_AREAS,
@@ -176,6 +176,11 @@ export interface GameState {
    * при каждом чтении состояния: прогон команд идёт от нуля, а не инкрементом.
    */
   readonly overheadChargedShifts: number;
+  /**
+   * Ставки накладных по уровням. Каждая действует с минуты `from`.
+   * Уже списанные смены не пересчитываются: ставка берётся на минуту списания.
+   */
+  readonly overheadRates: readonly { readonly from: number; readonly costs: readonly number[] }[];
 }
 
 export interface GameOptions {
@@ -204,7 +209,8 @@ export type GameCommand =
   | { readonly type: 'buy'; readonly areaId: string; readonly typeId: string; readonly at: number }
   | { readonly type: 'launch'; readonly orderId: string; readonly at: number }
   | { readonly type: 'upgrade-area'; readonly areaId: string; readonly at: number }
-  | { readonly type: 'upgrade-office'; readonly at: number };
+  | { readonly type: 'upgrade-office'; readonly at: number }
+  | { readonly type: 'set-overhead'; readonly at: number; readonly costs: readonly number[] };
 
 export interface OfficeTerm {
   readonly kind: TermKind;
@@ -434,6 +440,7 @@ export function openGame(options: GameOptions = {}): GameState {
     overheadDebt: 0,
     overheadOn: options.progression === true,
     overheadChargedShifts: 0,
+    overheadRates: [{ from: 0, costs: defaultShiftCosts() }],
   };
 }
 
@@ -959,15 +966,40 @@ export function chargeOverhead(state: GameState, untilShift: number): GameState 
   return next;
 }
 
+/** Ставка накладных, действовавшая на эту минуту. Поздняя правка прошлое не трогает. */
+function shiftCostAt(state: GameState, minute: number, level: Level): number {
+  let costs: readonly number[] = defaultShiftCosts();
+  for (const row of state.overheadRates) {
+    if (row.from <= minute) costs = row.costs;
+  }
+  return costs[level - 1] ?? shiftCostOf(level);
+}
+
+/** Поставить ставки накладных с минуты `at`. Уже списанные смены остаются как были. */
+export function setOverhead(state: GameState, costs: readonly number[], at: number): GameState {
+  if (costs.length !== 5 || costs.some((value) => !Number.isInteger(value) || value < 0)) {
+    throw new Error('Накладные: пять целых неотрицательных сумм, по одной на уровень.');
+  }
+  return {
+    ...state,
+    overheadRates: [...state.overheadRates, { from: atMinute(at), costs: [...costs] }],
+  };
+}
+
+export function overheadCostsNow(state: GameState): readonly number[] {
+  const last = state.overheadRates[state.overheadRates.length - 1];
+  return last === undefined ? defaultShiftCosts() : last.costs;
+}
+
 /** Одна смена накладных: списание в пределах свободной кассы и запись долга. */
 function chargeOneShift(state: GameState, shift: number): GameState {
   const at = shift * SHIFT_MINUTES;
-  const cost = shiftCostOf(state.officeLevel);
+  const cost = shiftCostAt(state, at, state.officeLevel);
   const floor = overheadFloor(state);
   const free = Math.max(0, state.account.balance - floor);
   const paid = Math.min(cost, free);
   const unpaid = cost - paid;
-  const debt = Math.min(state.overheadDebt + unpaid, overheadDebtCap(state.officeLevel));
+  const debt = Math.min(state.overheadDebt + unpaid, cost * OVERHEAD_RULE.debtCapShifts);
   let next = state;
   if (paid > 0) {
     next = postSpend(next, paid, 'overhead', at, `overhead-${shift}`);
@@ -1063,6 +1095,8 @@ export function applyCommand(state: GameState, command: GameCommand): GameState 
       return upgradeArea(state, command.areaId, command.at);
     case 'upgrade-office':
       return upgradeOffice(state, command.at);
+    case 'set-overhead':
+      return setOverhead(state, command.costs, command.at);
     default: {
       const unknown: never = command;
       throw new Error(`Неизвестная команда игры: ${JSON.stringify(unknown)}`);
@@ -1084,6 +1118,8 @@ function commandRank(command: GameCommand): number {
       return 4;
     case 'upgrade-office':
       return 5;
+    case 'set-overhead':
+      return 6;
     default: {
       const unknown: never = command;
       return unknown;
@@ -1118,6 +1154,8 @@ function commandKey(command: GameCommand): [number, string] {
       return [0, command.areaId];
     case 'upgrade-office':
       return [0, 'office'];
+    case 'set-overhead':
+      return [0, 'overhead'];
     default: {
       const unknown: never = command;
       return unknown;

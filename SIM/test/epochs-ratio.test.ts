@@ -1,19 +1,19 @@
 /**
- * Инвариант: shiftCost / orderPriceMultiplier не превышает уровень 1.
+ * Потолок: shiftCost / orderPriceMultiplier не выше 1 500.
+ * Плоский срез делает верхние уровни дороже первого относительно множителя,
+ * поэтому сравнение идёт с потолком, а не со ставкой первого уровня.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { EPOCHS } from '../contract/progression.ts';
 
-const LEVEL1_RATIO = EPOCHS[0]!.shiftCost / EPOCHS[0]!.orderPriceMultiplier;
+const CAP = 1_500;
 
-test('отношение накладных к множителю не превышает уровень 1', () => {
-  for (let i = 1; i < EPOCHS.length; i++) {
-    const ratio = EPOCHS[i]!.shiftCost / EPOCHS[i]!.orderPriceMultiplier;
-    assert.ok(
-      ratio <= LEVEL1_RATIO + 0.01,
-      `уровень ${i + 1}: ${ratio} > ${LEVEL1_RATIO}`,
-    );
+test('отношение накладных к множителю не выше 1500', () => {
+  for (let i = 0; i < EPOCHS.length; i++) {
+    const epoch = EPOCHS[i]!;
+    const ratio = epoch.shiftCost / epoch.orderPriceMultiplier;
+    assert.ok(ratio <= CAP + 0.01, `уровень ${i + 1}: ${ratio} > ${CAP}`);
   }
 });

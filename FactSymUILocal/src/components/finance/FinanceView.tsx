@@ -39,7 +39,13 @@ function levelAt(ledger: readonly FinanceLine[], at: number): number {
 }
 
 export function FinanceView({ finance, minute, maxRows = 40 }: Props) {
-  const [hover, setHover] = useState<{ at: number; x: number } | null>(null);
+  const [tip, setTip] = useState<{
+    line: FinanceLine;
+    series: string;
+    cumulative?: number;
+    cx: number;
+    cy: number;
+  } | null>(null);
 
   if (!finance) {
     return (
@@ -90,7 +96,7 @@ export function FinanceView({ finance, minute, maxRows = 40 }: Props) {
     .filter((l) => l.amount > 0)
     .map((l) => {
       accIncome += l.amount;
-      return { at: l.at, y: accIncome };
+      return { at: l.at, y: accIncome, line: l };
     });
   const maxIncome = Math.max(...incomePoints.map((p) => p.y), 1);
   const incomePath = incomePoints
@@ -103,7 +109,7 @@ export function FinanceView({ finance, minute, maxRows = 40 }: Props) {
 
   // Накопительный расход по причинам
   const expenseReasons = ['material', 'overhead', 'purchase', 'upgrade', 'penalty'];
-  const expenseSeries: Record<string, { at: number; y: number }[]> = {};
+  const expenseSeries: Record<string, { at: number; y: number; line: FinanceLine }[]> = {};
   const acc: Record<string, number> = {};
   for (const reason of expenseReasons) {
     expenseSeries[reason] = [];
@@ -112,7 +118,7 @@ export function FinanceView({ finance, minute, maxRows = 40 }: Props) {
   for (const line of ordered) {
     if (line.amount >= 0 || !expenseReasons.includes(line.reason)) continue;
     acc[line.reason] = (acc[line.reason] ?? 0) + Math.abs(line.amount);
-    expenseSeries[line.reason]!.push({ at: line.at, y: acc[line.reason]! });
+    expenseSeries[line.reason]!.push({ at: line.at, y: acc[line.reason]!, line });
   }
   const maxExpense = Math.max(
     1,
@@ -153,19 +159,36 @@ export function FinanceView({ finance, minute, maxRows = 40 }: Props) {
     if (x2 > x1) bands.push({ x: x1, width: x2 - x1, level });
   }
 
-  // Маркеры апгрейдов
-  const upgrades = ordered.filter((l) => l.reason === 'upgrade');
+  // Маркеры апгрейдов рисуются крупнее на линии остатка.
 
-  const onMove = (e: React.MouseEvent<SVGSVGElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * w;
-    const at = Math.round(minAt + (x / w) * (maxAt - minAt));
-    setHover({ at, x });
-  };
+  const showTip = (
+    line: FinanceLine,
+    series: string,
+    cx: number,
+    cy: number,
+    cumulative?: number,
+  ) => setTip({ line, series, cx, cy, cumulative });
 
-  const hoverEvents = hover
-    ? ordered.filter((l) => Math.abs(l.at - hover.at) < shiftMinutes / 4)
-    : [];
+  const dot = (
+    key: string,
+    line: FinanceLine,
+    cx: number,
+    cy: number,
+    fill: string,
+    series: string,
+    r = 2.4,
+    cumulative?: number,
+  ) => (
+    <g
+      key={key}
+      onMouseEnter={() => showTip(line, series, cx, cy, cumulative)}
+      onMouseLeave={() => setTip(null)}
+      style={{ cursor: 'pointer' }}
+    >
+      <circle cx={cx} cy={cy} r={9} fill="transparent" />
+      <circle cx={cx} cy={cy} r={r} fill={fill} stroke="#0f172a" strokeWidth="0.5" />
+    </g>
+  );
 
   return (
     <div className="p-4 space-y-4 text-sm">
@@ -215,7 +238,8 @@ export function FinanceView({ finance, minute, maxRows = 40 }: Props) {
             ))}
           </div>
         </div>
-        <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="w-full h-64" onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
+        <div className="relative">
+        <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="w-full h-64">
           {bands.map((b, i) => (
             <rect key={i} x={b.x} y={0} width={b.width} height={h} fill={LEVEL_COLOR[(b.level - 1) % LEVEL_COLOR.length]} opacity={0.35} />
           ))}
@@ -234,59 +258,59 @@ export function FinanceView({ finance, minute, maxRows = 40 }: Props) {
           })}
           {/* Приход */}
           {incomePath && <path d={incomePathScaled} fill="none" stroke="#34d399" strokeWidth="1.5" />}
-          {incomePoints.map((p, i) => (
-            <circle key={`in-${i}`} cx={xOf(p.at)} cy={yScaled(p.y)} r={2.4} fill="#34d399" stroke="#022c22" strokeWidth="0.4" />
-          ))}
+          {incomePoints.map((p, i) =>
+            dot(`in-${i}`, p.line, xOf(p.at), yScaled(p.y), '#34d399', 'Приход, накоплено', 2.4, p.y),
+          )}
           {/* Остаток */}
           <path d={balPathScaled} fill="none" stroke="#22d3ee" strokeWidth="1.8" />
-          {ordered.map((line, i) => (
-            <circle
-              key={`bal-${i}`}
-              cx={xOf(line.at)}
-              cy={yBal(line.balance)}
-              r={2.2}
-              fill={REASON_COLOR[line.reason] ?? '#22d3ee'}
-              stroke="#0f172a"
-              strokeWidth="0.4"
-            />
-          ))}
+          {ordered.map((line, i) =>
+            dot(
+              `bal-${i}`,
+              line,
+              xOf(line.at),
+              yBal(line.balance),
+              REASON_COLOR[line.reason] ?? '#22d3ee',
+              'Остаток',
+              line.reason === 'upgrade' ? 4 : 2.2,
+            ),
+          )}
           {/* Расход по причинам — точки на своих линиях */}
           {expenseReasons.map((reason) =>
-            expenseSeries[reason]!.map((p, i) => (
-              <circle
-                key={`${reason}-${i}`}
-                cx={xOf(p.at)}
-                cy={yScaled(p.y)}
-                r={2.4}
-                fill={REASON_COLOR[reason]}
-                stroke="#0f172a"
-                strokeWidth="0.4"
-              />
-            )),
+            expenseSeries[reason]!.map((p, i) =>
+              dot(
+                `${reason}-${i}`,
+                p.line,
+                xOf(p.at),
+                yScaled(p.y),
+                REASON_COLOR[reason] ?? '#f87171',
+                `${REASON_LABEL[reason] ?? reason}, накоплено`,
+                2.4,
+                p.y,
+              ),
+            ),
           )}
           {/* Апгрейды крупнее, чтобы уровень читался среди остальных точек */}
-          {upgrades.map((u, i) => {
-            const x = xOf(u.at);
-            const y = yBal(u.balance);
-            return <circle key={`up-${i}`} cx={x} cy={y} r={4} fill="#a78bfa" stroke="#1e1b4b" strokeWidth="0.6" />;
-          })}
-          {hover && <line x1={hover.x} y1={0} x2={hover.x} y2={h} stroke="#94a3b8" strokeDasharray="3,2" />}
+          {tip && <line x1={tip.cx} y1={0} x2={tip.cx} y2={h} stroke="#94a3b8" strokeDasharray="3,2" pointerEvents="none" />}
         </svg>
-        {hover && hoverEvents.length > 0 && (
+        {tip && (
           <div
-            className="absolute top-10 bg-slate-800 border border-slate-600 rounded p-2 text-[10px] font-mono z-10 pointer-events-none max-w-[220px]"
-            style={{ left: Math.min(Math.max(8, hover.x * 0.85), 480) }}
+            className="absolute z-20 pointer-events-none bg-slate-900 border border-slate-500 rounded px-2 py-1.5 text-[11px] font-mono shadow-lg min-w-[180px]"
+            style={{
+              left: `${(tip.cx / w) * 100}%`,
+              top: `${(tip.cy / h) * 100}%`,
+              transform: tip.cx > w * 0.62 ? 'translate(-108%, -110%)' : 'translate(10px, -110%)',
+            }}
           >
-            <div className="text-slate-400 mb-1">мин {hover.at}</div>
-            {hoverEvents.slice(0, 6).map((e, i) => (
-              <div key={i} className={e.amount > 0 ? 'text-emerald-400' : 'text-rose-400'}>
-                {REASON_LABEL[e.reason] ?? e.reason}: {e.amount > 0 ? '+' : ''}{e.amount} → {e.balance}
-                {e.reason === 'upgrade' && <span className="text-violet-300"> ({e.ref})</span>}
-              </div>
-            ))}
-            {hoverEvents.length > 6 && <div className="text-slate-500">…ещё {hoverEvents.length - 6}</div>}
+            <div className="text-slate-400">мин {tip.line.at} · {tip.series}</div>
+            <div className={tip.line.amount > 0 ? 'text-emerald-400' : 'text-rose-400'}>
+              {REASON_LABEL[tip.line.reason] ?? tip.line.reason}: {tip.line.amount > 0 ? '+' : ''}{tip.line.amount}
+            </div>
+            <div className="text-cyan-300">остаток {tip.line.balance}</div>
+            {tip.cumulative !== undefined && <div className="text-slate-300">на линии {tip.cumulative}</div>}
+            {tip.line.ref && <div className="text-slate-400 break-all">{tip.line.ref}</div>}
           </div>
         )}
+        </div>
       </div>
 
       {/* Лента */}

@@ -368,6 +368,17 @@ export class SimApiClient {
    * Прожитые минуты сохраняются: темп меняет скорость будущего времени, а не
    * пересчитывает прошлое. Иначе переключение на 60× откатывало бы партию.
    */
+  async getOverhead(sessionId: string): Promise<{ from: number; costs: number[] }> {
+    return this.requestJson(`/sessions/${encodeURIComponent(sessionId)}/overhead`);
+  }
+
+  async saveOverhead(sessionId: string, costs: number[]): Promise<{ from: number; costs: number[] }> {
+    return this.requestJson(`/sessions/${encodeURIComponent(sessionId)}/overhead`, {
+      method: 'PUT',
+      body: JSON.stringify({ costs }),
+    });
+  }
+
   async setPace(sessionId: string, timeScale: number): Promise<ClockState> {
     return this.requestJson(`/sessions/${encodeURIComponent(sessionId)}/pace`, {
       method: 'POST',
