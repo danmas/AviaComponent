@@ -22,7 +22,9 @@ interface PlaybackBarProps {
   minute: number;
   isPlaying: boolean;
   speedMinutesPerSec: number;
-  activeDatasetKey: 'trace' | 'film' | 'custom';
+  activeDatasetKey: 'trace' | 'film' | 'player' | 'custom';
+  /** Идёт загрузка партии игрока: файл на 19 МБ, кнопка показывает ожидание. */
+  playerLoading: boolean;
   /**
    * Режим экрана. В `party` проигрывателя нет: остаются показание минуты и
    * «Пауза»/«Продолжить», которые дёргают часы сервера.
@@ -36,7 +38,7 @@ interface PlaybackBarProps {
   onToggleClock: () => void;
   onChangeMinute: (minute: number) => void;
   onChangeSpeed: (mps: number) => void;
-  onSelectBundledDataset: (key: 'trace' | 'film') => void;
+  onSelectBundledDataset: (key: 'trace' | 'film' | 'player') => void;
   onUploadFile: (file: File) => void;
 }
 
@@ -46,6 +48,7 @@ export const PlaybackBar: React.FC<PlaybackBarProps> = ({
   isPlaying,
   speedMinutesPerSec,
   activeDatasetKey,
+  playerLoading,
   mode,
   clockRunning,
   clockBusy,
@@ -175,6 +178,19 @@ export const PlaybackBar: React.FC<PlaybackBarProps> = ({
               }`}
             >
               FILM-EXAMPLE (партия)
+            </button>
+            <button
+              type="button"
+              onClick={() => onSelectBundledDataset('player')}
+              disabled={playerLoading}
+              title="Партия, сыгранная игроком: 100 смен, 267 заказов"
+              className={`px-2 py-1 text-[10px] font-mono leading-none border transition-colors ${
+                activeDatasetKey === 'player'
+                  ? 'border-cyan-400 bg-cyan-500/15 text-cyan-200'
+                  : 'border-slate-800 bg-[#07090F] text-slate-400 hover:text-slate-200'
+              } ${playerLoading ? 'opacity-50 cursor-wait' : ''}`}
+            >
+              {playerLoading ? 'FILM-PLAYER …' : 'FILM-PLAYER (игрок, 100 смен)'}
             </button>
             <label className="px-2 py-1 text-[10px] font-mono leading-none border border-slate-700 bg-[#0D1322] text-slate-200 hover:border-cyan-400 cursor-pointer inline-flex items-center gap-1 transition-colors">
               <Upload className="w-3 h-3 text-cyan-400" />

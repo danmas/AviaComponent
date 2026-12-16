@@ -207,9 +207,13 @@ export default function App() {
       partTypes: LoadedDataset['partTypes'];
       prices: LoadedDataset['prices'];
     };
+    /** Партия игрока грузится по требованию: файл на 19 МБ, при старте не нужен. */
+    loadPlayerFilm: () => Promise<LoadedDataset>;
   } | null>(null);
   const [dataset, setDataset] = useState<LoadedDataset | null>(null);
-  const [activeDatasetKey, setActiveDatasetKey] = useState<'trace' | 'film' | 'custom'>('trace');
+  const [activeDatasetKey, setActiveDatasetKey] = useState<'trace' | 'film' | 'player' | 'custom'>('trace');
+  /** Идёт загрузка партии игрока: файл на 19 МБ, поэтому кнопка показывает ожидание. */
+  const [playerLoading, setPlayerLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   // Playback & Inspection State
@@ -627,19 +631,40 @@ export default function App() {
     }
   };
 
-  const handleSelectBundledDataset = (key: 'trace' | 'film') => {
+  const handleSelectBundledDataset = async (key: 'trace' | 'film' | 'player') => {
     if (!bundledData) return;
     setIsPlaying(false);
     // Выбор набора — это уход в запись: живой след больше не показываем, даже
     // если сессия открыта. Иначе подпись «Запись · FILM-EXAMPLE» стояла бы над
     // кадром живой партии.
     setPartyActive(false);
-    setActiveDatasetKey(key);
-    const nextDs = key === 'trace' ? bundledData.trace : bundledData.film;
-    setDataset(nextDs);
     setFilterOrderId('all');
     setFilterTypeId('all');
     setSelectedMachineId(null);
+
+    if (key === 'player') {
+      // Файл на 19 МБ: грузим по клику, а не при старте экрана. Ошибку
+      // показываем текстом, а не молчанием — иначе кнопка выглядит сломанной.
+      setPlayerLoading(true);
+      try {
+        const player = await bundledData.loadPlayerFilm();
+        setDataset(player);
+        setActiveDatasetKey('player');
+        const firstMinute = player.events[0]?.at ?? 0;
+        setMinute(firstMinute);
+        setSelectedPartId(null);
+        setLoadError(null);
+      } catch (err) {
+        setLoadError(err instanceof Error ? err.message : 'Не удалось загрузить партию игрока.');
+      } finally {
+        setPlayerLoading(false);
+      }
+      return;
+    }
+
+    setActiveDatasetKey(key);
+    const nextDs = key === 'trace' ? bundledData.trace : bundledData.film;
+    setDataset(nextDs);
     if (key === 'film') {
       setMinute(2320);
       setSelectedPartId('offer-1-п1-д1');
@@ -1080,6 +1105,7 @@ export default function App() {
                   isPlaying={isPlaying}
                   speedMinutesPerSec={speedMinutesPerSec}
                   activeDatasetKey={activeDatasetKey}
+                  playerLoading={playerLoading}
                   mode={mode}
                   clockRunning={clockRunning}
                   clockBusy={clockBusy}
@@ -1106,6 +1132,7 @@ export default function App() {
               isPlaying={isPlaying}
               speedMinutesPerSec={speedMinutesPerSec}
               activeDatasetKey={activeDatasetKey}
+                  playerLoading={playerLoading}
               mode={mode}
               clockRunning={clockRunning}
               clockBusy={clockBusy}
@@ -1141,6 +1168,7 @@ export default function App() {
               isPlaying={isPlaying}
               speedMinutesPerSec={speedMinutesPerSec}
               activeDatasetKey={activeDatasetKey}
+                  playerLoading={playerLoading}
               mode={mode}
               clockRunning={clockRunning}
               clockBusy={clockBusy}

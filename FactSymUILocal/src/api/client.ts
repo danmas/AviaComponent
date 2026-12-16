@@ -140,6 +140,14 @@ export async function loadBundledDatasets(): Promise<{
     partTypes: PartType[];
     prices: FilmData['prices'];
   };
+  /**
+   * Загрузчик партии игрока.
+   *
+   * Отдельной функцией, а не в общем `Promise.all`: файл на 19 МБ, и тянуть его
+   * при каждом старте экрана нельзя — загрузка записи ждала бы его впустую.
+   * Каталог берётся уже приложенный к фильму, поэтому `catalog` не нужен.
+   */
+  loadPlayerFilm: () => Promise<LoadedDataset>;
 }> {
   const [filmRes, traceRes] = await Promise.all([
     fetch('./assets/aistudio/FILM-EXAMPLE.json'),
@@ -178,7 +186,34 @@ export async function loadBundledDatasets(): Promise<{
   );
   trace.sourceKind = 'bundled-trace';
 
-  return { film, trace, catalog };
+  /**
+   * Партия игрока грузится по требованию: 19 МБ в стартовом `Promise.all`
+   * задержали бы экран на пустом месте. Каталог берём из самого фильма — он
+   * пишется вместе с партией, поэтому расхождение с FILM-EXAMPLE невозможно.
+   */
+  const loadPlayerFilm = async (): Promise<LoadedDataset> => {
+    const res = await fetch('./assets/aistudio/FILM-PLAYER.json');
+    if (!res.ok) {
+      throw new Error(`Не удалось загрузить FILM-PLAYER (${res.status})`);
+    }
+    const json = (await res.json()) as FilmData;
+    const playerCatalog = {
+      areas: json.areas,
+      resources: json.resources,
+      machineTypes: json.machineTypes,
+      partTypes: json.partTypes,
+      prices: json.prices,
+    };
+    const player = validateAndBuildDatasetFromJson(
+      json,
+      `FILM-PLAYER (партия игрока, ${json.frames?.length ?? 0} смен, ${json.events.length} событий)`,
+      playerCatalog
+    );
+    player.sourceKind = 'bundled-film';
+    return player;
+  };
+
+  return { film, trace, catalog, loadPlayerFilm };
 }
 
 /**
