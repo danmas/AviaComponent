@@ -276,6 +276,8 @@ export class SimApiClient {
     overlay?: string;
     endless?: boolean;
     market?: boolean;
+    /** Ритм витрины: `steady` или `uneven`. Не передан — `steady`. */
+    marketRhythm?: 'steady' | 'uneven';
     /** Прогрессия: уровни участков, накладные, цена от уровня кабинета. */
     progressionMode?: boolean;
     /** Стартовый капитал. По умолчанию 45 000. */
@@ -296,6 +298,7 @@ export class SimApiClient {
         overlay: params.overlay ?? 'incoming',
         endless: params.endless ?? false,
         ...(params.market === undefined ? {} : { market: params.market }),
+        ...(params.marketRhythm === undefined ? {} : { marketRhythm: params.marketRhythm }),
         ...(params.progressionMode === undefined ? {} : { progressionMode: params.progressionMode }),
         ...(params.openingBalance === undefined ? {} : { openingBalance: params.openingBalance }),
         ...(params.horizonShifts === undefined ? {} : { horizonShifts: params.horizonShifts }),

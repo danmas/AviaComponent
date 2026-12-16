@@ -195,6 +195,10 @@ export async function buildApp(
           horizonShifts: { type: 'integer' },
           endless: { type: 'boolean' },
           market: { type: 'boolean' },
+          // Без `enum`: значение проверяет store и отвечает по-русски с
+          // перечислением допустимых. Схема ответила бы «must be equal to one of
+          // the allowed values» — текст, по которому нельзя понять, что делать.
+          marketRhythm: { type: 'string' },
           progressionMode: { type: 'boolean' },
           openingBalance: { type: 'integer', minimum: 0 },
           pace: { type: 'string', enum: ['fast', 'medium', 'long'] },
@@ -211,6 +215,9 @@ export async function buildApp(
       overlay: body.overlay,
       ...(body.endless === undefined ? {} : { endless: body.endless }),
       ...(body.market === undefined ? {} : { market: body.market }),
+      // Ритм витрины: без проброса схема вырезает поле, и партия молча играет
+      // в простом режиме, хотя экран показал выбранный сложный.
+      ...(body.marketRhythm === undefined ? {} : { marketRhythm: body.marketRhythm }),
       // Прогрессия и темп партии: без проброса они молча терялись бы, и экран
       // получал бы контрактный темп, считая, что ускорение включено.
       ...(body.progressionMode === undefined ? {} : { progressionMode: body.progressionMode }),

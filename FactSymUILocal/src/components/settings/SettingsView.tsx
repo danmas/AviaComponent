@@ -2,10 +2,40 @@ import React, { useEffect, useState } from 'react';
 import { Settings, Play } from 'lucide-react';
 import { simApi } from '../../api/client';
 
+/**
+ * Ритм появления заказов на рынке. Подписи — по-русски, без внутренних имён:
+ * игрок выбирает словами, а в запрос уходит `steady` или `uneven`.
+ */
+export type MarketRhythm = 'steady' | 'uneven';
+
+export const MARKET_RHYTHM_OPTIONS: ReadonlyArray<{
+  readonly value: MarketRhythm;
+  readonly label: string;
+  readonly hint: string;
+}> = [
+  {
+    value: 'steady',
+    label: 'Заказы всегда есть',
+    hint: 'На витрине не меньше трёх заказов, каждый час добавляется новый.',
+  },
+  {
+    value: 'uneven',
+    label: 'То густо, то пусто',
+    hint: 'Пачка заказов сразу, затем несколько часов пустой витрины.',
+  },
+];
+
+/** Подпись действующего ритма для кабинета и настроек. */
+export function marketRhythmLabel(rhythm: MarketRhythm | undefined): string {
+  return MARKET_RHYTHM_OPTIONS.find((option) => option.value === rhythm)?.label
+    ?? MARKET_RHYTHM_OPTIONS[0]!.label;
+}
+
 export interface GameSettings {
   openingBalance: number;
   progressionMode: boolean;
   market: boolean;
+  marketRhythm: MarketRhythm;
   level: string;
   overlay: string;
   endless: boolean;
@@ -17,6 +47,7 @@ const DEFAULTS: GameSettings = {
   openingBalance: 45000,
   progressionMode: true,
   market: true,
+  marketRhythm: 'steady',
   level: 'clean',
   overlay: 'incoming',
   endless: true,
@@ -236,6 +267,31 @@ export const SettingsView: React.FC<Props> = ({
           </span>
         </span>
       </label>
+
+      {settings.market && (
+        <fieldset className="flex flex-col gap-2 pl-1">
+          <span className="text-sm text-slate-100">Ритм появления заказов</span>
+          <span className="block text-xs text-slate-500">
+            Задаётся до старта и на всю партию: поменять его по ходу нельзя,
+            иначе уже выложенные заказы пришлось бы переписать.
+          </span>
+          {MARKET_RHYTHM_OPTIONS.map((option) => (
+            <label key={option.value} className="flex items-start gap-3 cursor-pointer">
+              <input
+                type="radio"
+                name="market-rhythm"
+                checked={settings.marketRhythm === option.value}
+                onChange={() => set('marketRhythm', option.value)}
+                className="mt-1"
+              />
+              <span>
+                <span className="text-sm text-slate-100">{option.label}</span>
+                <span className="block text-xs text-slate-500">{option.hint}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      )}
 
       <label className="flex items-start gap-3 cursor-pointer">
         <input

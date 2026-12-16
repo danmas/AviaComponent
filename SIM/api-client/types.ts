@@ -112,6 +112,8 @@ export type SessionResponse = {
     readonly consequence: string;
   }[];
   readonly minutesPerSecond: number;
+  readonly market: boolean;
+  readonly marketRhythm: string;
 };
 
 /** Схема `AdvanceResponse` из openapi.json. */
@@ -670,6 +672,10 @@ export type OfficeResponse = {
     readonly result: number;
     readonly material: number;
     readonly launchBlocked: null;
+    readonly lines: readonly {
+      readonly typeId: string;
+      readonly pieces: number;
+    }[];
   }[];
   readonly areas: readonly {
     readonly areaId: string;
@@ -677,8 +683,10 @@ export type OfficeResponse = {
     readonly load: number;
     readonly coverage: number;
     readonly level: number;
+    readonly upgradePrice: null;
   }[];
   readonly officeLevel: number;
+  readonly officeUpgradePrice: null;
   readonly overheadOn: boolean;
   readonly overheadDebt: number;
   readonly outcome: {
@@ -695,6 +703,8 @@ export type OfficeResponse = {
     readonly action: string;
     readonly consequence: string;
   }[];
+  readonly marketRhythm: string;
+  readonly nextWaveMinute: null;
 };
 
 /** Схема `RecordResponse` из openapi.json. */
@@ -1139,6 +1149,10 @@ export type RewindResponse = {
       readonly result: number;
       readonly material: number;
       readonly launchBlocked: null;
+      readonly lines: readonly {
+        readonly typeId: string;
+        readonly pieces: number;
+      }[];
     }[];
     readonly areas: readonly {
       readonly areaId: string;
@@ -1146,8 +1160,10 @@ export type RewindResponse = {
       readonly load: number;
       readonly coverage: number;
       readonly level: number;
+      readonly upgradePrice: null;
     }[];
     readonly officeLevel: number;
+    readonly officeUpgradePrice: null;
     readonly overheadOn: boolean;
     readonly overheadDebt: number;
     readonly outcome: null;
@@ -1156,6 +1172,8 @@ export type RewindResponse = {
       readonly action: string;
       readonly consequence: string;
     }[];
+    readonly marketRhythm: string;
+    readonly nextWaveMinute: null;
   };
 };
 

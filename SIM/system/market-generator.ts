@@ -152,6 +152,37 @@ export interface MarketLot {
   readonly claimedAt: number | null;
 }
 
+/**
+ * Ритм появления лотов на витрине рынка.
+ *
+ * - `steady` — «заказы всегда есть»: пол из `STEADY_FLOOR` лотов и капля
+ *   по одному лоту в начале каждой смены.
+ * - `uneven` — «то густо, то пусто»: волна лотов, затем засуха, во время
+ *   которой витрина пуста даже без взятий.
+ */
+export type MarketRhythm = 'steady' | 'uneven';
+
+/**
+ * Пол простого ритма: сколько свободных лотов обязано быть на витрине.
+ *
+ * Три, а не два: при двух директор, методично забирающий всё, видел бы
+ * ровно два лота и не чувствовал выбора.
+ */
+export const STEADY_FLOOR = 3;
+
+/** Размер волны сложного ритма: первая фаза партии и все последующие. */
+export const UNEVEN_FIRST_WAVE = { min: 8, max: 10 } as const;
+export const UNEVEN_WAVE = { min: 6, max: 8 } as const;
+
+/** Длина засухи сложного ритма в сменах. */
+export const UNEVEN_DROUGHT = { min: 3, max: 5 } as const;
+
+/**
+ * Ритм по умолчанию. Простой режим — обычная партия; сложный включается явно.
+ * Клиент, не приславший поле, получает `steady`, а не прежнее расписание 1–2.
+ */
+export const DEFAULT_MARKET_RHYTHM: MarketRhythm = 'steady';
+
 export interface MarketGenerateInput {
   readonly seed: number;
   readonly types: readonly PriceRoute[];
@@ -159,6 +190,23 @@ export interface MarketGenerateInput {
   readonly untilMinute: number;
   readonly openingBalance: number;
   readonly furnaceChargePieces?: number;
+  /** Ритм витрины. Не передан — `steady` (прежние партии получают простой режим). */
+  readonly rhythm?: MarketRhythm;
+  /**
+   * Решения директора по лотам: какие лоты и на какой минуте он снял с витрины
+   * (взял или отклонил). В простом ритме именно они включают добор пола, поэтому
+   * минута публикации зависит от решений, а не только от `seed`.
+   *
+   * Откат к минуте `t` передаёт решения с `at <= t` — витрина воспроизводится
+   * ровно в том виде, в каком была до стёртого будущего.
+   */
+  readonly claims?: readonly MarketClaim[];
+}
+
+/** Снятие лота с витрины: он больше не свободен с минуты `at`. */
+export interface MarketClaim {
+  readonly id: string;
+  readonly at: number;
 }
 
 /**
@@ -361,8 +409,10 @@ function drawStarterLot(params: {
 /**
  * Все лоты рынка, опубликованные с минуты 0 до `untilMinute` включительно.
  *
- * Чистая детерминированная функция: одинаковые `(seed, types, untilMinute)`
- * всегда дают идентичный список лотов с теми же id, составом, сроками и окнами.
+ * Чистая функция от `(seed, types, ритм, решения, untilMinute)`: одинаковые
+ * аргументы дают идентичный список лотов — те же id, состав, сроки, цены и
+ * окна жизни. Поэтому переигровка восстанавливает витрину точно: откат к
+ * минуте `t` передаёт решения с `at <= t` и получает то же состояние.
  */
 export function marketLotsUpTo(input: MarketGenerateInput): readonly MarketLot[] {
   if (!Number.isInteger(input.untilMinute) || input.untilMinute < 0) {
@@ -371,10 +421,85 @@ export function marketLotsUpTo(input: MarketGenerateInput): readonly MarketLot[]
   if (input.types.length === 0) {
     throw new Error('Каталог типов рынка не может быть пуст.');
   }
+  const rhythm = input.rhythm ?? DEFAULT_MARKET_RHYTHM;
+  // Неизвестный ритм — ошибка, а не тихий откат: опечатка в поле иначе
+  // выглядела бы как «режим не работает».
+  if (rhythm !== 'steady' && rhythm !== 'uneven') {
+    throw new Error(`Ритм рынка неизвестен: «${String(rhythm)}». Допустимые: steady, uneven.`);
+  }
+  return rhythm === 'uneven' ? unevenLots(input) : steadyLots(input);
+}
+
+/** Минута, с которой лот снят с витрины решением директора (или null). */
+function claimMinuteOf(input: MarketGenerateInput): ReadonlyMap<string, number> {
+  const claimed = new Map<string, number>();
+  for (const claim of input.claims ?? []) {
+    const known = claimed.get(claim.id);
+    if (known === undefined || claim.at < known) {
+      claimed.set(claim.id, claim.at);
+    }
+  }
+  return claimed;
+}
+
+/** Свободен ли лот на минуту `minute` с учётом решений директора. */
+function isFreeAt(
+  lot: MarketLot,
+  minute: number,
+  claims: ReadonlyMap<string, number>,
+): boolean {
+  if (lot.publishedAt > minute || minute >= lot.expiresAt) return false;
+  const claimedAt = claims.get(lot.id);
+  return claimedAt === undefined || claimedAt > minute;
+}
+
+/** Сколько лотов из списка свободно на минуту `minute`. */
+function freeCountAt(
+  lots: readonly MarketLot[],
+  minute: number,
+  claims: ReadonlyMap<string, number>,
+): number {
+  let count = 0;
+  for (const lot of lots) {
+    if (isFreeAt(lot, minute, claims)) count += 1;
+  }
+  return count;
+}
+
+/** Новый лот из следующих вытягиваний PRNG: шаблон, состав, цена, срок. */
+function drawLot(params: {
+  readonly id: string;
+  readonly rng: Rng;
+  readonly buckets: Record<PartComplexity, readonly PriceRoute[]>;
+  readonly types: readonly PriceRoute[];
+  readonly catalog: readonly PricePosition[];
+  readonly publishedAt: number;
+  readonly furnaceChargePieces: number;
+}): MarketLot {
+  const { id, rng, buckets, types, catalog, publishedAt, furnaceChargePieces } = params;
+  const template = pickWeightedTemplate(rng);
+  const lines = drawLinesForTemplate(rng, template, buckets);
+  return buildLot({ id, template, lines, types, catalog, publishedAt, furnaceChargePieces });
+}
+
+/**
+ * Простой ритм: витрина не опускается ниже `STEADY_FLOOR` лотов, а в начале
+ * каждой смены добавляется один новый лот.
+ *
+ * Оба механизма нужны вместе. Пол один не даёт выбора: после разбора стартовой
+ * шестёрки директор видел бы вечно одни и те же три лота. Капля без пола не
+ * спасает от пустоты: один лот в смену не покрывает взятие нескольких.
+ *
+ * Добор считается по каждой минуте, а не по границе смены: взятие в середине
+ * смены тоже обязано оставить пол в ту же минуту, иначе директор видит пустоту
+ * ровно тогда, когда только что забрал лот.
+ */
+function steadyLots(input: MarketGenerateInput): readonly MarketLot[] {
   const catalog = input.catalog ?? priceCatalogOf(input.types);
   const furnaceChargePieces = input.furnaceChargePieces ?? DEFAULT_FURNACE_CHARGE_PIECES;
   const buckets = bucketTypes(input.types);
   const rng = createRng((input.seed ^ MARKET_RNG_SALT) | 0);
+  const claims = claimMinuteOf(input);
   const lots: MarketLot[] = [];
   let seq = 1;
 
@@ -393,44 +518,173 @@ export function marketLotsUpTo(input: MarketGenerateInput): readonly MarketLot[]
   seq += 1;
 
   for (let i = 1; i < INITIAL_MARKET_SIZE; i += 1) {
-    const template = pickWeightedTemplate(rng);
-    const lines = drawLinesForTemplate(rng, template, buckets);
-    lots.push(
-      buildLot({
-        id: `mkt-${seq}`,
-        template,
-        lines,
-        types: input.types,
-        catalog,
-        publishedAt: 0,
-        furnaceChargePieces,
-      }),
-    );
+    lots.push(drawLot({
+      id: `mkt-${seq}`, rng, buckets, types: input.types, catalog, publishedAt: 0, furnaceChargePieces,
+    }));
     seq += 1;
   }
 
-  // Последующие смены: 1–2 новых лота в начале каждой смены.
   const maxShift = Math.floor(input.untilMinute / SHIFT_MINUTES);
-  for (let shift = 1; shift <= maxShift; shift += 1) {
-    const publishedAt = shift * SHIFT_MINUTES;
-    const count = rng() < 0.5 ? 1 : 2;
-    for (let j = 0; j < count; j += 1) {
-      const template = pickWeightedTemplate(rng);
-      const lines = drawLinesForTemplate(rng, template, buckets);
-      lots.push(
-        buildLot({
-          id: `mkt-${seq}`,
-          template,
-          lines,
-          types: input.types,
-          catalog,
-          publishedAt,
-          furnaceChargePieces,
-        }),
-      );
+  for (let shift = 0; shift <= maxShift; shift += 1) {
+    const shiftStart = shift * SHIFT_MINUTES;
+    const shiftEnd = Math.min(shiftStart + SHIFT_MINUTES - 1, input.untilMinute);
+
+    // Капля. С первой смены, даже если пол уже держится.
+    if (shift >= 1) {
+      lots.push(drawLot({
+        id: `mkt-${seq}`, rng, buckets, types: input.types, catalog,
+        publishedAt: shiftStart, furnaceChargePieces,
+      }));
       seq += 1;
+    }
+
+    // Добор пола: на каждой минуте смены, включая минуту капли.
+    for (let minute = shiftStart; minute <= shiftEnd; minute += 1) {
+      const missing = STEADY_FLOOR - freeCountAt(lots, minute, claims);
+      for (let i = 0; i < missing; i += 1) {
+        lots.push(drawLot({
+          id: `mkt-${seq}`, rng, buckets, types: input.types, catalog,
+          publishedAt: minute, furnaceChargePieces,
+        }));
+        seq += 1;
+      }
     }
   }
 
   return lots;
+}
+
+/**
+ * Сложный ритм: волна, затем засуха, по кругу. Первая фаза — волна, чтобы
+ * минута 0 была играбельной.
+ *
+ * Лот волны гаснет к началу следующей смены, а не по шаблонному сроку. Иначе
+ * засуха не опустошила бы витрину: обычный лот живёт 2–4 смены, то есть всю
+ * паузу целиком. Поэтому шаблонный `ttlShifts` здесь не применяется, и вся
+ * засуха проходит при пустой витрине, даже если директор ничего не брал.
+ */
+function unevenLots(input: MarketGenerateInput): readonly MarketLot[] {
+  const catalog = input.catalog ?? priceCatalogOf(input.types);
+  const furnaceChargePieces = input.furnaceChargePieces ?? DEFAULT_FURNACE_CHARGE_PIECES;
+  const buckets = bucketTypes(input.types);
+  const rng = createRng((input.seed ^ MARKET_RNG_SALT) | 0);
+  const lots: MarketLot[] = [];
+  let seq = 1;
+  let phaseStart = 0;
+  let firstWave = true;
+
+  while (phaseStart <= input.untilMinute) {
+    const range = firstWave ? UNEVEN_FIRST_WAVE : UNEVEN_WAVE;
+    const size = intBetween(rng, range.min, range.max);
+    const waveExpiresAt = phaseStart + SHIFT_MINUTES;
+
+    for (let i = 0; i < size; i += 1) {
+      // Первый лот первой волны — подъёмный простой, как на старте простого ритма.
+      const lot = firstWave && i === 0
+        ? drawWaveStarter({
+            id: `mkt-${seq}`, rng, buckets, types: input.types, catalog,
+            openingBalance: input.openingBalance, publishedAt: phaseStart, furnaceChargePieces,
+          })
+        : drawLot({
+            id: `mkt-${seq}`, rng, buckets, types: input.types, catalog,
+            publishedAt: phaseStart, furnaceChargePieces,
+          });
+      lots.push({ ...lot, expiresAt: waveExpiresAt });
+      seq += 1;
+    }
+
+    phaseStart += (droughtShifts(size) + 1) * SHIFT_MINUTES;
+    firstWave = false;
+  }
+
+  return lots;
+}
+
+/**
+ * Длина засухи после волны из `size` лотов, в сменах.
+ *
+ * Засуха связана с размером волны и только с ним: чем больше лотов выложила
+ * волна, тем дольше за ней пусто. Связь обязана быть монотонной — иначе
+ * «наказание за жадность» не видно: разобрал восемь лотов и получил ту же
+ * паузу, что после шести. Случайный выбор внутри диапазона это ломал (волна
+ * из шести могла дать пять смен, а из восьми — четыре), поэтому длина
+ * выводится из размера волны без броска.
+ */
+function droughtShifts(size: number): number {
+  const { min, max } = UNEVEN_DROUGHT;
+  const smallest: number = UNEVEN_WAVE.min;
+  const largest: number = UNEVEN_FIRST_WAVE.max;
+  if (largest <= smallest) {
+    return min;
+  }
+  const share = Math.max(0, Math.min(1, (size - smallest) / (largest - smallest)));
+  return min + Math.round(share * (max - min));
+}
+
+/**
+ * Минута следующей волны после `minute` в сложном ритме.
+ *
+ * Нужна кабинету: пустая витрина обязана объяснить, когда придут заказы, иначе
+ * засуха читается как поломка. Минута берётся из настоящего списка лотов, а не
+ * из повторного обхода фаз: копия обхода разошлась с генератором на первом же
+ * замере (волна из шести лотов тянет разное число чисел PRNG, чем волна с
+ * подъёмным стартовым лотом), и обещать игроку неверную минуту хуже, чем
+ * потратить лишний прогон.
+ *
+ * Горизонт генерации ограничен: следующая волна не дальше самой длинной засухи
+ * плюс смена, поэтому весь год смен считать не нужно.
+ */
+export function nextWaveMinute(input: {
+  readonly seed: number;
+  readonly types: readonly PriceRoute[];
+  readonly catalog?: readonly PricePosition[];
+  readonly rhythm?: MarketRhythm;
+  readonly minute: number;
+  /**
+   * Стартовый остаток партии. Обязателен: от него зависит состав подъёмного
+   * лота первой волны, а тот тратит разное число вытягиваний PRNG. С нулём
+   * последовательность сдвигается и минута волны выходит неверной.
+   */
+  readonly openingBalance: number;
+}): number | null {
+  if ((input.rhythm ?? DEFAULT_MARKET_RHYTHM) !== 'uneven') {
+    return null;
+  }
+  const lookahead = input.minute + (UNEVEN_DROUGHT.max + 1) * SHIFT_MINUTES;
+  const lots = unevenLots({
+    seed: input.seed,
+    types: input.types,
+    ...(input.catalog === undefined ? {} : { catalog: input.catalog }),
+    untilMinute: lookahead,
+    openingBalance: input.openingBalance,
+  });
+  for (const lot of lots) {
+    if (lot.publishedAt > input.minute) {
+      return lot.publishedAt;
+    }
+  }
+  return null;
+}
+
+/** Подъёмный простой лот волны: материал не дороже стартовой кассы. */
+function drawWaveStarter(params: {
+  readonly id: string;
+  readonly rng: Rng;
+  readonly buckets: Record<PartComplexity, readonly PriceRoute[]>;
+  readonly types: readonly PriceRoute[];
+  readonly catalog: readonly PricePosition[];
+  readonly openingBalance: number;
+  readonly publishedAt: number;
+  readonly furnaceChargePieces: number;
+}): MarketLot {
+  const starter = drawStarterLot({
+    id: params.id,
+    rng: params.rng,
+    buckets: params.buckets,
+    types: params.types,
+    catalog: params.catalog,
+    openingBalance: params.openingBalance,
+    furnaceChargePieces: params.furnaceChargePieces,
+  });
+  return { ...starter, publishedAt: params.publishedAt };
 }

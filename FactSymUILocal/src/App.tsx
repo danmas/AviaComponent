@@ -987,6 +987,7 @@ export default function App() {
                       overlay: settings.overlay,
                       endless: settings.endless,
                       market: settings.market,
+                      marketRhythm: settings.marketRhythm,
                       progressionMode: settings.progressionMode,
                       openingBalance: settings.openingBalance,
                       horizonShifts: settings.endless ? undefined : settings.horizonShifts,

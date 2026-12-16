@@ -417,6 +417,13 @@ export interface OfficeState {
   shift: number;
   minute: number;
   horizonShifts?: number;
+  /** Действующий ритм витрины: `steady` или `uneven`. Ритм закреплён на партию. */
+  marketRhythm?: 'steady' | 'uneven';
+  /**
+   * Минута следующей волны заказов, когда витрина пуста в сложном ритме.
+   * `null` — витрина не пуста или ритм простой.
+   */
+  nextWaveMinute?: number | null;
   warehouse: {
     capacity: number;
     stored: number;

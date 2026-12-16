@@ -63,7 +63,10 @@ import {
 } from '../system/market.ts';
 import {
   marketLotsUpTo,
+  nextWaveMinute,
+  DEFAULT_MARKET_RHYTHM,
   type MarketLot,
+  type MarketRhythm,
   type PartComplexity,
 } from '../system/market-generator.ts';
 import type { LevelName, OverlayName } from './levels.ts';
@@ -141,6 +144,12 @@ export interface GameState {
   readonly horizonShifts: number;
   /** Режим «Рынок заказов» (sim-order-market). По умолчанию false — прежние GAME_OFFERS. */
   readonly market: boolean;
+  /**
+   * Ритм появления лотов на витрине (sim-market-rhythm). Задаётся при создании
+   * партии и дальше не меняется: смена ритма посреди партии переписала бы уже
+   * опубликованные лоты, поэтому решения директора его не трогают.
+   */
+  readonly marketRhythm: MarketRhythm;
   readonly catalog: readonly PricePosition[];
   /** Типы деталей, по которым идут партии этой партии. Маршрут живёт в типе. */
   readonly partTypes: readonly PartType[];
@@ -189,6 +198,11 @@ export interface GameOptions {
   readonly opening?: number;
   /** Включить генератор «Рынок заказов». По умолчанию false — эталоны на GAME_OFFERS. */
   readonly market?: boolean;
+  /**
+   * Ритм витрины. По умолчанию `steady` — «заказы всегда есть». Поле имеет
+   * смысл только при `market: true`: без рынка предложения фиксированы.
+   */
+  readonly marketRhythm?: MarketRhythm;
   readonly offers?: readonly GameOffer[];
   readonly fleet?: readonly MachinePassport[];
   readonly catalog?: readonly PricePosition[];
@@ -323,6 +337,17 @@ export interface OfficeBody {
   readonly overheadDebt: number;
   readonly outcome: OfficeOutcome | null;
   readonly journal: readonly OfficeJournalLine[];
+  /**
+   * Действующий ритм витрины. Экран подписывает его по-русски: ритм закреплён
+   * на партию, поэтому подпись не меняется по ходу.
+   */
+  readonly marketRhythm?: MarketRhythm;
+  /**
+   * Минута следующей волны, если витрина пуста в сложном ритме. `null` —
+   * витрина не пуста или ритм простой. Без этого поля пустой кабинет читается
+   * как поломка, а не как засуха.
+   */
+  readonly nextWaveMinute?: number | null;
   /** Склад готовой продукции: сколько занято и кто ждёт заказчика. */
   readonly warehouse: OfficeWarehouse;
 }
@@ -405,6 +430,17 @@ export function manufacturingShifts(
   return Math.max(1, Math.ceil(minutes / SHIFT_MINUTES));
 }
 
+/** Проверка ритма: неизвестное значение отвергается с подсказкой, а не молча. */
+function marketRhythmOf(value: MarketRhythm | undefined): MarketRhythm {
+  if (value === undefined) {
+    return DEFAULT_MARKET_RHYTHM;
+  }
+  if (value !== 'steady' && value !== 'uneven') {
+    throw new Error(`Ритм рынка неизвестен: «${String(value)}». Допустимые: steady, uneven.`);
+  }
+  return value;
+}
+
 export function openGame(options: GameOptions = {}): GameState {
   const horizonShifts = options.horizonShifts ?? CONTRACT_STAND.horizonShifts;
   if (!Number.isInteger(horizonShifts) || horizonShifts < 1) {
@@ -415,12 +451,14 @@ export function openGame(options: GameOptions = {}): GameState {
     throw new Error('Seed игры — целое число.');
   }
   const market = options.market === true;
+  const marketRhythm = market ? marketRhythmOf(options.marketRhythm) : DEFAULT_MARKET_RHYTHM;
   const partTypes = options.partTypes ?? (market ? MARKET_PART_TYPES : PART_TYPES);
   const initialOffers = market ? [] : presentedOffers(options.offers ?? GAME_OFFERS);
   return {
     seed,
     horizonShifts,
     market,
+    marketRhythm,
     partTypes,
     // Цена выводится из тех же маршрутов, по которым пойдут детали: иначе
     // редактор каталога менял бы путь, а оплата оставалась прежней.
@@ -548,8 +586,31 @@ function refillIncoming(state: GameState): GameState {
   return { ...state, incoming: nextPortion(state, taken) };
 }
 
+/**
+ * Минуты снятия лотов с витрины: взятия из заказов, отказы из журнала.
+ *
+ * Отказ хранится номером без минуты (`state.rejected` — только id), а для
+ * витрины нужна именно минута: от неё зависит, когда включится добор пола.
+ * Журнал пишет каждое решение с моментом, поэтому минута берётся оттуда.
+ */
+function claimMinutesOf(state: GameState): readonly { readonly id: string; readonly at: number }[] {
+  const claims: { id: string; at: number }[] = [];
+  for (const order of state.orders) {
+    claims.push({ id: order.id, at: order.takenAt });
+  }
+  for (const record of state.journal) {
+    if (record.kind === 'reject-order') {
+      claims.push({ id: record.subject, at: record.at });
+    }
+  }
+  return claims;
+}
+
 /** Все лоты рынка до указанной минуты с учётом уже забранных заказов. */
 export function marketLotsAt(state: GameState, minute: number): readonly MarketLot[] {
+  // Решения передаём вместе с ритмом: в простом ритме именно они включают добор
+  // пола, поэтому витрина без них не воспроизводится. Откат обрезает заказы и
+  // отказы, значит и здесь окажутся только решения до минуты отката.
   const raw = marketLotsUpTo({
     seed: state.seed,
     types: state.partTypes,
@@ -557,6 +618,8 @@ export function marketLotsAt(state: GameState, minute: number): readonly MarketL
     untilMinute: minute,
     openingBalance: state.account.opening,
     furnaceChargePieces: PLANT_STAND.furnaceChargePieces,
+    rhythm: state.marketRhythm,
+    claims: claimMinutesOf(state),
   });
   const claimed = new Map<string, number>();
   for (const order of state.orders) {
@@ -1892,6 +1955,32 @@ function warehouseAt(state: GameState, minute: number): OfficeWarehouse {
  * Не вызывает replay: оплаты и накладные до запрошенной минуты
  * начисляются поверх переданного состояния.
  */
+/**
+ * Дополнить кабинет полями ритма витрины.
+ *
+ * Пустая витрина сложного ритма обязана называть минуту следующей волны: иначе
+ * засуха читается как поломка. В простом ритме пустой витрины не бывает, и поле
+ * остаётся `null` — обещать «волну» там нечего.
+ */
+function withRhythm(body: OfficeBody, state: GameState, minute: number): OfficeBody {
+  const empty = body.offers.length === 0;
+  const nextWave = empty && state.market
+    ? nextWaveMinute({
+        seed: state.seed,
+        types: state.partTypes,
+        catalog: state.catalog,
+        rhythm: state.marketRhythm,
+        minute,
+        openingBalance: state.account.opening,
+      })
+    : null;
+  return {
+    ...body,
+    marketRhythm: state.marketRhythm,
+    nextWaveMinute: nextWave,
+  };
+}
+
 export function officeFromState(
   state: GameState,
   input: {
@@ -1903,6 +1992,7 @@ export function officeFromState(
     readonly partTypes?: readonly PartType[];
     readonly seed?: number;
     readonly market?: boolean;
+    readonly marketRhythm?: MarketRhythm;
     readonly progression?: boolean;
   },
 ): OfficeBody {
@@ -1913,7 +2003,10 @@ export function officeFromState(
     ? input.shift
     : Math.min(Math.floor(until / SHIFT_MINUTES), Math.max(0, input.horizonShifts - 1));
   const warehouse = warehouseAt(next, until);
-  return { ...officeOf(next, shift, input.settled === true, until), warehouse };
+  return {
+    ...withRhythm(officeOf(next, shift, input.settled === true, until), next, until),
+    warehouse,
+  };
 }
 
 export function officeAt(
@@ -1930,6 +2023,8 @@ export function officeAt(
     readonly partTypes?: readonly PartType[];
     /** Режим «Рынок заказов». */
     readonly market?: boolean;
+    /** Ритм витрины рынка. Не передан — `steady`. */
+    readonly marketRhythm?: MarketRhythm;
     /** Прогрессия уровней: уровни, накладные, цена от уровня кабинета. */
     readonly progression?: boolean;
   },
@@ -1944,6 +2039,7 @@ export function officeAt(
       horizonShifts: input.horizonShifts,
       ...(input.partTypes === undefined ? {} : { partTypes: input.partTypes }),
       ...(input.market === undefined ? {} : { market: input.market }),
+      ...(input.marketRhythm === undefined ? {} : { marketRhythm: input.marketRhythm }),
       ...(input.progression === undefined ? {} : { progression: input.progression }),
     }),
     until,
@@ -1961,7 +2057,10 @@ export function officeAt(
   // Итог не наступает сам: партия идёт, пока играет руководитель. Раньше на
   // последней смене вызывался settle, и он гасил только что взятые заказы
   // штрафом — «взял, а запустить нельзя».
-  return { ...officeOf(state, shift, input.settled === true, until), warehouse };
+  return {
+    ...withRhythm(officeOf(state, shift, input.settled === true, until), state, until),
+    warehouse,
+  };
 }
 
 export function orderResult(order: GameOrder): number {

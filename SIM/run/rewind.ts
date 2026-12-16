@@ -15,6 +15,7 @@
 import { outcomeSnapshot, replay, type GameCommand, type GameState } from './game.ts';
 import type { GameRecordOutcome } from './record.ts';
 import type { PartType } from '../plant/stand.ts';
+import type { MarketRhythm } from '../system/market-generator.ts';
 
 /** Смена в минутах. Дублируется из контракта: модуль не тянет серверное. */
 export const SHIFT_MINUTES = 720;
@@ -97,6 +98,8 @@ export function stateOf(
     readonly horizonShifts: number;
     readonly partTypes: readonly PartType[];
     readonly market?: boolean;
+    /** Ритм витрины: откат обязан вернуть ту же витрину, что была до него. */
+    readonly marketRhythm?: MarketRhythm;
     /** Прогрессия уровней: состояние ветки должно знать уровни и накладные. */
     readonly progression?: boolean;
   },
@@ -106,6 +109,7 @@ export function stateOf(
     horizonShifts: options.horizonShifts,
     partTypes: options.partTypes,
     ...(options.market === undefined ? {} : { market: options.market }),
+    ...(options.marketRhythm === undefined ? {} : { marketRhythm: options.marketRhythm }),
     ...(options.progression === undefined ? {} : { progression: options.progression }),
   });
 }
@@ -142,6 +146,8 @@ export function planRewind(
     readonly horizonShifts: number;
     readonly partTypes: readonly PartType[];
     readonly market?: boolean;
+    /** Ритм витрины: откат обязан вернуть ту же витрину, что была до него. */
+    readonly marketRhythm?: MarketRhythm;
     /** Прогрессия уровней: откат должен вернуть уровни вместе с деньгами. */
     readonly progression?: boolean;
   },
@@ -194,6 +200,8 @@ export function scenarioOutcomeMatches(
     readonly horizonShifts: number;
     readonly partTypes: readonly PartType[];
     readonly market?: boolean;
+    /** Ритм витрины: откат обязан вернуть ту же витрину, что была до него. */
+    readonly marketRhythm?: MarketRhythm;
   },
 ): boolean {
   const state = stateOf(scenario.kept, options);

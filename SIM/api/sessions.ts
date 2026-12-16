@@ -27,6 +27,7 @@ import { runStand } from '../run/run.ts';
 import { buildTrace, type Trace, type TraceDecision, type TraceFrameSource } from '../run/trace.ts';
 import { orderDecisionRecord, recordDecision, type DecisionRecord } from '../system/journal.ts';
 import { isTermKind } from '../system/market.ts';
+import { DEFAULT_MARKET_RHYTHM, type MarketRhythm } from '../system/market-generator.ts';
 import { fourMetrics, summarySlice, type FourMetrics, type MetricId } from '../system/metrics.ts';
 import { STAGE_LABEL } from '../system/preparation.ts';
 import type { SystemRecords } from '../system/types.ts';
@@ -209,6 +210,10 @@ export interface SessionView {
   readonly minutesPerSecond: number;
   /** Версия HTTP-контракта. Дублируется в теле: ответ может жить в файле, где пути уже нет. */
   readonly apiVersion?: ApiVersion;
+  /** Режим «Рынок заказов» включён. Без него ритм не читается. */
+  readonly market?: boolean;
+  /** Ритм витрины: `steady` или `uneven`. Экран подписывает его по-русски. */
+  readonly marketRhythm?: MarketRhythm;
 }
 
 export interface CreateSessionInput {
@@ -223,6 +228,11 @@ export interface CreateSessionInput {
   readonly endless?: boolean;
   /** Включить генератор «Рынок заказов» (sim-order-market). По умолчанию false. */
   readonly market?: boolean;
+  /**
+   * Ритм витрины рынка (sim-market-rhythm): `steady` или `uneven`.
+   * Не передано — `steady`. Без рынка поле не читается.
+   */
+  readonly marketRhythm?: string;
   /**
    * Прогрессия уровней: участки, кабинет, накладные, цена заказов от уровня.
    * По умолчанию выключена — эталоны и фикстуры остаются прежними.
@@ -280,6 +290,11 @@ interface Session {
   horizonShifts: number;
   readonly endless: boolean;
   readonly market: boolean;
+  /**
+   * Ритм витрины. Фиксируется при создании и не меняется решениями директора:
+   * иначе уже опубликованные лоты пришлось бы переписать.
+   */
+  readonly marketRhythm: MarketRhythm;
   /**
    * Прогрессия уровней включена. Ведёт партию: уровни, кабинет, накладные,
    * цена заказов от уровня. У стенда выключена.
@@ -674,6 +689,22 @@ function isPace(value: string): value is Pace {
   return (Object.keys(PACES) as readonly string[]).includes(value);
 }
 
+/**
+ * Ритм витрины из запроса.
+ *
+ * Неизвестное значение — ошибка 400 с перечислением допустимых, а не тихий
+ * откат к умолчанию: иначе опечатка в поле выглядела бы как «ритм не работает».
+ */
+function marketRhythmOf(value: string | undefined): MarketRhythm {
+  if (value === undefined) {
+    return DEFAULT_MARKET_RHYTHM;
+  }
+  if (value !== 'steady' && value !== 'uneven') {
+    throw new ApiError(400, `Ритм рынка: steady, uneven. Получено «${String(value)}».`);
+  }
+  return value;
+}
+
 function timeScaleOf(input: CreateSessionInput): number {
   if (input.timeScale !== undefined) {
     const value = input.timeScale;
@@ -866,6 +897,10 @@ function view(session: Session, shift?: number): SessionView {
       consequence: row.consequence,
     })),
     minutesPerSecond: CONTRACT_STAND.minutesPerSecond,
+    // Ритм отдаётся в каждом ответе сессии: экран подписывает действующий режим,
+    // а не показывает умолчание из формы создания.
+    market: session.market,
+    marketRhythm: session.marketRhythm,
   };
 }
 
@@ -1032,6 +1067,7 @@ export function createSessionStore(): SessionStore {
         }
       }
       const market = input.market === true;
+      const marketRhythm = marketRhythmOf(input.marketRhythm);
       const catalog = readCatalog();
       const partTypes = market && catalog.source === 'default' ? MARKET_PART_TYPES : catalog.types;
       const session: Session = {
@@ -1042,6 +1078,7 @@ export function createSessionStore(): SessionStore {
         horizonShifts,
         endless: input.endless === true && input.horizonShifts === undefined,
         market,
+        marketRhythm,
         progression: input.progressionMode === true,
         currentShift: 0,
         decisions: [],
@@ -1055,6 +1092,7 @@ export function createSessionStore(): SessionStore {
           horizonShifts,
           partTypes,
           market,
+          marketRhythm,
           progression: input.progressionMode === true,
           ...(input.openingBalance === undefined ? {} : { opening: input.openingBalance }),
         }),
@@ -1097,6 +1135,7 @@ export function createSessionStore(): SessionStore {
         seed: session.seed,
         horizonShifts: session.horizonShifts,
         market: session.market,
+            marketRhythm: session.marketRhythm,
       });
       const at = minute ?? (shift ?? 0) * SHIFT_MINUTES;
       try {
@@ -1240,6 +1279,7 @@ export function createSessionStore(): SessionStore {
             seed: session.seed,
             horizonShifts: session.horizonShifts,
             market: session.market,
+            marketRhythm: session.marketRhythm,
             shift: index,
             minute,
             ...(settled ? { settled } : {}),
@@ -1251,6 +1291,7 @@ export function createSessionStore(): SessionStore {
           seed: session.seed,
           horizonShifts: session.horizonShifts,
           market: session.market,
+            marketRhythm: session.marketRhythm,
           shift: index,
           minute,
           ...(settled ? { settled } : {}),
@@ -1271,6 +1312,7 @@ export function createSessionStore(): SessionStore {
         seed: session.seed,
         horizonShifts: session.horizonShifts,
         market: session.market,
+            marketRhythm: session.marketRhythm,
         shift: index,
         minute: nowMinute,
         ...(settled ? { settled } : {}),
@@ -1321,6 +1363,7 @@ export function createSessionStore(): SessionStore {
         seed: session.seed,
         horizonShifts: session.horizonShifts,
         market: session.market,
+            marketRhythm: session.marketRhythm,
         shift: index,
         minute: at,
       });
@@ -1379,6 +1422,7 @@ export function createSessionStore(): SessionStore {
           partTypes: session.partTypes,
           progression: session.progression,
           market: session.market,
+            marketRhythm: session.marketRhythm,
         });
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Переигровка отклонена.';
@@ -1424,6 +1468,7 @@ export function createSessionStore(): SessionStore {
         horizonShifts: session.currentShift + SHIFT_WINDOW,
         partTypes: session.partTypes,
         market: session.market,
+            marketRhythm: session.marketRhythm,
         progression: session.progression,
       });
 
@@ -1440,6 +1485,7 @@ export function createSessionStore(): SessionStore {
           seed: session.seed,
           horizonShifts: session.horizonShifts,
           market: session.market,
+            marketRhythm: session.marketRhythm,
           shift: session.currentShift,
           minute: to,
         }),

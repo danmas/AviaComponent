@@ -36,6 +36,7 @@ import type {
 import type { MachineTier } from '../../utils/gameAssets';
 import { formatRubles } from '../../utils/visualTokens';
 import { sounds } from '../../utils/gameSounds';
+import { marketRhythmLabel } from '../settings/SettingsView';
 import { GameDirectorDeskPresentation } from './GameDirectorDeskPresentation';
 import { type GameToastItem, type ToastKind } from './GameToasts';
 
@@ -1593,6 +1594,11 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
                   ? `Рынок заказов — входящие лоты (${office.offers.length})`
                   : `Входящие предложения заказов (${office.offers.length})`}
               </h2>
+              {office.marketRhythm !== undefined && (
+                <p className="text-xs font-mono text-cyan-300/90">
+                  Ритм: {marketRhythmLabel(office.marketRhythm)}
+                </p>
+              )}
               <p className="text-xs text-slate-400">
                 Нажмите на предложение, чтобы посмотреть состав, маршрут, срок и затраты на сырьё перед принятием
               </p>
@@ -1602,7 +1608,16 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
           <div className="divide-y divide-slate-800/80 max-h-[680px] overflow-y-auto">
             {office.offers.length === 0 ? (
               <div className="p-8 text-center text-xs font-mono text-slate-500">
-                {isAnyMarketOffer
+                {office.nextWaveMinute !== null && office.nextWaveMinute !== undefined ? (
+                  <>
+                    <span className="block text-slate-300">На витрине пусто — это засуха, а не сбой.</span>
+                    <span className="block mt-1">
+                      Следующая партия заказов: смена{' '}
+                      {Math.floor(office.nextWaveMinute / 720) + 1},{' '}
+                      минута {office.nextWaveMinute}
+                    </span>
+                  </>
+                ) : isAnyMarketOffer
                   ? 'На витрине сейчас нет свободных лотов. Перейдите к следующей смене — появятся новые заказы.'
                   : 'Все предложения текущего пакета обработаны. Перейдите к следующей смене.'}
               </div>
