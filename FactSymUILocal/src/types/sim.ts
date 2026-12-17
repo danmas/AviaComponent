@@ -198,6 +198,16 @@ export interface MetricBlock<T> {
 export interface TraceFrame {
   shift: number;
   at: number;
+  /**
+   * Уровни цеха на границе смены.
+   *
+   * Необязательное: в записях до появления поля его нет, и тогда экран не
+   * рисует уровень вовсе. Единица вместо отсутствия была бы выдумкой.
+   */
+  levels?: {
+    areas: Record<string, number>;
+    office: number;
+  };
   metrics?: {
     portfolio?: MetricBlock<{
       openCount: number;

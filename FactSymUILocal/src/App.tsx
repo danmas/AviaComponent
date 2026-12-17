@@ -568,6 +568,26 @@ export default function App() {
     return computeShopSnapshotAt(timelineIndex, minute);
   }, [timelineIndex, minute]);
 
+  /**
+   * Уровни цеха на текущей минуте — из ближайшего кадра записи.
+   *
+   * Берётся последний кадр, чья минута не больше текущей: уровень держится до
+   * следующего улучшения, поэтому «последний пройденный» и есть верный. Для
+   * живой партии кадров нет — там уровни приходят из кабинета, и подставлять
+   * сюда выдуманную единицу нельзя.
+   */
+  const levels = useMemo(() => {
+    if (!dataset) return undefined;
+    const withLevels = dataset.traceFrames.filter((frame) => frame.levels !== undefined);
+    if (withLevels.length === 0) return undefined;
+    let picked = withLevels[0]!;
+    for (const frame of withLevels) {
+      if (frame.at <= minute) picked = frame;
+      else break;
+    }
+    return picked.levels;
+  }, [dataset, minute]);
+
   const analytics = useMemo(() => {
     if (!timelineIndex || !snapshot) return null;
     return computeAnalytics(timelineIndex, snapshot, whatIf);
@@ -1390,6 +1410,7 @@ export default function App() {
                     waitingOrders={waitingCards}
                     stockOrders={stockCards}
                     partyMode={mode === 'party'}
+                    levels={levels}
                   />
                 )}
 

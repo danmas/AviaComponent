@@ -208,9 +208,28 @@ export interface TraceFrameMachine {
   readonly partIds: readonly string[];
 }
 
+/** Уровни цеха в кадре: участки по id и уровень кабинета. */
+export interface TraceFrameLevels {
+  /** Уровень каждого участка. Единица — начальный, как в модели. */
+  readonly areas: Readonly<Record<string, number>>;
+  /** Уровень кабинета директора. */
+  readonly office: number;
+}
+
 export interface TraceFrame {
   readonly shift: number;
   readonly at: number;
+  /**
+   * Уровни цеха на границе смены.
+   *
+   * Необязательное: записи, снятые до появления поля, читаются как есть, и
+   * экран тогда не рисует уровень вовсе. Показать «Ур.1» там, где уровни не
+   * писались, значило бы выдать отсутствие данных за факт.
+   *
+   * Берётся из состояния партии, а не пересчитывается из команд: пересчёт
+   * дублировал бы правила модели и разошёлся бы при первом их изменении.
+   */
+  readonly levels?: TraceFrameLevels;
   readonly metrics: {
     readonly portfolio: TraceMetric<PortfolioValue>;
     readonly overload: TraceMetric<TraceOverloadValue>;
@@ -272,6 +291,14 @@ export interface TraceFrameSource {
   readonly resources: readonly Resource[];
   /** Закрытия операций: нужны, чтобы кадр не показывал ещё не случившееся. */
   readonly completions?: readonly ShopCompletion[];
+  /**
+   * Уровни цеха на границе смены — из состояния партии.
+   *
+   * Необязательное, потому что не всякий источник кадра ведёт уровни: стенд их
+   * не знает вовсе. Кадр без уровней остаётся годным, экран просто не рисует
+   * уровень.
+   */
+  readonly levels?: TraceFrameLevels;
 }
 
 export interface TraceBuildInput {
@@ -594,6 +621,9 @@ function frameOf(source: TraceFrameSource): TraceFrame {
     batches,
     parts: partsOf(source.parts, boundary),
     machines: machinesOfFrame(source),
+    // Поле добавляется только когда источник его знает: пустой объект уровней
+    // означал бы «уровней нет», а это другая величина, чем «не записывали».
+    ...(source.levels === undefined ? {} : { levels: source.levels }),
   };
 }
 

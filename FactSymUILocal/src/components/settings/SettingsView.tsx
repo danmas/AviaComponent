@@ -45,7 +45,10 @@ export interface GameSettings {
 
 const DEFAULTS: GameSettings = {
   openingBalance: 45000,
-  progressionMode: true,
+  // Прогрессия выключена по умолчанию: она добавляет накладные 1 500 ₽ за
+  // смену, и партия с ней разоряется (замер: 4 788 ₽ за 60 смен против
+  // 112 524 ₽ без неё). Возможность остаётся — флаг включается галочкой.
+  progressionMode: false,
   market: true,
   marketRhythm: 'steady',
   level: 'clean',

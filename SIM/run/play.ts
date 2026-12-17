@@ -63,7 +63,10 @@ function parseArgs(argv: readonly string[]): Args {
     shifts,
     seed,
     out: value('out') ?? null,
-    progression: flag('progression'),
+    // Прогрессия выключена по умолчанию: с ней накладные 1 500 ₽ за смену
+  // съедают кассу (замер: 4 788 ₽ за 60 смен против 112 524 ₽ без неё).
+  // Для записи с уровнями её включают флагом `--progression`.
+  progression: flag('progression'),
     rhythm,
     opening: Number(value('opening') ?? '45000'),
     level: (value('level') ?? 'clean') as LevelName,

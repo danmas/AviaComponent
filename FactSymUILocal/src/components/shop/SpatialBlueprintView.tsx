@@ -32,6 +32,13 @@ interface SpatialBlueprintViewProps {
   waitingOrders?: OfficeOrder[];
   stockOrders?: OfficeOrder[];
   partyMode?: boolean;
+  /**
+   * Уровни цеха на текущей минуте — из кадра записи.
+   *
+   * Необязательное: у стенда и у старых записей уровней нет. Тогда карточки не
+   * показывают «Ур.N» вовсе, а не показывают единицу.
+   */
+  levels?: { areas: Record<string, number>; office: number };
 }
 
 interface AreaCoord {
@@ -60,6 +67,7 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
   waitingOrders: waitingCards = [],
   stockOrders: _stockCards = [],
   partyMode = false,
+  levels,
 }) => {
   const [zoom, setZoom] = useState<number>(1);
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -594,6 +602,7 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
                 key={areaSnap.area.areaId}
                 areaSnap={areaSnap}
                 coord={coord}
+                areaLevel={levels?.areas[areaSnap.area.areaId]}
                 isCompact={compactAreas.has(areaSnap.area.areaId)}
                 allTypeIds={allTypeIds}
                 selectedPartId={selectedPartId}
@@ -668,6 +677,13 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
 interface AreaStationCardProps {
   areaSnap: AreaSnapshot;
   coord: AreaCoord;
+  /**
+   * Уровень участка на текущей минуте записи.
+   *
+   * `undefined` означает «в кадре уровней нет» — старые записи и стенд. Тогда
+   * уровень не рисуется: единица вместо отсутствия соврала бы о росте цеха.
+   */
+  areaLevel?: number;
   isCompact: boolean;
   allTypeIds: string[];
   selectedPartId: string | null;
@@ -786,6 +802,7 @@ const CircularPartRing: React.FC<CircularPartRingProps> = ({
 const AreaStationCard: React.FC<AreaStationCardProps> = ({
   areaSnap,
   coord,
+  areaLevel,
   isCompact,
   allTypeIds,
   selectedPartId,
@@ -845,6 +862,14 @@ const AreaStationCard: React.FC<AreaStationCardProps> = ({
           <div className="flex items-center gap-1.5 min-w-0">
             <span className="font-mono text-[10px] text-slate-500">0{area.routeStep}</span>
             <h3 className="text-[11px] font-semibold text-slate-100 truncate">{area.areaName}</h3>
+            {areaLevel !== undefined && areaLevel > 1 && (
+              <span
+                className="text-[10px] font-mono font-semibold text-violet-300 shrink-0"
+                title={`Участок улучшен до уровня ${areaLevel}: станков и людей больше`}
+              >
+                Ур.{areaLevel}
+              </span>
+            )}
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
@@ -1051,6 +1076,14 @@ const AreaStationCard: React.FC<AreaStationCardProps> = ({
           <div className="flex items-center gap-1.5">
             <span className="font-mono text-[10px] text-slate-500">0{area.routeStep}</span>
             <h3 className="text-xs font-semibold text-slate-100 truncate">{area.areaName}</h3>
+            {areaLevel !== undefined && areaLevel > 1 && (
+              <span
+                className="text-[10px] font-mono font-semibold text-violet-300 shrink-0"
+                title={`Участок улучшен до уровня ${areaLevel}: станков и людей больше`}
+              >
+                Ур.{areaLevel}
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-2 mt-0.5 text-[10px] font-mono text-slate-400">
             <span>{area.machineClassLabel ?? 'склад'}</span>

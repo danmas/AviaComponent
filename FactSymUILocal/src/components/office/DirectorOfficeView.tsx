@@ -492,7 +492,10 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
           overlay: 'incoming',
           endless: true,
           market: true,
-          progressionMode: true,
+          // Прогрессия выключена: автоподключение создаёт партию с настройками
+          // по умолчанию, а умолчание теперь без неё. Включение — только через
+          // настройки, где флаг виден и понятен.
+          progressionMode: false,
         });
         const liveOffice = await simApi.getOffice(created.id);
         if (cancelled) return;

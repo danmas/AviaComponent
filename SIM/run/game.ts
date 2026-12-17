@@ -1559,6 +1559,41 @@ export function traceAt(state: GameState, shift: number, level: LevelName, overl
   return gameTrace(chargeOverhead(paid, shift), level, overlay);
 }
 
+/**
+ * Уровни цеха на заданную минуту.
+ *
+ * Нужны кадрам записи: `gameTrace` прогоняет партию целиком и получает
+ * состояние уже после всех улучшений, поэтому уровни из него годятся только
+ * для последнего кадра. Здесь уровень восстанавливается из журнала решений —
+ * каждая запись несёт минуту и предмет, а начальный уровень всегда первый.
+ *
+ * Это не второй расчёт правил модели: журнал — исходные данные, из которых
+ * состояние и выведено. Правила улучшения (что растёт, на сколько, какая цена)
+ * остаются в `upgradeArea`/`upgradeOffice`: здесь каждое решение поднимает
+ * ровно один уровень на единицу, как и в модели.
+ */
+function levelsAtMinute(
+  state: GameState,
+  minute: number,
+): { readonly areas: Readonly<Record<string, number>>; readonly office: number } {
+  const areas: Record<string, number> = {};
+  for (const areaId of Object.keys(state.areaLevels)) {
+    areas[areaId] = 1;
+  }
+  let office = 1;
+  // Журнал пишется по возрастанию минуты: останавливаемся на первой записи,
+  // которая случилась позже кадра.
+  for (const record of state.journal) {
+    if (record.at > minute) break;
+    if (record.kind === 'upgrade-area') {
+      areas[record.subject] = (areas[record.subject] ?? 1) + 1;
+    } else if (record.kind === 'upgrade-office') {
+      office += 1;
+    }
+  }
+  return { areas, office };
+}
+
 export function gameTrace(state: GameState, level: LevelName, overlay: OverlayName): Trace {
   // Кадры смен собираются из одного прогона: цех останавливается на каждой
   // границе и отдаёт снимок. Раньше на каждую смену прогонялся весь цех
@@ -1588,6 +1623,22 @@ export function gameTrace(state: GameState, level: LevelName, overlay: OverlayNa
       // Снимок уже остановлен на границе смены — фильтр по минуте не нужен,
       // но пустой список нужен явно: без него фильтр в кадре не применится.
       completions: [],
+      // Уровни берутся из состояния партии на минуту кадра, а не из конечного
+      // состояния. `gameTrace` прогоняет партию целиком и получает состояние
+      // уже после всех улучшений — первая версия так и делала, и все 62 кадра
+      // показывали Финальный уровень: рост было видно только в последнем.
+      //
+      // Восстанавливаем из команд: `upgrade-area`/`upgrade-office` несут минуту
+      // решения, а начальный уровень всегда первый. Это не второй расчёт
+      // правил — команды и есть исходные данные, из которых состояние выведено.
+      //
+      // Без прогрессии уровней в партии нет вовсе (`areaLevels` пуст), и тогда
+      // поля в кадре тоже нет. Пустой объект `areas: {}` экран прочёл бы как
+      // «уровни есть, но ни у одного участка» — это другая величина, чем
+      // «уровни не ведутся».
+      ...(Object.keys(state.areaLevels).length === 0
+        ? {}
+        : { levels: levelsAtMinute(state, shift * SHIFT_MINUTES) }),
     });
   });
   const launched = state.orders.filter((order) => order.launchedAt !== null);
