@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Settings,
   Activity,
   Bell,
@@ -35,6 +35,8 @@ import { SettingsView, type GameSettings } from './components/settings/SettingsV
 import { GanttFlowView } from './components/shop/GanttFlowView';
 import { MachineDetailModal } from './components/shop/MachineDetailModal';
 import { PartRouteInspector } from './components/shop/PartRouteInspector';
+import { AreaInspector } from './components/shop/AreaInspector';
+import { nextSelection } from './engine/panelSelection';
 import { PlaybackBar } from './components/shop/PlaybackBar';
 import { ModeBadge } from './components/shop/ModeBadge';
 import { ReviewComparisonBar } from './components/shop/ReviewComparisonBar';
@@ -254,6 +256,33 @@ export default function App() {
   const [stockCards, setStockCards] = useState<OfficeOrder[]>([]);
   const [modeNotice, setModeNotice] = useState<string | null>(null);
   const [selectedPartId, setSelectedPartId] = useState<string | null>(null);
+  /**
+   * Выбранный участок для панели подробностей.
+   *
+   * Живёт рядом с `selectedPartId`, но открыта всегда только одна панель: справа
+   * помещается ровно одна. Правило вытеснения — в `nextSelection`, а не в
+   * разметке: два независимых состояния без взаимного сброса дают кадр, в
+   * котором открыты обе панели.
+   */
+  const [selectedAreaId, setSelectedAreaId] = useState<string | null>(null);
+
+  const selectPart = useCallback((partId: string | null) => {
+    const next = nextSelection(
+      { partId: selectedPartId, areaId: selectedAreaId },
+      { kind: 'part', id: partId },
+    );
+    setSelectedPartId(next.partId);
+    setSelectedAreaId(next.areaId);
+  }, [selectedPartId, selectedAreaId]);
+
+  const selectArea = useCallback((areaId: string | null) => {
+    const next = nextSelection(
+      { partId: selectedPartId, areaId: selectedAreaId },
+      { kind: 'area', id: areaId },
+    );
+    setSelectedPartId(next.partId);
+    setSelectedAreaId(next.areaId);
+  }, [selectedPartId, selectedAreaId]);
   const [selectedMachineId, setSelectedMachineId] = useState<string | null>(null);
 
   // Filters & Overlays
@@ -1413,6 +1442,7 @@ export default function App() {
                     stockOrders={stockCards}
                     partyMode={mode === 'party'}
                     levels={levels}
+                    onSelectArea={selectArea}
                   />
                 )}
 
@@ -1449,19 +1479,40 @@ export default function App() {
                 )}
               </div>
 
-              {/* Per-Part Routing Card Drawer */}
+              {/* Правая колонка: одна панель — либо карта детали, либо участок */}
               {selectedPart && (
                 <PartRouteInspector
                   index={timelineIndex}
                   snapshot={snapshot}
                   part={selectedPart}
-                  onClose={() => setSelectedPartId(null)}
+                  onClose={() => selectPart(null)}
                   onSelectMachine={(mid) => setSelectedMachineId(mid)}
                   onJumpToMinute={(m) => {
                     setIsPlaying(false);
                     setMinute(m);
                   }}
-                  onSelectPart={(pid) => setSelectedPartId(pid)}
+                  onSelectPart={(pid) => selectPart(pid)}
+                />
+              )}
+
+              {/*
+                Подробности участка — в той же колонке и в том же месте, что и
+                маршрутная карта. Деталь и участок взаимоисключают друг друга
+                через selectPart/selectArea, поэтому `selectedPart` здесь не
+                проверяется второй раз.
+              */}
+              {!selectedPart && selectedAreaId !== null && (
+                <AreaInspector
+                  areaSnap={snapshot?.areasById.get(selectedAreaId) ?? null}
+                  areaLevel={levels?.areas[selectedAreaId]}
+                  minute={minute}
+                  onClose={() => selectArea(null)}
+                  onSelectPart={(pid) => selectPart(pid)}
+                  onSelectMachine={(mid) => setSelectedMachineId(mid)}
+                  onJumpToMinute={(m) => {
+                    setIsPlaying(false);
+                    setMinute(m);
+                  }}
                 />
               )}
             </div>

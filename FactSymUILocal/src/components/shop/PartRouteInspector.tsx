@@ -44,7 +44,11 @@ export const PartRouteInspector: React.FC<PartRouteInspectorProps> = ({
   );
 
   return (
-    <aside className="w-full xl:w-[390px] shrink-0 border border-slate-800 bg-[#0B101B] flex flex-col max-h-[760px]">
+    <aside
+      className="w-full xl:w-[390px] shrink-0 border border-slate-800 bg-[#0B101B] flex flex-col max-h-[760px]"
+      data-testid="part-route-inspector"
+      data-part-id={part.partId}
+    >
       {/* Header */}
       <div className="flex items-start justify-between gap-2 px-4 py-3 border-b border-slate-800 bg-[#101726]">
         <div className="min-w-0">

@@ -29,6 +29,13 @@ interface SpatialBlueprintViewProps {
   showHeatmap: boolean;
   onSelectPart: (partId: string) => void;
   onSelectMachine: (machineId: string) => void;
+  /**
+   * Открыть подробности участка.
+   *
+   * Вызывается по клику на шапку карточки. Экран гасит маршрутную карту детали:
+   * справа помещается только одна панель.
+   */
+  onSelectArea?: (areaId: string) => void;
   waitingOrders?: OfficeOrder[];
   stockOrders?: OfficeOrder[];
   partyMode?: boolean;
@@ -64,6 +71,7 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
   showHeatmap,
   onSelectPart,
   onSelectMachine,
+  onSelectArea,
   waitingOrders: waitingCards = [],
   stockOrders: _stockCards = [],
   partyMode = false,
@@ -623,6 +631,7 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
                 }}
                 onFocusArea={() => focusOnArea(areaSnap.area.areaId, 1.7)}
                 onToggleCompact={() => toggleAreaCompact(areaSnap.area.areaId)}
+                onOpenArea={() => onSelectArea?.(areaSnap.area.areaId)}
               />
             );
           })}
@@ -695,6 +704,8 @@ interface AreaStationCardProps {
   onSelectMachine: (machineId: string) => void;
   onFocusArea: () => void;
   onToggleCompact: () => void;
+  /** Подробности участка — по клику на шапку карточки. */
+  onOpenArea: () => void;
 }
 
 interface CircularPartRingProps {
@@ -814,6 +825,7 @@ const AreaStationCard: React.FC<AreaStationCardProps> = ({
   onSelectMachine,
   onFocusArea,
   onToggleCompact,
+  onOpenArea,
 }) => {
   const { area } = areaSnap;
   const isWarehouse = area.role === 'warehouse';
@@ -859,7 +871,18 @@ const AreaStationCard: React.FC<AreaStationCardProps> = ({
 
         {/* Compact Header: Name + Occupied/Free state + Expand button */}
         <div className="relative z-10 flex items-center justify-between gap-1.5 px-2.5 py-1.5 border-b border-slate-800/90 bg-[#101726]">
-          <div className="flex items-center gap-1.5 min-w-0">
+          {/*
+            Имя участка — кнопка подробностей. Именно шапка, а не вся карточка:
+            внутри карточки уже есть клики по станкам и деталям, и общий
+            обработчик на контейнере перехватывал бы их.
+          */}
+          <button
+            type="button"
+            onClick={onOpenArea}
+            className="flex items-center gap-1.5 min-w-0 text-left hover:opacity-80 transition-opacity"
+            title={`Подробности участка «${area.areaName}»`}
+            data-testid="area-header-button"
+          >
             <span className="font-mono text-[10px] text-slate-500">0{area.routeStep}</span>
             <h3 className="text-[11px] font-semibold text-slate-100 truncate">{area.areaName}</h3>
             {areaLevel !== undefined && areaLevel > 1 && (
@@ -870,7 +893,7 @@ const AreaStationCard: React.FC<AreaStationCardProps> = ({
                 Ур.{areaLevel}
               </span>
             )}
-          </div>
+          </button>
 
           <div className="flex items-center gap-1.5 shrink-0">
             <span
@@ -1073,7 +1096,13 @@ const AreaStationCard: React.FC<AreaStationCardProps> = ({
       {/* Area Header */}
       <div className="relative z-10 flex items-center justify-between px-3 py-2 border-b border-slate-800/90 bg-[#101726]">
         <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onOpenArea}
+            className="flex items-center gap-1.5 text-left hover:opacity-80 transition-opacity"
+            title={`Подробности участка «${area.areaName}»`}
+            data-testid="area-header-button"
+          >
             <span className="font-mono text-[10px] text-slate-500">0{area.routeStep}</span>
             <h3 className="text-xs font-semibold text-slate-100 truncate">{area.areaName}</h3>
             {areaLevel !== undefined && areaLevel > 1 && (
@@ -1084,7 +1113,7 @@ const AreaStationCard: React.FC<AreaStationCardProps> = ({
                 Ур.{areaLevel}
               </span>
             )}
-          </div>
+          </button>
           <div className="flex items-center gap-2 mt-0.5 text-[10px] font-mono text-slate-400">
             <span>{area.machineClassLabel ?? 'склад'}</span>
             {area.decidesFitness && <span className="text-cyan-400">· годность</span>}
