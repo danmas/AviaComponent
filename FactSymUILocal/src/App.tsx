@@ -209,12 +209,12 @@ export default function App() {
       partTypes: LoadedDataset['partTypes'];
       prices: LoadedDataset['prices'];
     };
-    /** Партия игрока грузится по требованию: файл на 19 МБ, при старте не нужен. */
+    /** Партия игрока грузится по требованию: файл на 6.6 МБ, при старте не нужен. */
     loadPlayerFilm: () => Promise<LoadedDataset>;
   } | null>(null);
   const [dataset, setDataset] = useState<LoadedDataset | null>(null);
   const [activeDatasetKey, setActiveDatasetKey] = useState<'trace' | 'film' | 'player' | 'custom'>('trace');
-  /** Идёт загрузка партии игрока: файл на 19 МБ, поэтому кнопка показывает ожидание. */
+  /** Идёт загрузка партии игрока: файл на 6.6 МБ, поэтому кнопка показывает ожидание. */
   const [playerLoading, setPlayerLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -692,7 +692,7 @@ export default function App() {
     setSelectedMachineId(null);
 
     if (key === 'player') {
-      // Файл на 19 МБ: грузим по клику, а не при старте экрана. Ошибку
+      // Файл на 6.6 МБ: грузим по клику, а не при старте экрана. Ошибку
       // показываем текстом, а не молчанием — иначе кнопка выглядит сломанной.
       setPlayerLoading(true);
       try {

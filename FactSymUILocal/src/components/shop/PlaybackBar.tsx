@@ -3,6 +3,7 @@ import { FastForward, Pause, Play, Rewind, Upload } from 'lucide-react';
 import type { PlayMode } from '../../types/sim';
 import type { TimelineIndex } from '../../engine/replayEngine';
 import { formatMinuteLabel } from '../../engine/replayEngine';
+import { playerButtonLabel, playerButtonTitle } from '../../engine/datasetLabels';
 
 export interface SpeedPreset {
   label: string;
@@ -23,7 +24,7 @@ interface PlaybackBarProps {
   isPlaying: boolean;
   speedMinutesPerSec: number;
   activeDatasetKey: 'trace' | 'film' | 'player' | 'custom';
-  /** Идёт загрузка партии игрока: файл на 19 МБ, кнопка показывает ожидание. */
+  /** Идёт загрузка партии игрока: файл на 6.6 МБ, кнопка показывает ожидание. */
   playerLoading: boolean;
   /**
    * Режим экрана. В `party` проигрывателя нет: остаются показание минуты и
@@ -183,14 +184,28 @@ export const PlaybackBar: React.FC<PlaybackBarProps> = ({
               type="button"
               onClick={() => onSelectBundledDataset('player')}
               disabled={playerLoading}
-              title="Партия, сыгранная игроком: 100 смен, 267 заказов"
+              /*
+                Смены и заказы считаются из открытой записи: в подписи стояло
+                «100 смен, 267 заказов» при 62 сменах и 116 заказах в файле.
+              */
+              title={playerButtonTitle({
+                activeDatasetKey,
+                playerLoading,
+                shiftCount: index.shiftCount,
+                orderCount: index.orders.size,
+              })}
               className={`px-2 py-1 text-[10px] font-mono leading-none border transition-colors ${
                 activeDatasetKey === 'player'
                   ? 'border-cyan-400 bg-cyan-500/15 text-cyan-200'
                   : 'border-slate-800 bg-[#07090F] text-slate-400 hover:text-slate-200'
               } ${playerLoading ? 'opacity-50 cursor-wait' : ''}`}
             >
-              {playerLoading ? 'FILM-PLAYER …' : 'FILM-PLAYER (игрок, 100 смен)'}
+              {playerButtonLabel({
+                activeDatasetKey,
+                playerLoading,
+                shiftCount: index.shiftCount,
+                orderCount: index.orders.size,
+              })}
             </button>
             <label className="px-2 py-1 text-[10px] font-mono leading-none border border-slate-700 bg-[#0D1322] text-slate-200 hover:border-cyan-400 cursor-pointer inline-flex items-center gap-1 transition-colors">
               <Upload className="w-3 h-3 text-cyan-400" />
