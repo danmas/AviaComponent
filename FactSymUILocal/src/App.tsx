@@ -48,6 +48,7 @@ import {
   type WhatIfExtraCapacity,
 } from './engine/analyticsEngine';
 import { buildTimelineIndex, computeShopSnapshotAt } from './engine/replayEngine';
+import { buildLevelGrowth, levelAtMinute, growthLabel } from './engine/levelGrowth';
 import { sounds, setVolume as applySoundVolume } from './utils/gameSounds';
 import type {
   AlertItem,
@@ -616,6 +617,25 @@ export default function App() {
     }
     return picked.levels;
   }, [dataset, minute]);
+
+  /**
+   * История роста уровней — из тех же кадров, что и `levels`.
+   *
+   * Считается один раз на запись, а не на каждую минуту: ступени роста от
+   * перемотки не меняются, и пересобирать их 62 раза на фильм незачем.
+   */
+  const levelGrowth = useMemo(
+    () => (dataset ? buildLevelGrowth(dataset.traceFrames) : undefined),
+    [dataset],
+  );
+
+  /** Уровень выбранного участка вместе с моментом роста — для подписи на панели. */
+  const selectedAreaLevel = useMemo(() => {
+    if (levelGrowth === undefined || selectedAreaId === null) return undefined;
+    // Запасной уровень — из текущего кадра: если истории нет (запись без уровней),
+    // цифру всё равно покажем, но без подписи роста.
+    return levelAtMinute(levelGrowth, selectedAreaId, minute, levels?.areas[selectedAreaId]);
+  }, [levelGrowth, selectedAreaId, minute, levels]);
 
   const analytics = useMemo(() => {
     if (!timelineIndex || !snapshot) return null;
@@ -1505,6 +1525,7 @@ export default function App() {
                 <AreaInspector
                   areaSnap={snapshot?.areasById.get(selectedAreaId) ?? null}
                   areaLevel={levels?.areas[selectedAreaId]}
+                  areaGrowthLabel={growthLabel(selectedAreaLevel)}
                   minute={minute}
                   onClose={() => selectArea(null)}
                   onSelectPart={(pid) => selectPart(pid)}

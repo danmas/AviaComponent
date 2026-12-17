@@ -23,6 +23,11 @@ interface AreaInspectorProps {
    * Тогда уровень не рисуется: единица вместо отсутствия соврала бы.
    */
   areaLevel?: number;
+  /**
+   * Подпись роста уровня («Ур.3 → Ур.4 с 24-й смены»). `null` — роста не было,
+   * подписывать нечего: цифра уровня тогда говорит всё, что известно.
+   */
+  areaGrowthLabel?: string | null;
   onClose: () => void;
   onSelectPart: (partId: string) => void;
   onSelectMachine: (machineId: string) => void;
@@ -42,6 +47,7 @@ interface AreaInspectorProps {
 export const AreaInspector: React.FC<AreaInspectorProps> = ({
   areaSnap,
   areaLevel,
+  areaGrowthLabel,
   onClose,
   onSelectPart,
   onSelectMachine,
@@ -108,6 +114,20 @@ export const AreaInspector: React.FC<AreaInspectorProps> = ({
                 title={`Участок улучшен до уровня ${areaLevel}`}
               >
                 Ур.{areaLevel}
+              </span>
+            )}
+            {/*
+              Момент роста рядом с цифрой. Без него «всегда был Ур.3» и «вырос на
+              24-й смене» выглядят одинаково — а это разные положения дел.
+              Подписи нет, когда уровень не менялся: место не занимаем впустую.
+            */}
+            {areaGrowthLabel !== null && areaGrowthLabel !== undefined && (
+              <span
+                className="text-[10px] font-mono text-emerald-300/90 shrink-0"
+                data-testid="area-growth-label"
+                title="Уровень участка вырос по ходу партии"
+              >
+                ↑ {areaGrowthLabel}
               </span>
             )}
           </div>
