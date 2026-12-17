@@ -1084,6 +1084,8 @@ export default function App() {
                 }}
                 onOpenGallery={() => setMachineGalleryOpen(true)}
                 partyMode={mode === 'party'}
+                playbackMinute={minute}
+                playbackMode={mode === 'record'}
                 clock={partyClock}
                 clockBusy={clockBusy}
                 onToggleClock={() => void handleTogglePartyClock()}

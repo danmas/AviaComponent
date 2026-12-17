@@ -37,6 +37,11 @@ import type { MachineTier } from '../../utils/gameAssets';
 import { formatRubles } from '../../utils/visualTokens';
 import { sounds } from '../../utils/gameSounds';
 import { marketRhythmLabel } from '../settings/SettingsView';
+import {
+  buildOfficeTimeline,
+  officeAtMinute,
+  type OfficeAtMinute,
+} from '../../engine/officePlayback';
 import { GameDirectorDeskPresentation } from './GameDirectorDeskPresentation';
 import { type GameToastItem, type ToastKind } from './GameToasts';
 
@@ -57,6 +62,20 @@ interface DirectorOfficeViewProps {
    * следом: минутой владеет проигрыватель, а партия стоит на паузе.
    */
   partyMode: boolean;
+  /**
+   * Минута проигрывателя записи. В режиме записи ею владеет он, а не кабинет.
+   *
+   * `undefined` — кабинет в живом режиме: время идёт своими часами, состояние
+   * приходит с сервера.
+   */
+  playbackMinute?: number;
+  /**
+   * Открыта запись, а не живая партия.
+   *
+   * В этом режиме кабинет читает фильм на минуту проигрывателя: заказы, журнал
+   * и деньги берутся из записанного, а не из синтетической партии каталога.
+   */
+  playbackMode?: boolean;
   /** Подтверждённое состояние часов партии. Опрашивает их экран, не кабинет. */
   clock: ClockState | null;
   /** Часы заняты запросом: кнопка времени не принимает нажатий. */
@@ -270,6 +289,8 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
   onLiveDatasetLoaded,
   onOpenGallery,
   partyMode,
+  playbackMinute,
+  playbackMode = false,
   clock,
   clockBusy,
   onToggleClock,
@@ -281,6 +302,128 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
   onToast,
 }) => {
   const [office, setOffice] = useState<OfficeState>(() => buildInitialOfflineOffice(dataset));
+
+  /**
+   * Слепок записи, не зависящий от минуты: заказы, решения, лента.
+   *
+   * Собирается один раз на фильм — иначе каждая перемотка пересобирала бы всё
+   * заново.
+   */
+  const playbackTimeline = useMemo(
+    () => (playbackMode ? buildOfficeTimeline(dataset) : null),
+    [dataset, playbackMode],
+  );
+
+  /**
+   * Состояние кабинета на минуту проигрывателя.
+   *
+   * В живом режиме `null`: там состояние идёт с сервера, и подменять его
+   * записью нельзя.
+   */
+  const playbackOffice: OfficeAtMinute | null = useMemo(() => {
+    if (playbackTimeline === null) return null;
+    return officeAtMinute(playbackTimeline, playbackMinute ?? 0);
+  }, [playbackTimeline, playbackMinute]);
+
+  /**
+   * Состояние для показа.
+   *
+   * В живом режиме — обычное `office` с сервера. В режиме записи — собранное из
+   * фильма на минуту проигрывателя. Подменяем только то, что читает отрисовка;
+   * действия (`setOffice`) в записи недоступны, потому что партия на паузе.
+   */
+  const playbackShown: OfficeState | null = useMemo(() => {
+    if (playbackOffice === null) return null;
+    const view = playbackOffice;
+
+    // Уровни и загрузка берутся из кадров записи: последний кадр, чья минута не
+    // больше текущей. Уровень держится до следующего улучшения, поэтому
+    // «последний пройденный» и есть верный.
+    const frames = dataset.traceFrames ?? [];
+    let frame = null as (typeof frames)[number] | null;
+    for (const candidate of frames) {
+      if (candidate.at <= view.minute) frame = candidate;
+      else break;
+    }
+    const levelsNow = frame?.levels;
+    // Загрузка участка — доля занятых станков. В кадре у станка есть `busy`, а
+    // не `load`: считать из него и есть единственный доступный способ.
+    const busyByArea = new Map<string, { busy: number; total: number }>();
+    for (const machine of frame?.machines ?? []) {
+      const areaId = machine.id.replace(/-\d+$/, '');
+      const entry = busyByArea.get(areaId) ?? { busy: 0, total: 0 };
+      entry.total += 1;
+      if (machine.busy) entry.busy += 1;
+      busyByArea.set(areaId, entry);
+    }
+    const loadByArea = new Map<string, number>();
+    for (const [areaId, entry] of busyByArea) {
+      loadByArea.set(areaId, entry.total === 0 ? 0 : entry.busy / entry.total);
+    }
+    return {
+      ...office,
+      shift: view.shift,
+      minute: view.minute,
+      // Предложения витрины в записи не записаны: они синтетические из
+      // каталога (десять выдуманных `offer-1…offer-10`). Показывать их рядом с
+      // настоящими заказами значило бы смешать запись с вымыслом.
+      offers: [],
+      purchases: [],
+      // Горизонт из записи: кабинет писал «12» на записи в 62 смены.
+      horizonShifts: playbackTimeline?.horizonShifts ?? office.horizonShifts,
+      money: {
+        // `null` в ленте означает «финансов не записывали». Показываем прочерк
+        // отдельно, а здесь оставляем ноль, чтобы арифметика не падала.
+        balance: view.money.balance ?? 0,
+        income: view.money.income,
+        expense: view.money.expense,
+      },
+      journal: view.journal.map((line) => ({
+        at: line.at,
+        shift: Math.floor(line.at / (playbackTimeline?.shiftMinutes ?? 720)),
+        type: line.kind,
+        summary: line.summary,
+        action: line.summary,
+        consequence:
+          line.amount === null ? undefined : `${line.amount >= 0 ? '+' : ''}${line.amount} ₽`,
+      })),
+      // Участки в записи: уровень из кадров записи, загрузка из кадров. Раньше
+      // кабинет показывал «Ур.1» и 0% на любой минуте — синтетика из каталога.
+      areas: office.areas.map((area) => ({
+        ...area,
+        level: levelsNow?.areas[area.areaId] ?? area.level,
+        load: loadByArea.get(area.areaId) ?? area.load,
+        coverage: loadByArea.has(area.areaId) ? 1 : area.coverage,
+      })),
+      officeLevel: levelsNow?.office ?? office.officeLevel,
+      // Заказы записи в форме кабинета: показываем взятые и невзятые, с
+      // состоянием и сроком.
+      orders: view.orders.map((order) => ({
+        id: order.id,
+        phase: order.launched ? 'launched' : order.taken ? 'taken' : 'taken',
+        phaseLabel: order.launched ? 'в цехе' : order.taken ? 'в работе' : 'не взят',
+        term: 'mid',
+        termLabel: order.due === null ? '—' : `${order.due} мин`,
+        risky: false,
+        payment: 0,
+        due: order.due,
+        paid: 0,
+        result: 0,
+        material: 0,
+        launchBlocked: null,
+        lines: order.typeIds.map((typeId) => ({ typeId, pieces: order.pieces })),
+        batchIds: [],
+      })),
+    };
+  }, [office, playbackOffice, playbackTimeline]);
+
+  /**
+   * Действующее состояние для отрисовки: запись, если она открыта, иначе живое.
+   *
+   * Отдельной переменной, а не тернарником в каждом месте: отрисовка читает
+   * `shown`, и одно место решает, откуда берутся данные.
+   */
+  const shown: OfficeState = playbackShown ?? office;
   const [scenarios, setScenarios] = useState<ScenarioSummary[]>([]);
   const [liveSessionId, setLiveSessionId] = useState<string | null>(null);
   // Сессия, для которой цех уже получил первый снимок: повторные синхронизации
@@ -340,7 +483,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
   // Готовность и оплата приходят не от кнопки, а от часов. Первый снимок
   // только запоминаем, иначе тосты всплывут на всю историю сразу.
   useEffect(() => {
-    const journalKeys = office.journal.map((row) => `${row.at}|${row.action ?? ''}|${row.consequence ?? row.summary ?? ''}`);
+    const journalKeys = shown.journal.map((row) => `${row.at}|${row.action ?? ''}|${row.consequence ?? row.summary ?? ''}`);
     const waitingIds = (office.warehouse.orders ?? [])
       .filter((row): row is Exclude<typeof row, string> => typeof row !== 'string' && row.waiting > 0)
       .map((row) => row.orderId);
@@ -350,7 +493,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
       primed.current = true;
       return;
     }
-    for (const row of office.journal) {
+    for (const row of shown.journal) {
       const key = `${row.at}|${row.action ?? ''}|${row.consequence ?? row.summary ?? ''}`;
       if (seenJournal.current.has(key)) continue;
       seenJournal.current.add(key);
@@ -363,7 +506,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
       if (typeof row === 'string' || row.waiting <= 0) continue;
       if (seenWaiting.current.has(row.orderId)) continue;
       seenWaiting.current.add(row.orderId);
-      const order = office.orders.find((item) => item.id === row.orderId);
+      const order = shown.orders.find((item) => item.id === row.orderId);
       pushToast(
         'ready',
         'Ждёт покупателя',
@@ -371,7 +514,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
         order?.lines,
       );
     }
-  }, [office.journal, office.warehouse, office.orders]);
+  }, [shown.journal, office.warehouse, shown.orders]);
 
   // Названия типов деталей — для диорамы кабинета: она подписывает состав заказа
   // человеческими именами, а не идентификаторами `Т-Ф-Сл-К`.
@@ -645,7 +788,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
   }, [liveSessionId, partyMode, syncLiveRef]);
 
   const syncLiveTraceToShop = async (sessionId: string, minute?: number) => {
-    const at = minute ?? clockRef.current?.minute ?? office.minute;
+    const at = minute ?? clockRef.current?.minute ?? shown.minute;
     const gen = ++syncGenRef.current;
     try {
       const [catalog, trace] = await Promise.all([
@@ -726,9 +869,9 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
           type: 'take',
           offerId: offer.id,
           ...(isMarketLot ? {} : { term: effectiveTermKind }),
-          at: office.minute,
+          at: shown.minute,
         });
-        setOffice({ ...nextOffice, horizonShifts: office.horizonShifts });
+        setOffice({ ...nextOffice, horizonShifts: shown.horizonShifts });
         setSelectedOfferId((prev) => (prev === offer.id ? null : prev));
         setDecisionMadeThisShift(true);
         pushToast('accept', 'Заказ принят', `${offer.id}: ${formatRubles(term.payment)}`, offer.lines);
@@ -742,7 +885,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
       return;
     }
 
-    const dueMinute = office.minute + term.shifts * 720;
+    const dueMinute = shown.minute + term.shifts * 720;
     const newOrder: OfficeOrder = {
       id: offer.id,
       phase: 'taken',
@@ -756,8 +899,8 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
       result: 0,
       material: offer.material,
       launchBlocked:
-        office.money.balance < offer.material
-          ? `Запуск отклонён: материал стоит ${offer.material}, на счёте ${office.money.balance}.`
+        shown.money.balance < offer.material
+          ? `Запуск отклонён: материал стоит ${offer.material}, на счёте ${shown.money.balance}.`
           : null,
       lines: offer.lines,
     };
@@ -788,9 +931,9 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
         const nextOffice = await simApi.postOfficeDecision(liveSessionId, {
           type: 'reject',
           offerId: offer.id,
-          at: office.minute,
+          at: shown.minute,
         });
-        setOffice({ ...nextOffice, horizonShifts: office.horizonShifts });
+        setOffice({ ...nextOffice, horizonShifts: shown.horizonShifts });
         setSelectedOfferId((prev) => (prev === offer.id ? null : prev));
       } catch (err) {
         setApiStatusMsg(err instanceof Error ? err.message : 'Ошибка отклонения');
@@ -823,9 +966,9 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
         const nextOffice = await simApi.postOfficeDecision(liveSessionId, {
           type: 'launch',
           orderId: order.id,
-          at: office.minute,
+          at: shown.minute,
         });
-        setOffice({ ...nextOffice, horizonShifts: office.horizonShifts });
+        setOffice({ ...nextOffice, horizonShifts: shown.horizonShifts });
         await syncLiveTraceToShop(liveSessionId);
         setDecisionMadeThisShift(true);
         pushToast('launch', 'Запущен в цех', `${order.id}: материал ${formatRubles(order.material)}`, order.lines);
@@ -843,8 +986,8 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
       return;
     }
 
-    if (office.money.balance < order.material) {
-      const message = `Запуск отклонён: материал стоит ${order.material}, на счёте ${office.money.balance}.`;
+    if (shown.money.balance < order.material) {
+      const message = `Запуск отклонён: материал стоит ${order.material}, на счёте ${shown.money.balance}.`;
       setApiStatusMsg(message);
       pushToast('refuse', 'Не вышло', message, order.lines);
       setOffice((prev) => ({
@@ -924,9 +1067,9 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
           type: 'buy',
           areaId: item.areaId,
           typeId: item.typeId,
-          at: office.minute,
+          at: shown.minute,
         });
-        setOffice({ ...nextOffice, horizonShifts: office.horizonShifts });
+        setOffice({ ...nextOffice, horizonShifts: shown.horizonShifts });
         setDecisionMadeThisShift(true);
         await syncLiveTraceToShop(liveSessionId, nextOffice.minute);
       } catch (err) {
@@ -937,7 +1080,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
       return;
     }
 
-    if (office.money.balance < item.price) {
+    if (shown.money.balance < item.price) {
       setApiStatusMsg(
         `Недостаточно средств для покупки «${label}»: требуется ${formatRubles(item.price)}.`
       );
@@ -990,9 +1133,9 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
       const nextOffice = await simApi.postOfficeDecision(liveSessionId, {
         type: 'upgrade-area',
         areaId,
-        at: office.minute,
+        at: shown.minute,
       });
-      setOffice({ ...nextOffice, horizonShifts: office.horizonShifts });
+      setOffice({ ...nextOffice, horizonShifts: shown.horizonShifts });
       const raised = nextOffice.areas.find((area) => area.areaId === areaId)?.level;
       if (raised !== undefined && raised >= 1 && raised <= 5) {
         onChangeAreaTier?.(areaId, raised as MachineTier);
@@ -1014,9 +1157,9 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
     try {
       const nextOffice = await simApi.postOfficeDecision(liveSessionId, {
         type: 'upgrade-office',
-        at: office.minute,
+        at: shown.minute,
       });
-      setOffice({ ...nextOffice, horizonShifts: office.horizonShifts });
+      setOffice({ ...nextOffice, horizonShifts: shown.horizonShifts });
       const nextLevel = nextOffice.officeLevel;
       if (nextLevel !== undefined && nextLevel >= 1 && nextLevel <= 5) {
         onChangeOfficeTier?.(nextLevel as MachineTier);
@@ -1103,7 +1246,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
         // расходится, когда партия шагнула внутрь смены.
         setOffice({
           ...nextOffice,
-          horizonShifts: office.horizonShifts,
+          horizonShifts: shown.horizonShifts,
         });
         await syncLiveTraceToShop(liveSessionId);
         setDecisionMadeThisShift(true);
@@ -1115,8 +1258,8 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
       return;
     }
 
-    const horizon = office.horizonShifts ?? 12;
-    if (office.shift >= horizon) {
+    const horizon = shown.horizonShifts ?? 12;
+    if (shown.shift >= horizon) {
       setApiStatusMsg(`Сессия дошла до последней смены горизонта (${horizon} смен).`);
       return;
     }
@@ -1199,7 +1342,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
   };
 
   const handleRewind = async () => {
-    if (office.journal.length === 0) {
+    if (shown.journal.length === 0) {
       setApiStatusMsg('Переигрывать нечего: решений ещё нет.');
       return;
     }
@@ -1208,7 +1351,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
       setApiBusy(true);
       try {
         const res = await simApi.rewindSession(liveSessionId, 0);
-        setOffice({ ...res.office, minute: res.cutoff, horizonShifts: office.horizonShifts });
+        setOffice({ ...res.office, minute: res.cutoff, horizonShifts: shown.horizonShifts });
         setScenarios(Array.isArray(res.scenarios) ? res.scenarios : []);
         setSelectedOfferId(null);
         setApiStatusMsg(`Откат к мин. ${res.cutoff} выполнен.`);
@@ -1221,14 +1364,14 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
     }
 
     const sc: ScenarioSummary = {
-      id: `sc-${scenarios.length + 1}-${office.minute}`,
-      name: `до отката, смена ${office.shift + 1}`,
+      id: `sc-${scenarios.length + 1}-${shown.minute}`,
+      name: `до отката, смена ${shown.shift + 1}`,
       createdAt: new Date().toISOString(),
-      cutoff: office.minute,
-      dropped: office.journal.length,
+      cutoff: shown.minute,
+      dropped: shown.journal.length,
       kept: 0,
-      orders: office.orders.length,
-      outcome: office.outcome ?? { balance: office.money.balance, onTime: 0, missed: 0, penalties: 0 },
+      orders: shown.orders.length,
+      outcome: office.outcome ?? { balance: shown.money.balance, onTime: 0, missed: 0, penalties: 0 },
     };
     setScenarios((prev) => [sc, ...prev].slice(0, 20));
     setOffice(buildInitialOfflineOffice(dataset));
@@ -1247,7 +1390,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
       ? Math.round(office.warehouse.filled * 100)
       : Math.round(office.warehouse.filled);
 
-  const isAnyMarketOffer = office.offers.some((o) => o.term !== undefined || o.expiresAt !== undefined);
+  const isAnyMarketOffer = shown.offers.some((o) => o.term !== undefined || o.expiresAt !== undefined);
 
   const allTypeIds = useMemo(
     () => dataset.partTypes.map((pt) => pt.id),
@@ -1311,11 +1454,11 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
             <Coins className="w-4 h-4 text-cyan-400" />
           </div>
           <div className="text-2xl font-mono font-bold tabular-nums text-white mt-1.5">
-            {formatRubles(office.money.balance)}
+            {formatRubles(shown.money.balance)}
           </div>
           <div className="flex items-center gap-3 mt-1 text-[11px] font-mono tabular-nums text-slate-400">
-            <span>Приход: {formatRubles(office.money.income)}</span>
-            <span>Расход: {formatRubles(office.money.expense)}</span>
+            <span>Приход: {formatRubles(shown.money.income)}</span>
+            <span>Расход: {formatRubles(shown.money.expense)}</span>
           </div>
         </div>
 
@@ -1325,18 +1468,25 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
             <Briefcase className="w-4 h-4 text-sky-400" />
           </div>
           <div className="text-2xl font-mono font-bold tabular-nums text-slate-100 mt-1.5">
-            Смена {(clock?.currentShift ?? office.shift) + 1}{' '}
+            Смена {(playbackMode ? shown.shift : (clock?.currentShift ?? shown.shift)) + 1}{' '}
             <span className="text-sm font-normal text-slate-500">
-              / {clock?.horizonShifts ?? office.horizonShifts ?? 12}
+              /{' '}
+              {playbackMode
+                ? shown.horizonShifts ?? 12
+                : (clock?.horizonShifts ?? shown.horizonShifts ?? 12)}
             </span>
           </div>
           <div className="text-[11px] font-mono tabular-nums text-slate-400 mt-1">
-            {clock ? (
+            {playbackMode ? (
+              // В записи минутой владеет проигрыватель: часы партии к ней
+              // отношения не имеют, и брать их смену значило бы врать.
+              <>Минута {shown.minute} · по записи</>
+            ) : clock ? (
               <>
                 Минута {clock.minute} · {clock.running ? 'время идёт' : 'пауза'}
               </>
             ) : (
-              <>Минута {office.minute} · шаг вперёд +720 мин</>
+              <>Минута {shown.minute} · шаг вперёд +720 мин</>
             )}
           </div>
         </div>
@@ -1479,7 +1629,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
         </div>
         <button
           type="button"
-          onClick={() => onOpenShopReview(office.minute > 0 ? office.minute : undefined)}
+          onClick={() => onOpenShopReview(shown.minute > 0 ? shown.minute : undefined)}
           className="px-3.5 py-1.5 text-xs font-mono font-semibold border border-cyan-400 bg-cyan-500/20 text-cyan-200 hover:bg-cyan-500/30 transition-colors inline-flex items-center gap-1.5 shrink-0"
         >
           {decisionMadeThisShift ? 'Открыть разбор смены в цехе' : 'Перейти к разбору цеха'}
@@ -1497,10 +1647,10 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
             {office.overheadOn && (
               <span>Кабинет ур.{office.officeLevel} · накладные {(office.overheadDebt ?? 0) > 0 ? `долг ${office.overheadDebt} ₽` : 'нет долга'}</span>
             )}
-            <span>Касса {office.money.balance.toLocaleString('ru-RU')} ₽</span>
-            {office.money.income > 0 && office.money.balance < office.money.income && (
+            <span>Касса {shown.money.balance.toLocaleString('ru-RU')} ₽</span>
+            {shown.money.income > 0 && shown.money.balance < shown.money.income && (
               <span className="text-cyan-300" title="Материал запущенных заказов ещё не вернулся оплатой">
-                деньги в цехе: {office.orders.filter(o => o.phase === 'launched').reduce((s, o) => s + (o.material ?? 0), 0).toLocaleString('ru-RU')} ₽
+                деньги в цехе: {shown.orders.filter(o => o.phase === 'launched').reduce((s, o) => s + (o.material ?? 0), 0).toLocaleString('ru-RU')} ₽
               </span>
             )}
           </div>
@@ -1594,8 +1744,8 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
             <div>
               <h2 className="text-sm font-semibold text-slate-100">
                 {isAnyMarketOffer
-                  ? `Рынок заказов — входящие лоты (${office.offers.length})`
-                  : `Входящие предложения заказов (${office.offers.length})`}
+                  ? `Рынок заказов — входящие лоты (${shown.offers.length})`
+                  : `Входящие предложения заказов (${shown.offers.length})`}
               </h2>
               {office.marketRhythm !== undefined && (
                 <p className="text-xs font-mono text-cyan-300/90">
@@ -1609,7 +1759,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
           </div>
 
           <div className="divide-y divide-slate-800/80 max-h-[680px] overflow-y-auto">
-            {office.offers.length === 0 ? (
+            {shown.offers.length === 0 ? (
               <div className="p-8 text-center text-xs font-mono text-slate-500">
                 {office.nextWaveMinute !== null && office.nextWaveMinute !== undefined ? (
                   <>
@@ -1625,7 +1775,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
                   : 'Все предложения текущего пакета обработаны. Перейдите к следующей смене.'}
               </div>
             ) : (
-              office.offers.map((offer) => {
+              shown.offers.map((offer) => {
                 const isExpanded = selectedOfferId === offer.id;
                 const isMarketLot = offer.term !== undefined;
                 const totalPieces = offer.lines.reduce((sum, l) => sum + l.pieces, 0);
@@ -1634,10 +1784,10 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
                   : (selectedTermByOffer[offer.id] ?? offer.terms[1]?.kind ?? offer.terms[0]?.kind ?? 'mid');
                 const activeTerm =
                   offer.terms.find((t) => t.kind === chosenTermKind) ?? offer.terms[0];
-                const materialShortfall = Math.max(0, offer.material - office.money.balance);
+                const materialShortfall = Math.max(0, offer.material - shown.money.balance);
                 const remainingShifts =
                   offer.expiresAt !== undefined
-                    ? Math.max(0, Math.ceil((offer.expiresAt - office.minute) / 720))
+                    ? Math.max(0, Math.ceil((offer.expiresAt - shown.minute) / 720))
                     : null;
                 const complexityBadge = offer.complexity ? COMPLEXITY_META[offer.complexity] : null;
                 const penalty = activeTerm ? Math.round(activeTerm.payment * 0.6) : 0;
@@ -1806,7 +1956,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
                                       {t.label}
                                     </span>
                                     <span className="text-slate-300 tabular-nums">
-                                      {t.shifts} см. (до мин. {office.minute + t.shifts * 720})
+                                      {t.shifts} см. (до мин. {shown.minute + t.shifts * 720})
                                     </span>
                                   </div>
                                   <div className="mt-1.5 flex items-baseline justify-between font-mono tabular-nums">
@@ -1849,7 +1999,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
                             <div className="text-slate-100 font-bold mt-0.5">
                               {offer.expiresAt !== undefined
                                 ? `мин. ${offer.expiresAt}`
-                                : formatRubles(office.money.balance - offer.material)}
+                                : formatRubles(shown.money.balance - offer.material)}
                             </div>
                           </div>
                         </div>
@@ -1869,7 +2019,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
                                 <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                                 <span>
                                   На запуск сейчас не хватает {formatRubles(materialShortfall)} (материал{' '}
-                                  {formatRubles(offer.material)}, на счёте {formatRubles(office.money.balance)}).
+                                  {formatRubles(offer.material)}, на счёте {formatRubles(shown.money.balance)}).
                                   Заказ можно взять в портфель и запустить после поступлений.
                                 </span>
                               </div>
@@ -1912,22 +2062,22 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
           <div className="border border-slate-800 bg-[#0B101B]">
             <div className="px-4 py-3 border-b border-slate-800 bg-[#101726]">
               <h2 className="text-sm font-semibold text-slate-100">
-                Портфель принятых заказов ({office.orders.length})
+                Портфель принятых заказов ({shown.orders.length})
               </h2>
             </div>
             <div className="divide-y divide-slate-800/80 max-h-[320px] overflow-y-auto">
-              {office.orders.length === 0 ? (
+              {shown.orders.length === 0 ? (
                 <div className="p-5 text-xs font-mono text-slate-500 text-center">
                   Откройте предложение слева, проверьте детали и нажмите «Принять заказ».
                 </div>
               ) : (
-                office.orders.map((ord) => {
+                shown.orders.map((ord) => {
                   const isTaken = ord.phase === 'taken';
-                  const deficit = Math.max(0, ord.material - office.money.balance);
+                  const deficit = Math.max(0, ord.material - shown.money.balance);
                   const refusalText = isTaken
                     ? (ord.launchBlocked ??
                       (deficit > 0
-                        ? `Запуск отклонён: материал стоит ${ord.material}, на счёте ${office.money.balance}.`
+                        ? `Запуск отклонён: материал стоит ${ord.material}, на счёте ${shown.money.balance}.`
                         : null))
                     : null;
                   const isDone = ord.phase === 'done' || ord.phase === 'paid';
@@ -2012,12 +2162,12 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
                 {office.officeUpgradePrice != null && (
                   <button
                     type="button"
-                    disabled={office.money.balance < office.officeUpgradePrice}
+                    disabled={shown.money.balance < office.officeUpgradePrice}
                     onClick={() => {
                       if (!liveSessionId) return;
                       void simApi.postOfficeDecision(liveSessionId, {
                         type: 'upgrade-office',
-                        at: office.minute,
+                        at: shown.minute,
                       }).then(() => simApi.getOffice(liveSessionId).then(setOffice));
                     }}
                     className="ml-1 text-[10px] text-cyan-300 hover:text-cyan-100 disabled:opacity-40"
@@ -2034,7 +2184,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
               </span>
             </div>
             <div className="p-3.5 grid grid-cols-2 gap-2">
-              {office.areas.map((a) => {
+              {shown.areas.map((a) => {
                 const loadPct = a.loadPct ?? Math.round((a.load ?? 0) * 100);
                 return (
                   <div
@@ -2050,13 +2200,13 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
                         {a.upgradePrice != null && (
                           <button
                             type="button"
-                            disabled={office.money.balance < a.upgradePrice}
+                            disabled={shown.money.balance < a.upgradePrice}
                             onClick={() => {
                               if (!liveSessionId) return;
                               void simApi.postOfficeDecision(liveSessionId, {
                                 type: 'upgrade-area',
                                 areaId: a.areaId,
-                                at: office.minute,
+                                at: shown.minute,
                               }).then(() => simApi.getOffice(liveSessionId).then(setOffice));
                             }}
                             className="ml-1.5 text-[10px] text-cyan-300 hover:text-cyan-100 disabled:opacity-40 disabled:cursor-not-allowed"
@@ -2094,8 +2244,8 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
               </h2>
             </div>
             <div className="divide-y divide-slate-800/70">
-              {office.purchases.map((item) => {
-                const canAfford = office.money.balance >= item.price;
+              {shown.purchases.map((item) => {
+                const canAfford = shown.money.balance >= item.price;
                 const label = item.name ?? item.typeName ?? item.typeId;
                 return (
                   <div
@@ -2132,7 +2282,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
             <div className="px-4 py-2.5 border-b border-slate-800 bg-[#101726] flex items-center justify-between">
               <span className="text-xs font-mono uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
                 <History className="w-3.5 h-3.5 text-slate-400" />
-                Журнал решений ({office.journal.length}) и сценарии ({scenarios.length})
+                Журнал решений ({shown.journal.length}) и сценарии ({scenarios.length})
               </span>
             </div>
             <div className="p-3 space-y-2 max-h-[190px] overflow-y-auto text-[11px] font-mono">
@@ -2154,10 +2304,10 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
                   </button>
                 </div>
               ))}
-              {office.journal.length === 0 ? (
+              {shown.journal.length === 0 ? (
                 <div className="text-slate-500 text-center py-2">Решений пока не зафиксировано</div>
               ) : (
-                office.journal.map((j, idx) => {
+                shown.journal.map((j, idx) => {
                   const text =
                     j.summary ??
                     (j.action ? `${j.action}${j.consequence ? ` — ${j.consequence}` : ''}` : '');
