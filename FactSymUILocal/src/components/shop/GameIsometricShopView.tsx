@@ -34,6 +34,7 @@ import { MoneyBags, useOrderIcons } from '../office/OrderPicture';
 import { useCursorZoom } from './useCursorZoom';
 import { useFlyingParts, FLIGHT_MS } from './useFlightProgress';
 import { liveRoutes, waitingOrders } from './liveRoutes';
+import { orderStage, locateOrders, locationOf, orderCardCaption } from '../../engine/orderPlacement';
 import { lanesOf, pointOnPolyline, routePolyline } from './routeLanes';
 
 interface GameIsometricShopViewProps {
@@ -194,6 +195,15 @@ export const GameIsometricShopView: React.FC<GameIsometricShopViewProps> = ({
     return all.filter((route) => route.orderIds.some((id) => orderIds.has(id)));
   }, [snapshot.parts, partyMode, waitingCards]);
   const waiting = useMemo(() => waitingOrders(snapshot.parts), [snapshot.parts]);
+
+  /**
+   * Где детали каждого заказа стоят сейчас — по деталям, а не по догадке.
+   * Карточки висели отдельной стопкой поверх схемы и не были к ней привязаны.
+   */
+  const orderLocations = useMemo(
+    () => locateOrders(snapshot.parts, (areaId) => index.areasById.get(areaId)?.routeStep ?? 0),
+    [snapshot.parts, index.areasById],
+  );
   const activeTypeIds = useMemo(() => {
     const ids = new Set(routes.map((r) => r.typeId));
     for (const order of waitingCards) {
@@ -485,7 +495,11 @@ export const GameIsometricShopView: React.FC<GameIsometricShopViewProps> = ({
       {(waiting.length > 0 || routes.length > 0) && (
         <div className="flex flex-wrap items-center gap-2 px-3.5 py-1.5 border-b border-amber-500/20 bg-[#1A1715]">
           {waiting.length > 0 && (
-            <span className="text-[11px] font-mono text-amber-200/80">Ждут старта:</span>
+            /*
+              Не «Ждут старта»: эти заказы уже в цехе, у них просто ни одна
+              деталь ещё не в обработке — все стоят в очередях участков.
+            */
+            <span className="text-[11px] font-mono text-amber-200/80">Все детали в очередях:</span>
           )}
           {waiting.map((order) => {
             const color = getPartTypeStyle(order.typeId, allTypeIds).accentHex;
@@ -538,15 +552,53 @@ export const GameIsometricShopView: React.FC<GameIsometricShopViewProps> = ({
           <div className="absolute left-2 top-2 z-40 flex flex-col gap-1.5 max-h-[90%] overflow-y-auto pointer-events-none">
             {waitingCards.map((order) => {
               const profit = order.payment - order.material;
+              const info = orderStage(order.phase);
+              const at = locationOf(orderLocations, order.id);
+              const place =
+                at.primaryAreaId === null
+                  ? null
+                  : (index.areasById.get(at.primaryAreaId)?.areaName ?? at.primaryAreaId);
+              const caption = orderCardCaption(info, place);
+              /*
+                Цвет фазы берётся из orderStage: иначе карточка и подпись
+                разъедутся при первой же правке.
+              */
+              const border =
+                info.tone === 'emerald'
+                  ? 'border-emerald-600/70'
+                  : info.tone === 'amber'
+                    ? 'border-amber-600/70'
+                    : 'border-amber-700/50';
               return (
                 <div
                   key={order.id}
-                  className="pointer-events-auto w-[168px] rounded-lg border-2 border-amber-700/50 bg-[#15120F]/95 p-2 shadow-lg"
-                  title={`${order.id}: в работе`}
+                  className={`pointer-events-auto w-[176px] rounded-lg border-2 ${border} bg-[#15120F]/95 p-2 shadow-lg`}
+                  data-order-stage={info.stage}
+                  title={
+                    at.partCount > 0
+                      ? `${order.id}: ${caption}, деталей в цехе ${at.partCount}`
+                      : `${order.id}: ${caption}`
+                  }
                 >
                   <div className="flex items-center justify-between text-[11px] font-mono">
                     <span className="font-bold text-amber-100 uppercase">{order.termLabel}</span>
                     <span className="text-amber-200/60">{order.id}</span>
+                  </div>
+                  {/*
+                    Фаза и место. Без этого запущенный заказ выглядел так же, как
+                    непринятый лот: те же цифры, ни слова о состоянии.
+                  */}
+                  <div
+                    className={`mt-0.5 text-[10px] font-mono ${
+                      info.tone === 'emerald'
+                        ? 'text-emerald-300'
+                        : info.tone === 'amber'
+                          ? 'text-amber-300'
+                          : 'text-slate-400'
+                    }`}
+                    data-order-caption={caption}
+                  >
+                    {caption}
                   </div>
                   <div className="mt-1 flex items-center justify-between">
                     <span className="text-sm font-bold text-emerald-300 font-mono">{formatRubles(order.payment)}</span>
@@ -678,6 +730,14 @@ export const GameIsometricShopView: React.FC<GameIsometricShopViewProps> = ({
             const filteredProcessing = aSnap.processingParts.filter(partMatchesFilter);
             const filteredStored = aSnap.stockParts.filter(partMatchesFilter);
 
+            /*
+              Заказы, чьи детали стоят на этом участке: карточка заказа перестаёт
+              висеть «вообще на схеме» и появляется там, где её видно.
+            */
+            const ordersHere = waitingCards
+              .filter((order) => locationOf(orderLocations, order.id).areaIds.includes(aSnap.area.areaId))
+              .map((order) => ({ id: order.id, info: orderStage(order.phase) }));
+
             const isPartOnRoute =
               selectedPart !== null &&
               selectedPart.lifecycle.steps.some((s) => s.areaId === aSnap.area.areaId);
@@ -749,6 +809,33 @@ export const GameIsometricShopView: React.FC<GameIsometricShopViewProps> = ({
                 }}
                 className="absolute z-10 rounded-xl border-2 bg-[#1A1715] flex flex-col overflow-visible transition-all duration-200"
               >
+                {/*
+                  Заказы, чьи детали стоят здесь. Метка крепится к карточке
+                  участка, а не висит отдельной стопкой: видно, к какому участку
+                  относится заказ. Пусто — метки нет, место не занимаем.
+                */}
+                {ordersHere.length > 0 && (
+                  <div
+                    className="absolute -top-12 left-1 right-1 z-30 flex flex-wrap items-center gap-1 pointer-events-none"
+                    data-orders-at-area={aSnap.area.areaId}
+                  >
+                    {ordersHere.map(({ id, info }) => (
+                      <span
+                        key={id}
+                        className={`px-1 py-px rounded border text-[9px] font-mono ${
+                          info.tone === 'emerald'
+                            ? 'border-emerald-500/70 bg-[#12211D]/95 text-emerald-300'
+                            : info.tone === 'amber'
+                              ? 'border-amber-500/70 bg-[#241C12]/95 text-amber-300'
+                              : 'border-slate-600 bg-[#15120F]/95 text-slate-300'
+                        }`}
+                        title={`${id}: ${info.label} на этом участке`}
+                      >
+                        {id} · {info.label}
+                      </span>
+                    ))}
+                  </div>
+                )}
                 {/* Floating Humorous Factory Speech Bubble */}
                 {showHumor && (
                   <div

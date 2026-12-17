@@ -18,6 +18,7 @@ import { MoneyBags, useOrderIcons } from '../office/OrderPicture';
 import { useCursorZoom } from './useCursorZoom';
 import { useFlyingParts } from './useFlightProgress';
 import { liveRoutes, waitingOrders } from './liveRoutes';
+import { orderStage, locateOrders, locationOf, orderCardCaption } from '../../engine/orderPlacement';
 
 interface SpatialBlueprintViewProps {
   index: TimelineIndex;
@@ -182,6 +183,18 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
     return all.filter((route) => route.orderIds.some((id) => orderIds.has(id)));
   }, [snapshot.parts, partyMode, waitingCards]);
   const waiting = useMemo(() => waitingOrders(snapshot.parts), [snapshot.parts]);
+
+  /**
+   * Где детали каждого заказа стоят сейчас — по деталям, а не по догадке.
+   *
+   * Карточки висели поверх схемы отдельной стопкой и не были к ней привязаны:
+   * человек не мог понять, к какому участку относится заказ. Теперь у карточки
+   * есть участок из среза цеха, и она рисуется у него.
+   */
+  const orderLocations = useMemo(
+    () => locateOrders(snapshot.parts, (areaId: string) => index.areasById.get(areaId)?.routeStep ?? 0),
+    [snapshot.parts, index.areasById],
+  );
   const activeTypeIds = useMemo(() => {
     const ids = new Set(routes.map((r) => r.typeId));
     for (const order of waitingCards) {
@@ -491,14 +504,54 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
           <div className="absolute left-2 top-2 z-40 flex flex-col gap-1.5 max-h-[90%] overflow-y-auto pointer-events-none">
             {waitingCards.map((order) => {
               const profit = order.payment - order.material;
+              const info = orderStage(order.phase);
+              const at = locationOf(orderLocations, order.id);
+              const place =
+                at.primaryAreaId === null
+                  ? null
+                  : (index.areasById.get(at.primaryAreaId)?.areaName ?? at.primaryAreaId);
+              const caption = orderCardCaption(info, place);
+              /*
+                Цвет фазы берётся из orderStage, а не задаётся здесь: иначе
+                карточка и подпись разъедутся при первой же правке.
+              */
+              const border =
+                info.tone === 'emerald'
+                  ? 'border-emerald-600/70'
+                  : info.tone === 'amber'
+                    ? 'border-amber-600/70'
+                    : 'border-slate-700';
               return (
                 <div
                   key={order.id}
-                  className="pointer-events-auto w-[168px] border-2 border-slate-700 bg-[#0B101B]/95 p-2 shadow-lg"
+                  className={`pointer-events-auto w-[176px] border-2 ${border} bg-[#0B101B]/95 p-2 shadow-lg`}
+                  data-order-stage={info.stage}
+                  title={
+                    at.partCount > 0
+                      ? `${order.id}: ${caption}, деталей в цехе ${at.partCount}`
+                      : `${order.id}: ${caption}`
+                  }
                 >
                   <div className="flex items-center justify-between text-[11px] font-mono">
                     <span className="font-bold text-slate-100 uppercase">{order.termLabel}</span>
                     <span className="text-slate-400">{order.id}</span>
+                  </div>
+                  {/*
+                    Фаза и место. Без этого «на рынке», «ждёт запуска» и «в цехе»
+                    выглядели одинаково — замер: запущенный mkt-2 висел в стопке
+                    с теми же цифрами, что и непринятый лот.
+                  */}
+                  <div
+                    className={`mt-0.5 text-[10px] font-mono ${
+                      info.tone === 'emerald'
+                        ? 'text-emerald-300'
+                        : info.tone === 'amber'
+                          ? 'text-amber-300'
+                          : 'text-slate-400'
+                    }`}
+                    data-order-caption={caption}
+                  >
+                    {caption}
                   </div>
                   <div className="mt-1 flex items-center justify-between">
                     <span className="text-sm font-bold text-emerald-300 font-mono">{formatRubles(order.payment)}</span>
@@ -602,6 +655,47 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
           </svg>
 
           {/* Area Station Nodes */}
+          {sortedAreas.map((areaSnap) => {
+            const coord = areaCoords.get(areaSnap.area.areaId);
+            if (!coord) return null;
+            /*
+              Заказы, чьи детали стоят именно на этом участке. Так карточка
+              заказа перестаёт висеть «вообще на схеме»: на участке видно, что
+              здесь делают и по какому заказу. Ноль заказов — метки нет, чтобы
+              не занимать место пустым.
+            */
+            const ordersHere = waitingCards
+              .filter((order) => locationOf(orderLocations, order.id).areaIds.includes(areaSnap.area.areaId))
+              .map((order) => ({ id: order.id, info: orderStage(order.phase) }));
+            return (
+              <div
+                key={areaSnap.area.areaId}
+                className="absolute"
+                style={{ left: coord.x, top: coord.y - 18, width: coord.w }}
+                data-area-anchor={areaSnap.area.areaId}
+              >
+                {ordersHere.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1 pb-0.5" data-orders-at-area={areaSnap.area.areaId}>
+                    {ordersHere.map(({ id, info }) => (
+                      <span
+                        key={id}
+                        className={`px-1 py-px text-[9px] font-mono border ${
+                          info.tone === 'emerald'
+                            ? 'border-emerald-600/70 text-emerald-300'
+                            : info.tone === 'amber'
+                              ? 'border-amber-600/70 text-amber-300'
+                              : 'border-slate-700 text-slate-400'
+                        }`}
+                        title={`${id}: ${info.label} на этом участке`}
+                      >
+                        {id} · {info.label}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
           {sortedAreas.map((areaSnap) => {
             const coord = areaCoords.get(areaSnap.area.areaId);
             if (!coord) return null;
