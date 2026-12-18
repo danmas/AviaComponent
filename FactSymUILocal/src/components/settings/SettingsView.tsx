@@ -65,6 +65,12 @@ interface Props {
   onLargeIconsChange: (large: boolean) => void;
   volume: number;
   onVolumeChange: (volume: number) => void;
+  /** Принятый заказ сразу уходит в цех. По умолчанию включено. */
+  autoLaunch: boolean;
+  onAutoLaunchChange: (value: boolean) => void;
+  /** Сколько секунд висит важное сообщение. */
+  toastSeconds: number;
+  onToastSecondsChange: (seconds: number) => void;
   /** Живая партия. Без неё вкладка накладных некуда сохранять. */
   sessionId?: string | null;
 }
@@ -76,6 +82,10 @@ export const SettingsView: React.FC<Props> = ({
   onLargeIconsChange,
   volume,
   onVolumeChange,
+  autoLaunch,
+  onAutoLaunchChange,
+  toastSeconds,
+  onToastSecondsChange,
   sessionId,
 }) => {
   const [settings, setSettings] = useState<GameSettings>(DEFAULTS);
@@ -212,6 +222,38 @@ export const SettingsView: React.FC<Props> = ({
           По умолчанию маленькие: грузятся сразу. Большие чётче, но тяжелее. Партию не перезапускает.
         </p>
       </div>
+
+      <label className="flex items-start gap-3 cursor-pointer">
+        <input
+          type="checkbox"
+          checked={autoLaunch}
+          onChange={(e) => onAutoLaunchChange(e.target.checked)}
+          className="mt-1"
+        />
+        <span>
+          <span className="text-sm text-slate-100">Сразу в цех после подписания</span>
+          <span className="block text-xs text-slate-500">
+            Принятый заказ запускается сам. Кнопку «В цех» жать не нужно.
+            Если материала не хватает, заказ остаётся ждать, граница станет красной.
+          </span>
+        </span>
+      </label>
+
+      <label className="block space-y-1">
+        <span className="text-xs text-slate-400">Важные сообщения, секунд</span>
+        <input
+          type="number"
+          min={1}
+          max={60}
+          step={1}
+          value={toastSeconds}
+          onChange={(e) => onToastSecondsChange(Math.min(60, Math.max(1, Number(e.target.value) || 1)))}
+          className="w-full bg-[#07090F] border border-slate-700 rounded px-3 py-2 text-sm text-slate-100"
+        />
+        <span className="block text-xs text-slate-500">
+          Принятие, запуск, склад, деньги. По умолчанию 5. Партию не перезапускает.
+        </span>
+      </label>
 
       <label className="block space-y-1">
         <span className="text-xs text-slate-400">Громкость, {Math.round(volume * 100)}%</span>

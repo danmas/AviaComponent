@@ -34,7 +34,17 @@ import { MoneyBags, useOrderIcons } from '../office/OrderPicture';
 import { useCursorZoom } from './useCursorZoom';
 import { useFlyingParts, FLIGHT_MS } from './useFlightProgress';
 import { liveRoutes, waitingOrders } from './liveRoutes';
-import { orderStage, locateOrders, locationOf, orderCardCaption } from '../../engine/orderPlacement';
+import {
+  orderStage,
+  locateOrders,
+  locationOf,
+  orderColumns,
+  orderFrame,
+  orderPieceCount,
+  orderWarehouseFill,
+  stockedByOrder,
+  ORDER_LANE,
+} from '../../engine/orderPlacement';
 import { lanesOf, pointOnPolyline, routePolyline } from './routeLanes';
 
 interface GameIsometricShopViewProps {
@@ -64,7 +74,8 @@ interface AreaCoord {
   row: 0 | 1;
 }
 
-const STAGE_WIDTH = 1360;
+const FLOOR_WIDTH = 1360;
+const STAGE_WIDTH = FLOOR_WIDTH + ORDER_LANE * 2;
 const STAGE_HEIGHT = 760;
 
 export const GameIsometricShopView: React.FC<GameIsometricShopViewProps> = ({
@@ -92,7 +103,7 @@ export const GameIsometricShopView: React.FC<GameIsometricShopViewProps> = ({
   const [showHumor, setShowHumor] = useState<boolean>(true);
   const dragStartRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
-  useCursorZoom(viewportRef, zoom, pan, setZoom, setPan, 0.65, 2.4);
+  useCursorZoom(viewportRef, zoom, pan, setZoom, setPan, 0.25, 2.4);
   const orderIcons = useOrderIcons(false);
 
   const sortedAreas = useMemo(
@@ -144,7 +155,7 @@ export const GameIsometricShopView: React.FC<GameIsometricShopViewProps> = ({
       const h = isCompact ? compactH : slotH;
 
       if (idx < topCount) {
-        const cellX = 34 + idx * (slotW + gapX);
+        const cellX = 34 + ORDER_LANE + idx * (slotW + gapX);
         const x = cellX + (slotW - w) / 2;
         const y = allCompact ? row1BaseY : row1BaseY + (slotH - h) / 2;
         map.set(aSnap.area.areaId, {
@@ -160,7 +171,7 @@ export const GameIsometricShopView: React.FC<GameIsometricShopViewProps> = ({
         const bottomIdx = idx - topCount;
         const bottomCount = count - topCount;
         const totalBottomW = bottomCount * slotW + (bottomCount - 1) * gapX;
-        const startX = (STAGE_WIDTH - totalBottomW) / 2;
+        const startX = (FLOOR_WIDTH - totalBottomW) / 2 + ORDER_LANE;
         const cellX = startX + bottomIdx * (slotW + gapX);
         const x = cellX + (slotW - w) / 2;
         const y = allCompact ? row2BaseY : row2BaseY + (slotH - h) / 2;
@@ -204,6 +215,8 @@ export const GameIsometricShopView: React.FC<GameIsometricShopViewProps> = ({
     () => locateOrders(snapshot.parts, (areaId) => index.areasById.get(areaId)?.routeStep ?? 0),
     [snapshot.parts, index.areasById],
   );
+  const columns = useMemo(() => orderColumns([...areaCoords.values()]), [areaCoords]);
+  const stockedCounts = useMemo(() => stockedByOrder(snapshot.parts), [snapshot.parts]);
   const activeTypeIds = useMemo(() => {
     const ids = new Set(routes.map((r) => r.typeId));
     for (const order of waitingCards) {
@@ -390,7 +403,7 @@ export const GameIsometricShopView: React.FC<GameIsometricShopViewProps> = ({
           <div className="flex items-center border border-amber-900/60 bg-[#181411] ml-0.5">
             <button
               type="button"
-              onClick={() => setZoom((z) => Math.max(0.65, Number((z - 0.2).toFixed(2))))}
+              onClick={() => setZoom((z) => Math.max(0.25, Number((z - 0.2).toFixed(2))))}
               className="p-1 text-amber-200/80 hover:text-amber-100"
               title="Отдалить"
             >
@@ -548,89 +561,6 @@ export const GameIsometricShopView: React.FC<GameIsometricShopViewProps> = ({
           isDragging ? 'cursor-grabbing' : 'cursor-grab'
         }`}
       >
-        {waitingCards.length > 0 && (
-          <div className="absolute left-2 top-2 z-40 flex flex-col gap-1.5 max-h-[90%] overflow-y-auto pointer-events-none">
-            {waitingCards.map((order) => {
-              const profit = order.payment - order.material;
-              const info = orderStage(order.phase);
-              const at = locationOf(orderLocations, order.id);
-              const place =
-                at.primaryAreaId === null
-                  ? null
-                  : (index.areasById.get(at.primaryAreaId)?.areaName ?? at.primaryAreaId);
-              const caption = orderCardCaption(info, place);
-              /*
-                Цвет фазы берётся из orderStage: иначе карточка и подпись
-                разъедутся при первой же правке.
-              */
-              const border =
-                info.tone === 'emerald'
-                  ? 'border-emerald-600/70'
-                  : info.tone === 'amber'
-                    ? 'border-amber-600/70'
-                    : 'border-amber-700/50';
-              return (
-                <div
-                  key={order.id}
-                  className={`pointer-events-auto w-[176px] rounded-lg border-2 ${border} bg-[#15120F]/95 p-2 shadow-lg`}
-                  data-order-stage={info.stage}
-                  title={
-                    at.partCount > 0
-                      ? `${order.id}: ${caption}, деталей в цехе ${at.partCount}`
-                      : `${order.id}: ${caption}`
-                  }
-                >
-                  <div className="flex items-center justify-between text-[11px] font-mono">
-                    <span className="font-bold text-amber-100 uppercase">{order.termLabel}</span>
-                    <span className="text-amber-200/60">{order.id}</span>
-                  </div>
-                  {/*
-                    Фаза и место. Без этого запущенный заказ выглядел так же, как
-                    непринятый лот: те же цифры, ни слова о состоянии.
-                  */}
-                  <div
-                    className={`mt-0.5 text-[10px] font-mono ${
-                      info.tone === 'emerald'
-                        ? 'text-emerald-300'
-                        : info.tone === 'amber'
-                          ? 'text-amber-300'
-                          : 'text-slate-400'
-                    }`}
-                    data-order-caption={caption}
-                  >
-                    {caption}
-                  </div>
-                  <div className="mt-1 flex items-center justify-between">
-                    <span className="text-sm font-bold text-emerald-300 font-mono">{formatRubles(order.payment)}</span>
-                    <MoneyBags amount={order.payment} compact icons={orderIcons.icons} scale={0.55} />
-                  </div>
-                  <div className="mt-0.5 text-[10px] font-mono text-emerald-400">+{formatRubles(profit)}</div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-        {stockCards.length > 0 && (
-          <div className="absolute right-2 top-2 z-40 flex flex-col gap-1.5 max-h-[90%] overflow-y-auto pointer-events-none">
-            {stockCards.map((order) => {
-              const profit = order.payment - order.material;
-              return (
-                <div
-                  key={order.id}
-                  className="pointer-events-auto w-[168px] rounded-lg border-2 border-sky-500/60 bg-[#12161C]/95 p-2 shadow-lg"
-                  title={`${order.id}: на складе, ждёт покупателя`}
-                >
-                  <div className="flex items-center justify-between text-[11px] font-mono">
-                    <span className="font-bold text-sky-100 uppercase">На складе</span>
-                    <span className="text-sky-200/70">{order.id}</span>
-                  </div>
-                  <div className="mt-1 text-sm font-bold text-emerald-300 font-mono">{formatRubles(order.payment)}</div>
-                  <div className="mt-0.5 text-[10px] font-mono text-emerald-400">+{formatRubles(profit)}</div>
-                </div>
-              );
-            })}
-          </div>
-        )}
         {crossing.map((row) => {
           const t = Math.min(1, (Date.now() - row.startedAt) / FLIGHT_MS);
           return (
@@ -1094,6 +1024,90 @@ export const GameIsometricShopView: React.FC<GameIsometricShopViewProps> = ({
               </div>
             );
           })}
+          {[
+            { side: 'wait' as const, orders: waitingCards, x: columns.leftX },
+            { side: 'stock' as const, orders: stockCards, x: columns.rightX },
+          ].map(({ side, orders, x }) => (
+            <div
+              key={side}
+              data-order-column={side}
+              className="absolute z-30 flex w-[176px] flex-col gap-1.5"
+              style={{ left: x, top: columns.topY }}
+            >
+            {orders.map((order) => {
+              const profit = order.payment - order.material;
+              const frame = orderFrame(order.phase, order.launchBlocked, side === 'stock');
+              const at = locationOf(orderLocations, order.id);
+              const place =
+                frame !== 'work' || at.primaryAreaId === null
+                  ? null
+                  : (index.areasById.get(at.primaryAreaId)?.areaName ?? at.primaryAreaId);
+              const stateLabel =
+                frame === 'work'
+                  ? 'в работе'
+                  : frame === 'material'
+                    ? 'нет материалов'
+                    : frame === 'stock'
+                      ? 'на складе'
+                      : 'ждёт';
+              const caption = place === null ? stateLabel : `${stateLabel} · ${place}`;
+              const border =
+                frame === 'work'
+                  ? 'border-emerald-500'
+                  : frame === 'material'
+                    ? 'border-rose-500'
+                    : frame === 'stock'
+                      ? 'border-sky-500'
+                      : 'border-amber-400';
+              const captionColor =
+                frame === 'work'
+                  ? 'text-emerald-300'
+                  : frame === 'material'
+                    ? 'text-rose-300'
+                    : frame === 'stock'
+                      ? 'text-sky-300'
+                      : 'text-amber-300';
+              const fill = orderWarehouseFill(orderPieceCount(order.lines), stockedCounts.get(order.id) ?? 0);
+              const fillPct = Math.round(fill.ratio * 100);
+              return (
+                <div
+                  key={order.id}
+                  data-order-frame={frame}
+                  className={`w-full rounded-lg border-2 ${border} bg-[#15120F]/95 p-2 shadow-lg`}
+                  title={
+                    frame === 'material' && order.launchBlocked
+                      ? `${order.id}: ${order.launchBlocked}`
+                      : `${order.id}: ${caption}, на складе ${fill.stocked} из ${fill.total}`
+                  }
+                >
+                  <div className="flex items-center justify-between text-[11px] font-mono">
+                    <span className="font-bold text-amber-100 uppercase">{order.termLabel}</span>
+                    <span className="text-amber-200/60">{order.id}</span>
+                  </div>
+                  <div className={`mt-0.5 text-[10px] font-mono ${captionColor}`} data-order-caption={caption}>
+                    {caption}
+                  </div>
+                  <div className="mt-1 flex items-center justify-between">
+                    <span className="text-sm font-bold text-emerald-300 font-mono">{formatRubles(order.payment)}</span>
+                    <MoneyBags amount={order.payment} compact icons={orderIcons.icons} scale={0.55} />
+                  </div>
+                  <div className="mt-0.5 text-[10px] font-mono text-emerald-400">+{formatRubles(profit)}</div>
+                  <div className="mt-1.5" data-order-fill={`${fill.stocked}/${fill.total}`}>
+                    <div className="flex justify-between text-[9px] font-mono text-amber-200/70">
+                      <span>на складе</span>
+                      <span>
+                        {fill.stocked}/{fill.total}
+                      </span>
+                    </div>
+                    <div className="mt-0.5 h-1.5 rounded bg-[#2A241C]">
+                      <div className="h-full rounded bg-sky-400" style={{ width: `${fillPct}%` }} />
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+            </div>
+          ))}
         </div>
 
         {/* Bottom-Left Floating Interactive Guide Hint */}

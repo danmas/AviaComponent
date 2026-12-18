@@ -179,6 +179,36 @@ export default function App() {
       // Хранилище недоступно: громкость живёт до перезагрузки.
     }
   }, [volume]);
+  const [autoLaunch, setAutoLaunch] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('sim-auto-launch') !== '0';
+    } catch {
+      return true;
+    }
+  });
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('sim-auto-launch', autoLaunch ? '1' : '0');
+    } catch {
+      // Хранилище недоступно: флаг живёт до перезагрузки.
+    }
+  }, [autoLaunch]);
+  const [toastSeconds, setToastSeconds] = useState<number>(() => {
+    try {
+      const saved = Number(window.localStorage.getItem('sim-toast-seconds'));
+      if (Number.isFinite(saved) && saved >= 1 && saved <= 60) return saved;
+    } catch {
+      // Хранилище недоступно.
+    }
+    return 5;
+  });
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('sim-toast-seconds', String(toastSeconds));
+    } catch {
+      // Хранилище недоступно.
+    }
+  }, [toastSeconds]);
   const [toasts, setToasts] = useState<GameToastItem[]>([]);
   const pushToast = (item: Omit<GameToastItem, 'id'>) => {
     const id = `${item.kind}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -488,18 +518,20 @@ export default function App() {
       try {
         const office = await simApi.getOffice(liveSessionId);
         if (stop) return;
-        setWaitingCards(
-          office.orders.filter(
-            (order) => order.phase === 'taken' || order.phase === 'launched',
-          ),
-        );
         const byId = new Map(office.orders.map((order) => [order.id, order]));
         const stocked = office.warehouse.orders
           .map((row) => (typeof row === 'string' ? { orderId: row, pickupAt: Number.POSITIVE_INFINITY } : row))
           .filter((row) => row.pickupAt > office.minute)
           .map((row) => byId.get(row.orderId))
           .filter((order): order is OfficeOrder => order !== undefined);
+        const onStock = new Set(stocked.map((order) => order.id));
         setStockCards(stocked);
+        setWaitingCards(
+          office.orders.filter(
+            (order) =>
+              (order.phase === 'taken' || order.phase === 'launched') && !onStock.has(order.id),
+          ),
+        );
       } catch {
         // Кабинет недоступен — стопка просто пустая.
       }
@@ -803,7 +835,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#07090F] text-slate-100" style={{ backgroundColor: 'var(--sim-bg-canvas)' }}>
-      <GameToasts items={toasts} onDone={dismissToast} />
+      <GameToasts items={toasts} onDone={dismissToast} durationMs={toastSeconds * 1000} />
       {/* 3-Zone Top Header Bar (Wordmark — Navigation — Primary Alert Action) */}
       <header
         className="sticky top-0 z-40 h-14 border-b border-slate-800 bg-[#0A0E17]/95 backdrop-blur-sm px-4 lg:px-6 flex items-center justify-between gap-4"
@@ -1073,6 +1105,10 @@ export default function App() {
                   applySoundVolume(next);
                   if (next > 0) sounds.coin();
                 }}
+                autoLaunch={autoLaunch}
+                onAutoLaunchChange={setAutoLaunch}
+                toastSeconds={toastSeconds}
+                onToastSecondsChange={setToastSeconds}
                 onStart={async (settings: GameSettings) => {
                   try {
                     const created = await simApi.createSession({
@@ -1112,6 +1148,7 @@ export default function App() {
                 largeIcons={largeIcons}
                 volume={volume}
                 onVolumeChange={setVolumeState}
+                autoLaunch={autoLaunch}
                 officeTier={previewTiers.office}
                 onChangeOfficeTier={(tier) => handleChangePreviewTier('office', tier)}
                 onChangeAreaTier={(areaId, tier) => {

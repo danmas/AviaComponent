@@ -93,6 +93,11 @@ interface DirectorOfficeViewProps {
   onSessionOpened: (sessionId: string | null) => void;
   /** Большие иконки на карточках заказов. Не влияет на партию. */
   largeIcons?: boolean;
+  /**
+   * После подписания заказ сам уходит в цех.
+   * По умолчанию включено: кнопку «В цех» жать не нужно.
+   */
+  autoLaunch?: boolean;
   volume?: number;
   onVolumeChange?: (volume: number) => void;
   /** Важное событие: тост рисует экран, чтобы он был виден на всех вкладках. */
@@ -297,6 +302,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
   onClockChange,
   onSessionOpened,
   largeIcons = false,
+  autoLaunch = true,
   volume = 0.7,
   onVolumeChange,
   onToast,
@@ -865,16 +871,39 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
     if (liveSessionId) {
       setApiBusy(true);
       try {
-        const nextOffice = await simApi.postOfficeDecision(liveSessionId, {
+        let nextOffice = await simApi.postOfficeDecision(liveSessionId, {
           type: 'take',
           offerId: offer.id,
           ...(isMarketLot ? {} : { term: effectiveTermKind }),
           at: shown.minute,
         });
+        pushToast('accept', 'Заказ принят', `${offer.id}: ${formatRubles(term.payment)}`, offer.lines);
+        if (autoLaunch) {
+          const taken = nextOffice.orders.find((order) => order.id === offer.id && order.phase === 'taken');
+          if (taken) {
+            try {
+              nextOffice = await simApi.postOfficeDecision(liveSessionId, {
+                type: 'launch',
+                orderId: taken.id,
+                at: nextOffice.minute,
+              });
+              await syncLiveTraceToShop(liveSessionId);
+              pushToast('launch', 'Запущен в цех', `${taken.id}: материал ${formatRubles(taken.material)}`, taken.lines);
+            } catch (err) {
+              const message = err instanceof Error ? err.message : 'Ошибка запуска';
+              pushToast('refuse', 'Не вышло', message, taken.lines);
+              nextOffice = {
+                ...nextOffice,
+                orders: nextOffice.orders.map((order) =>
+                  order.id === taken.id ? { ...order, launchBlocked: message } : order,
+                ),
+              };
+            }
+          }
+        }
         setOffice({ ...nextOffice, horizonShifts: shown.horizonShifts });
         setSelectedOfferId((prev) => (prev === offer.id ? null : prev));
         setDecisionMadeThisShift(true);
-        pushToast('accept', 'Заказ принят', `${offer.id}: ${formatRubles(term.payment)}`, offer.lines);
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Ошибка принятия заказа';
         setApiStatusMsg(message);
@@ -922,6 +951,9 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
     setSelectedOfferId((prev) => (prev === offer.id ? null : prev));
     setDecisionMadeThisShift(true);
     pushToast('accept', 'Заказ принят', `${offer.id}: ${formatRubles(term.payment)}`, offer.lines);
+    if (autoLaunch && shown.money.balance >= offer.material) {
+      await handleLaunchOrder(newOrder);
+    }
   };
 
   const handleRejectOffer = async (offer: OfficeOffer) => {

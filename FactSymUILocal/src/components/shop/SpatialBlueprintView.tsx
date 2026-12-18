@@ -18,7 +18,17 @@ import { MoneyBags, useOrderIcons } from '../office/OrderPicture';
 import { useCursorZoom } from './useCursorZoom';
 import { useFlyingParts } from './useFlightProgress';
 import { liveRoutes, waitingOrders } from './liveRoutes';
-import { orderStage, locateOrders, locationOf, orderCardCaption } from '../../engine/orderPlacement';
+import {
+  orderStage,
+  locateOrders,
+  locationOf,
+  orderColumns,
+  orderFrame,
+  orderPieceCount,
+  orderWarehouseFill,
+  stockedByOrder,
+  ORDER_LANE,
+} from '../../engine/orderPlacement';
 
 interface SpatialBlueprintViewProps {
   index: TimelineIndex;
@@ -59,7 +69,8 @@ interface AreaCoord {
   row: 0 | 1;
 }
 
-const STAGE_WIDTH = 1320;
+const FLOOR_WIDTH = 1320;
+const STAGE_WIDTH = FLOOR_WIDTH + ORDER_LANE * 2;
 const STAGE_HEIGHT = 640;
 
 export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
@@ -74,7 +85,7 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
   onSelectMachine,
   onSelectArea,
   waitingOrders: waitingCards = [],
-  stockOrders: _stockCards = [],
+  stockOrders: stockCards = [],
   partyMode = false,
   levels,
 }) => {
@@ -86,7 +97,7 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
   const [compactAreas, setCompactAreas] = useState<Set<string>>(() => new Set());
   const dragStartRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
-  useCursorZoom(viewportRef, zoom, pan, setZoom, setPan, 0.65, 2.6);
+  useCursorZoom(viewportRef, zoom, pan, setZoom, setPan, 0.25, 2.6);
   const orderIcons = useOrderIcons(false);
 
   const sortedAreas = useMemo(
@@ -139,7 +150,7 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
       const h = isCompact ? compactH : slotH;
 
       if (idx < topCount) {
-        const cellX = 34 + idx * (slotW + gapX);
+        const cellX = 34 + ORDER_LANE + idx * (slotW + gapX);
         const x = cellX + (slotW - w) / 2;
         const y = allCompact ? row1BaseY : row1BaseY + (slotH - h) / 2;
         map.set(aSnap.area.areaId, {
@@ -155,7 +166,7 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
         const bottomIdx = idx - topCount;
         const bottomCount = count - topCount;
         const totalBottomW = bottomCount * slotW + Math.max(0, bottomCount - 1) * gapX;
-        const startX = Math.max(34, (STAGE_WIDTH - totalBottomW) / 2);
+        const startX = Math.max(34 + ORDER_LANE, (FLOOR_WIDTH - totalBottomW) / 2 + ORDER_LANE);
         const cellX = startX + bottomIdx * (slotW + gapX);
         const x = cellX + (slotW - w) / 2;
         const y = allCompact ? row2BaseY : row2BaseY + (slotH - h) / 2;
@@ -195,6 +206,12 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
     () => locateOrders(snapshot.parts, (areaId: string) => index.areasById.get(areaId)?.routeStep ?? 0),
     [snapshot.parts, index.areasById],
   );
+  /**
+   * Ожидание — колонка левее цеха. Склад — колонка правее.
+   * Карточка не садится на участок: иначе она закрывает станки.
+   */
+  const columns = useMemo(() => orderColumns([...areaCoords.values()]), [areaCoords]);
+  const stockedCounts = useMemo(() => stockedByOrder(snapshot.parts), [snapshot.parts]);
   const activeTypeIds = useMemo(() => {
     const ids = new Set(routes.map((r) => r.typeId));
     for (const order of waitingCards) {
@@ -359,7 +376,7 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
           <div className="flex items-center gap-1 ml-1">
             <button
               type="button"
-              onClick={() => setZoom((z) => Number(Math.max(0.65, z - 0.2).toFixed(2)))}
+              onClick={() => setZoom((z) => Number(Math.max(0.25, z - 0.2).toFixed(2)))}
               title="Отдалить"
               className="p-1.5 border border-slate-800 bg-[#07090F] text-slate-300 hover:border-cyan-500/50 hover:text-cyan-300 transition-colors"
             >
@@ -500,69 +517,6 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
           isDragging ? 'cursor-grabbing' : 'cursor-grab'
         }`}
       >
-        {waitingCards.length > 0 && (
-          <div className="absolute left-2 top-2 z-40 flex flex-col gap-1.5 max-h-[90%] overflow-y-auto pointer-events-none">
-            {waitingCards.map((order) => {
-              const profit = order.payment - order.material;
-              const info = orderStage(order.phase);
-              const at = locationOf(orderLocations, order.id);
-              const place =
-                at.primaryAreaId === null
-                  ? null
-                  : (index.areasById.get(at.primaryAreaId)?.areaName ?? at.primaryAreaId);
-              const caption = orderCardCaption(info, place);
-              /*
-                Цвет фазы берётся из orderStage, а не задаётся здесь: иначе
-                карточка и подпись разъедутся при первой же правке.
-              */
-              const border =
-                info.tone === 'emerald'
-                  ? 'border-emerald-600/70'
-                  : info.tone === 'amber'
-                    ? 'border-amber-600/70'
-                    : 'border-slate-700';
-              return (
-                <div
-                  key={order.id}
-                  className={`pointer-events-auto w-[176px] border-2 ${border} bg-[#0B101B]/95 p-2 shadow-lg`}
-                  data-order-stage={info.stage}
-                  title={
-                    at.partCount > 0
-                      ? `${order.id}: ${caption}, деталей в цехе ${at.partCount}`
-                      : `${order.id}: ${caption}`
-                  }
-                >
-                  <div className="flex items-center justify-between text-[11px] font-mono">
-                    <span className="font-bold text-slate-100 uppercase">{order.termLabel}</span>
-                    <span className="text-slate-400">{order.id}</span>
-                  </div>
-                  {/*
-                    Фаза и место. Без этого «на рынке», «ждёт запуска» и «в цехе»
-                    выглядели одинаково — замер: запущенный mkt-2 висел в стопке
-                    с теми же цифрами, что и непринятый лот.
-                  */}
-                  <div
-                    className={`mt-0.5 text-[10px] font-mono ${
-                      info.tone === 'emerald'
-                        ? 'text-emerald-300'
-                        : info.tone === 'amber'
-                          ? 'text-amber-300'
-                          : 'text-slate-400'
-                    }`}
-                    data-order-caption={caption}
-                  >
-                    {caption}
-                  </div>
-                  <div className="mt-1 flex items-center justify-between">
-                    <span className="text-sm font-bold text-emerald-300 font-mono">{formatRubles(order.payment)}</span>
-                    <MoneyBags amount={order.payment} compact icons={orderIcons.icons} scale={0.55} />
-                  </div>
-                  <div className="mt-0.5 text-[10px] font-mono text-emerald-400">+{formatRubles(profit)}</div>
-                </div>
-              );
-            })}
-          </div>
-        )}
         <div
           className="origin-top-left"
           style={{
@@ -729,6 +683,90 @@ export const SpatialBlueprintView: React.FC<SpatialBlueprintViewProps> = ({
               />
             );
           })}
+          {[
+            { side: 'wait' as const, orders: waitingCards, x: columns.leftX },
+            { side: 'stock' as const, orders: stockCards, x: columns.rightX },
+          ].map(({ side, orders, x }) => (
+            <div
+              key={side}
+              data-order-column={side}
+              className="absolute z-30 flex w-[176px] flex-col gap-1.5"
+              style={{ left: x, top: columns.topY }}
+            >
+            {orders.map((order) => {
+              const profit = order.payment - order.material;
+              const frame = orderFrame(order.phase, order.launchBlocked, side === 'stock');
+              const at = locationOf(orderLocations, order.id);
+              const place =
+                frame !== 'work' || at.primaryAreaId === null
+                  ? null
+                  : (index.areasById.get(at.primaryAreaId)?.areaName ?? at.primaryAreaId);
+              const stateLabel =
+                frame === 'work'
+                  ? 'в работе'
+                  : frame === 'material'
+                    ? 'нет материалов'
+                    : frame === 'stock'
+                      ? 'на складе'
+                      : 'ждёт';
+              const caption = place === null ? stateLabel : `${stateLabel} · ${place}`;
+              const border =
+                frame === 'work'
+                  ? 'border-emerald-500'
+                  : frame === 'material'
+                    ? 'border-rose-500'
+                    : frame === 'stock'
+                      ? 'border-sky-500'
+                      : 'border-amber-400';
+              const captionColor =
+                frame === 'work'
+                  ? 'text-emerald-300'
+                  : frame === 'material'
+                    ? 'text-rose-300'
+                    : frame === 'stock'
+                      ? 'text-sky-300'
+                      : 'text-amber-300';
+              const fill = orderWarehouseFill(orderPieceCount(order.lines), stockedCounts.get(order.id) ?? 0);
+              const fillPct = Math.round(fill.ratio * 100);
+              return (
+                <div
+                  key={order.id}
+                  data-order-frame={frame}
+                  className={`w-full border-2 ${border} bg-[#0B101B]/95 p-2 shadow-lg`}
+                  title={
+                    frame === 'material' && order.launchBlocked
+                      ? `${order.id}: ${order.launchBlocked}`
+                      : `${order.id}: ${caption}, на складе ${fill.stocked} из ${fill.total}`
+                  }
+                >
+                  <div className="flex items-center justify-between text-[11px] font-mono">
+                    <span className="font-bold text-slate-100 uppercase">{order.termLabel}</span>
+                    <span className="text-slate-400">{order.id}</span>
+                  </div>
+                  <div className={`mt-0.5 text-[10px] font-mono ${captionColor}`} data-order-caption={caption}>
+                    {caption}
+                  </div>
+                  <div className="mt-1 flex items-center justify-between">
+                    <span className="text-sm font-bold text-emerald-300 font-mono">{formatRubles(order.payment)}</span>
+                    <MoneyBags amount={order.payment} compact icons={orderIcons.icons} scale={0.55} />
+                  </div>
+                  <div className="mt-0.5 text-[10px] font-mono text-emerald-400">+{formatRubles(profit)}</div>
+                  <div className="mt-1.5" data-order-fill={`${fill.stocked}/${fill.total}`}>
+                    <div className="flex justify-between text-[9px] font-mono text-slate-400">
+                      <span>на складе</span>
+                      <span>
+                        {fill.stocked}/{fill.total}
+                      </span>
+                    </div>
+                    <div className="mt-0.5 h-1.5 bg-slate-800">
+                      <div className="h-full bg-sky-400" style={{ width: `${fillPct}%` }} />
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+            </div>
+          ))}
         </div>
 
         {/* Bottom-left Quick Area Focus Strip */}

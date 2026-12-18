@@ -127,6 +127,107 @@ export function locationOf(
   return located.get(orderId) ?? EMPTY_LOCATION;
 }
 
+/** Ширина карточки заказа на схеме. */
+export const ORDER_CARD_WIDTH = 176;
+/** Зазор между колонкой и крайним участком. */
+export const ORDER_COLUMN_GAP = 16;
+/**
+ * Насколько сдвинуть участки вправо, чтобы левая колонка не легла на цех.
+ * Справа остаётся такой же запас под заказы на складе.
+ */
+export const ORDER_LANE = ORDER_CARD_WIDTH + ORDER_COLUMN_GAP;
+
+export interface OrderColumns {
+  /** Левый край колонки ожидания — левее самого левого участка. */
+  readonly leftX: number;
+  /** Левый край колонки склада — правее самого правого участка. */
+  readonly rightX: number;
+  /** Верх стопки. Колонка начинается с верхнего края схемы. */
+  readonly topY: number;
+}
+
+/**
+ * Две колонки заказов по бокам схемы.
+ *
+ * Пока заказ ждёт выполнения, карточка стоит слева и не закрывает участок.
+ * Когда все детали на складе — карточка переезжает в правую колонку.
+ */
+export function orderColumns(
+  areas: readonly { readonly x: number; readonly w: number }[],
+): OrderColumns {
+  let minX = Infinity;
+  let maxRight = -Infinity;
+  for (const area of areas) {
+    if (area.x < minX) minX = area.x;
+    const right = area.x + area.w;
+    if (right > maxRight) maxRight = right;
+  }
+  if (!Number.isFinite(minX) || !Number.isFinite(maxRight)) {
+    return { leftX: 8, rightX: ORDER_LANE + 8, topY: 8 };
+  }
+  return {
+    leftX: minX - ORDER_CARD_WIDTH - ORDER_COLUMN_GAP,
+    rightX: maxRight + ORDER_COLUMN_GAP,
+    topY: 8,
+  };
+}
+
+/** Рамка карточки: в работе, ждёт запуска, нет денег на материал, уже на складе. */
+export type OrderFrame = 'work' | 'wait' | 'material' | 'stock';
+
+/**
+ * Цвет границы заказа.
+ *
+ * Зелёная — запущен в цех. Жёлтая — принят и ждёт запуска.
+ * Красная — запуск закрыт из‑за материала: в тексте отказа есть слово «материал».
+ * Отказ из‑за станка красным не красится, это не нехватка материала.
+ */
+export function orderFrame(
+  phase: string,
+  launchBlocked: string | null,
+  onStock: boolean,
+): OrderFrame {
+  if (onStock || phase === 'done' || phase === 'paid') return 'stock';
+  if (phase === 'launched') return 'work';
+  if (launchBlocked !== null && launchBlocked.includes('материал')) return 'material';
+  return 'wait';
+}
+
+/** Сколько штук в заказе по строкам состава. */
+export function orderPieceCount(lines: readonly { readonly pieces: number }[] | undefined): number {
+  if (lines === undefined) return 0;
+  let total = 0;
+  for (const line of lines) total += line.pieces;
+  return total;
+}
+
+/** Детали со статусом «на складе», по заказу. */
+export function stockedByOrder(
+  parts: readonly { readonly orderId: string; readonly status: string }[],
+): ReadonlyMap<string, number> {
+  const counts = new Map<string, number>();
+  for (const part of parts) {
+    if (part.status !== 'stock') continue;
+    counts.set(part.orderId, (counts.get(part.orderId) ?? 0) + 1);
+  }
+  return counts;
+}
+
+/** Доля заказа, уже лежащая на складе. Больше состава полоска не заполняется. */
+export function orderWarehouseFill(
+  totalPieces: number,
+  stockedPieces: number,
+): { readonly total: number; readonly stocked: number; readonly ratio: number } {
+  const total = Math.max(0, totalPieces);
+  const stocked = Math.max(0, stockedPieces);
+  const shown = total > 0 ? Math.min(stocked, total) : 0;
+  return {
+    total,
+    stocked: shown,
+    ratio: total === 0 ? 0 : shown / total,
+  };
+}
+
 /**
  * Подпись карточки заказа: фаза плюс место.
  *

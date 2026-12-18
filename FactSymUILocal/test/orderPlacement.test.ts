@@ -15,6 +15,13 @@ import {
   locateOrders,
   locationOf,
   orderCardCaption,
+  orderColumns,
+  orderFrame,
+  orderPieceCount,
+  orderWarehouseFill,
+  stockedByOrder,
+  ORDER_CARD_WIDTH,
+  ORDER_COLUMN_GAP,
   type PartAreaLike,
 } from '../src/engine/orderPlacement.ts';
 
@@ -122,6 +129,52 @@ test('детали разных заказов не путаются', () => {
   assert.equal(locationOf(located, 'a').partCount, 2);
   assert.equal(locationOf(located, 'b').partCount, 1);
   assert.deepEqual(locationOf(located, 'b').areaIds, ['area-heat']);
+});
+
+test('колонка ожидания левее самого левого участка, склад — правее самого правого', () => {
+  const cols = orderColumns([
+    { x: 226, w: 286 },
+    { x: 544, w: 286 },
+  ]);
+  assert.equal(cols.leftX, 226 - ORDER_CARD_WIDTH - ORDER_COLUMN_GAP);
+  assert.equal(cols.rightX, 544 + 286 + ORDER_COLUMN_GAP);
+  assert.equal(cols.topY, 8);
+  assert.ok(cols.leftX + ORDER_CARD_WIDTH + ORDER_COLUMN_GAP <= 226, 'левая колонка заходит на участок');
+  assert.ok(cols.rightX >= 544 + 286, 'правая колонка заходит на участок');
+});
+
+test('рамка: в работе зелёная логика, ожидание жёлтое, материал красный', () => {
+  assert.equal(orderFrame('launched', null, false), 'work');
+  assert.equal(orderFrame('taken', null, false), 'wait');
+  assert.equal(
+    orderFrame('taken', 'Запуск отклонён: материал стоит 100, на счёте 0.', false),
+    'material',
+  );
+  // Нет станка — не нехватка материала.
+  assert.equal(
+    orderFrame('taken', 'Запуск отклонён: на участке «Фрезерная» нет станка класса mill.', false),
+    'wait',
+  );
+  assert.equal(orderFrame('done', null, true), 'stock');
+});
+
+test('полоска склада — сколько деталей заказа уже на складе', () => {
+  assert.equal(orderPieceCount([{ pieces: 2 }, { pieces: 3 }]), 5);
+  const counts = stockedByOrder([
+    { orderId: 'mkt-1', status: 'stock' },
+    { orderId: 'mkt-1', status: 'processing' },
+    { orderId: 'mkt-1', status: 'stock' },
+    { orderId: 'mkt-2', status: 'queued' },
+  ]);
+  assert.equal(counts.get('mkt-1'), 2);
+  assert.equal(counts.get('mkt-2'), undefined);
+  const fill = orderWarehouseFill(5, 2);
+  assert.equal(fill.stocked, 2);
+  assert.equal(fill.total, 5);
+  assert.equal(fill.ratio, 0.4);
+  // Сверх состава полоска не переполняется.
+  assert.equal(orderWarehouseFill(2, 9).ratio, 1);
+  assert.equal(orderWarehouseFill(0, 0).ratio, 0);
 });
 
 test('подпись карточки соединяет фазу и место', () => {

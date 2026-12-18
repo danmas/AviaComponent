@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { MoneyBags, OrderScene, useOrderIcons } from './OrderPicture';
 
 export type ToastKind = 'accept' | 'launch' | 'ready' | 'payment' | 'refuse';
@@ -43,27 +43,39 @@ function Picture({ item }: { item: GameToastItem }) {
   return <span className="text-2xl leading-none">{fallback}</span>;
 }
 
-export const GameToasts: React.FC<{ items: GameToastItem[]; onDone: (id: string) => void }> = ({
+export const GameToasts: React.FC<{
+  items: GameToastItem[];
+  onDone: (id: string) => void;
+  /** Сколько миллисекунд сообщение висит. По умолчанию пять секунд. */
+  durationMs?: number;
+}> = ({
   items,
   onDone,
+  durationMs = 5000,
 }) => {
   if (items.length === 0) return null;
   return (
     <div className="fixed top-4 right-4 z-[80] flex flex-col gap-2 w-[280px] pointer-events-none">
       {items.slice(0, 3).map((item) => (
-        <Toast key={item.id} item={item} onDone={onDone} />
+        <Toast key={item.id} item={item} onDone={onDone} durationMs={durationMs} />
       ))}
     </div>
   );
 };
 
-const Toast: React.FC<{ item: GameToastItem; onDone: (id: string) => void }> = ({ item, onDone }) => {
-  const [paused, setPaused] = useState(false);
+const Toast: React.FC<{ item: GameToastItem; onDone: (id: string) => void; durationMs: number }> = ({
+  item,
+  onDone,
+  durationMs,
+}) => {
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
   useEffect(() => {
-    if (paused) return;
-    const t = window.setTimeout(() => onDone(item.id), 5000);
+    // Не вешать таймер на onDone: экран перерисовывается каждую секунду часов,
+    // и новая функция сбрасывала бы отсчёт снова и снова — сообщение не уходило.
+    const t = window.setTimeout(() => onDoneRef.current(item.id), durationMs);
     return () => window.clearTimeout(t);
-  }, [paused, item.id, onDone]);
+  }, [item.id, durationMs]);
 
   const accent =
     item.kind === 'payment'
@@ -77,8 +89,6 @@ const Toast: React.FC<{ item: GameToastItem; onDone: (id: string) => void }> = (
   return (
     <div
       className={`pointer-events-auto flex items-center gap-2.5 rounded-lg border ${accent} bg-[#12151C]/95 px-2.5 py-2 shadow-xl`}
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
     >
       <div className="w-12 h-12 shrink-0 flex items-center justify-center overflow-hidden rounded bg-[#0B101B]">
         <Picture item={item} />
