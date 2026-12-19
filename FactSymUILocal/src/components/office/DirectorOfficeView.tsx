@@ -32,10 +32,20 @@ import type {
   PresentationMode,
   Resource,
   ScenarioSummary,
+  MatchSummary,
 } from '../../types/sim';
+import type { GameSettings } from '../settings/SettingsView';
+import {
+  MatchBidButtons,
+  MatchEndScreen,
+  MatchRivalPanel,
+  MatchRivalView,
+  MatchTenderNote,
+} from './MatchChrome';
 import type { MachineTier } from '../../utils/gameAssets';
 import { formatRubles } from '../../utils/visualTokens';
 import { sounds } from '../../utils/gameSounds';
+import { takenOrdersReadyToLaunch } from '../../engine/orderPlacement';
 import { marketRhythmLabel } from '../settings/SettingsView';
 import {
   buildOfficeTimeline,
@@ -62,6 +72,11 @@ interface DirectorOfficeViewProps {
    * следом: минутой владеет проигрыватель, а партия стоит на паузе.
    */
   partyMode: boolean;
+  /**
+   * Сессия, которую уже ведёт экран.
+   * После обновления кода кабинет не заводит вторую партию поверх этой.
+   */
+  sessionId?: string | null;
   /**
    * Минута проигрывателя записи. В режиме записи ею владеет он, а не кабинет.
    *
@@ -94,10 +109,14 @@ interface DirectorOfficeViewProps {
   /** Большие иконки на карточках заказов. Не влияет на партию. */
   largeIcons?: boolean;
   /**
-   * После подписания заказ сам уходит в цех.
+   * Заказ сам уходит в цех: сразу после подписания и позже,
+   * когда отказ из‑за материала снят и денег уже хватает.
    * По умолчанию включено: кнопку «В цех» жать не нужно.
    */
   autoLaunch?: boolean;
+  pauseOnTender?: boolean;
+  matchSettings?: GameSettings | null;
+  onMatchSettingsChange?: (settings: GameSettings | null) => void;
   volume?: number;
   onVolumeChange?: (volume: number) => void;
   /** Важное событие: тост рисует экран, чтобы он был виден на всех вкладках. */
@@ -294,6 +313,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
   onLiveDatasetLoaded,
   onOpenGallery,
   partyMode,
+  sessionId = null,
   playbackMinute,
   playbackMode = false,
   clock,
@@ -303,6 +323,9 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
   onSessionOpened,
   largeIcons = false,
   autoLaunch = true,
+  pauseOnTender = false,
+  matchSettings = null,
+  onMatchSettingsChange,
   volume = 0.7,
   onVolumeChange,
   onToast,
@@ -432,6 +455,11 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
   const shown: OfficeState = playbackShown ?? office;
   const [scenarios, setScenarios] = useState<ScenarioSummary[]>([]);
   const [liveSessionId, setLiveSessionId] = useState<string | null>(null);
+  const [matchSummary, setMatchSummary] = useState<MatchSummary | null>(null);
+  const [rivalId, setRivalId] = useState<string | null>(null);
+  const seenLotsRef = useRef<Set<string>>(new Set());
+  const myBidsRef = useRef<Set<string>>(new Set());
+  const matchPrimedRef = useRef(false);
   // Сессия, для которой цех уже получил первый снимок: повторные синхронизации
   // обновляют только данные, не возвращая прокрутку цеха назад.
   const traceSyncedRef = useRef<string | null>(null);
@@ -631,7 +659,13 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
   };
 
   // Автоподключение к живому «Рынку заказов» при открытии кабинета на одном порту с /v1.
+  // Если экран уже держит партию, новую не создаём: иначе обновление кода
+  // подменяло бы прожитую сессию пустой.
   useEffect(() => {
+    if (sessionId) {
+      setLiveSessionId(sessionId);
+      return;
+    }
     let cancelled = false;
     (async () => {
       try {
@@ -674,7 +708,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [sessionId]);
 
   // Живой поток изменений партии.
   //
@@ -733,6 +767,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
     // быстрее, чем успевает прийти ответ API, а лишние запросы не нужны.
     const LIVE_TRACE_REFRESH_MS = 3000;
     let lastTraceSyncAt = 0;
+    let traceInFlight = false;
     const ticker = setInterval(() => {
       void (async () => {
         try {
@@ -769,12 +804,20 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
             // в минуту игрового времени, но не чаще, чем раз в LIVE_TRACE_REFRESH_MS.
             const shiftChanged = next.currentShift !== syncedShift;
             const staleByTime = Date.now() - lastTraceSyncAt >= LIVE_TRACE_REFRESH_MS;
-            if (shiftChanged || staleByTime) {
+            // Пока предыдущий след ещё едет, новый не стартуем. След партии
+            // тяжелее паузы между тиками: второй запрос обнулял поколение
+            // первого, и ответ выбрасывался. Цех оставался пустым.
+            if ((shiftChanged || staleByTime) && !traceInFlight) {
               syncedShift = next.currentShift;
               lastTraceSyncAt = Date.now();
-              // Минуту берём из часов, а не из замыкания эффекта: эффект живёт
-              // всю сессию, и минута открытия партии отсекала купленный станок.
-              await syncLiveRef.current(liveSessionId, next.minute);
+              traceInFlight = true;
+              try {
+                // Минуту берём из часов, а не из замыкания эффекта: эффект живёт
+                // всю сессию, и минута открытия партии отсекала купленный станок.
+                await syncLiveRef.current(liveSessionId, next.minute);
+              } finally {
+                traceInFlight = false;
+              }
             }
           }
         } catch {
@@ -861,12 +904,93 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
   };
   syncLiveRef.current = syncLiveTraceToShop;
 
+  const autoLaunchRef = useRef(autoLaunch);
+  autoLaunchRef.current = autoLaunch;
+  const apiBusyRef = useRef(apiBusy);
+  apiBusyRef.current = apiBusy;
+
+  // Заказы, которым при подписании не хватило материала, догоняем сами.
+  // Сервер снимает отказ, когда денег хватает: тогда заказ снова «открыт»,
+  // и его можно запустить без кнопки. Дешёвые идут первыми.
+  const activeSessionId = liveSessionId ?? sessionId;
+  useEffect(() => {
+    if (!activeSessionId || !partyMode || playbackMode || !autoLaunch) return;
+    const session = activeSessionId;
+    let stop = false;
+    let busy = false;
+    const catchUp = async () => {
+      if (stop || busy || !autoLaunchRef.current || apiBusyRef.current) return;
+      busy = true;
+      try {
+        let nextOffice = await simApi.getOffice(session);
+        let launched = false;
+        const skipped = new Set<string>();
+        let guard = nextOffice.orders.length + 1;
+        while (guard-- > 0) {
+          if (stop || !autoLaunchRef.current) break;
+          const next = takenOrdersReadyToLaunch(nextOffice.orders).find((order) => !skipped.has(order.id));
+          if (next === undefined) break;
+          const at = Math.floor(clockRef.current?.minute ?? nextOffice.minute);
+          try {
+            nextOffice = await simApi.postOfficeDecision(session, {
+              type: 'launch',
+              orderId: next.id,
+              at,
+            });
+            launched = true;
+            pushToast('launch', 'Запущен в цех', `${next.id}: материал ${formatRubles(next.material)}`, next.lines);
+          } catch (err) {
+            const message = err instanceof Error ? err.message : 'Ошибка запуска';
+            if (message.includes('уже запущена')) {
+              skipped.add(next.id);
+              continue;
+            }
+            break;
+          }
+        }
+        if (!launched || stop) return;
+        setOffice((prev) => ({ ...nextOffice, horizonShifts: prev.horizonShifts }));
+        await syncLiveRef.current(session, Math.floor(clockRef.current?.minute ?? nextOffice.minute));
+      } catch {
+        // Следующий заход повторит: деньги могли появиться между запросами.
+      } finally {
+        busy = false;
+      }
+    };
+    void catchUp();
+    const timer = window.setInterval(() => void catchUp(), 5000);
+    return () => {
+      stop = true;
+      window.clearInterval(timer);
+    };
+  }, [activeSessionId, partyMode, playbackMode, autoLaunch]);
+
   // Director Decision Handlers (Live /v1 when connected, otherwise deterministic local simulation)
   const handleTakeOffer = async (offer: OfficeOffer, termKind?: 'short' | 'mid' | 'long') => {
     const isMarketLot = offer.term !== undefined;
     const effectiveTermKind = isMarketLot ? offer.term! : (termKind ?? offer.terms[0]?.kind ?? 'mid');
     const term = offer.terms.find((t) => t.kind === effectiveTermKind) ?? offer.terms[0];
     if (!term) return;
+
+    if (liveSessionId && office.match) {
+      const term = termKind ?? offer.terms[1]?.kind ?? 'mid';
+      setApiBusy(true);
+      try {
+        const nextOffice = await simApi.postOfficeDecision(liveSessionId, {
+          type: 'bid',
+          offerId: offer.id,
+          term,
+          at: shown.minute,
+        });
+        setOffice((prev) => ({ ...nextOffice, horizonShifts: prev.horizonShifts }));
+        pushToast('accept', 'Заявка подана', `${offer.id}: ${term}`, offer.lines);
+      } catch (err) {
+        pushToast('refuse', 'Заявка не принята', err instanceof Error ? err.message : 'Ошибка заявки', offer.lines);
+      } finally {
+        setApiBusy(false);
+      }
+      return;
+    }
 
     if (liveSessionId) {
       setApiBusy(true);
@@ -1373,8 +1497,92 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
     setDecisionMadeThisShift(true);
   };
 
+  const startFreshMatch = async () => {
+    if (!matchSettings) return;
+    const created = await simApi.createMatch({
+      seed: Math.floor(Math.random() * 1_000_000_000),
+      marketRhythm: matchSettings.marketRhythm,
+      progressionMode: matchSettings.progressionMode,
+      openingBalance: matchSettings.openingBalance,
+      horizonShifts: matchSettings.matchHorizonShifts,
+    });
+    simApi.bindMatch(created.id);
+    setLiveSessionId(created.id);
+    onSessionOpened(created.id);
+    const started = await simApi.startClock(created.id);
+    onClockChange(started);
+    const next = await simApi.getOffice(created.id);
+    setOffice({ ...next, horizonShifts: created.horizonShifts });
+    setMatchSummary(await simApi.getMatchSummary(created.id));
+    setRivalId(null);
+    seenLotsRef.current = new Set();
+    myBidsRef.current = new Set();
+    matchPrimedRef.current = false;
+    onMatchSettingsChange?.(matchSettings);
+  };
+
+  useEffect(() => {
+    if (!liveSessionId || !simApi.isMatch(liveSessionId)) {
+      setMatchSummary(null);
+      return;
+    }
+    let stop = false;
+    const pull = async () => {
+      try {
+        const summary = await simApi.getMatchSummary(liveSessionId);
+        if (stop) return;
+        setMatchSummary(summary);
+        const fresh = await simApi.getOffice(liveSessionId);
+        if (stop) return;
+        for (const tender of fresh.tenders ?? []) {
+          if (tender.myBid) myBidsRef.current.add(tender.lotId);
+        }
+        if (!matchPrimedRef.current) {
+          matchPrimedRef.current = true;
+          for (const offer of fresh.offers) seenLotsRef.current.add(offer.id);
+          for (const row of summary.results) seenLotsRef.current.add(`result:${row.lotId}:${row.closedAt}`);
+        } else {
+          for (const row of summary.results) {
+            const key = `result:${row.lotId}:${row.closedAt}`;
+            if (seenLotsRef.current.has(key)) continue;
+            seenLotsRef.current.add(key);
+            if (!myBidsRef.current.has(row.lotId)) continue;
+            if (row.winner === 'player-1') {
+              pushToast('accept', `Выиграли ${row.lotId}`, `срок ${row.promised ?? '—'} смен`, undefined);
+            } else {
+              pushToast('refuse', `Проиграли ${row.lotId}`, `${row.winnerName ?? 'соперник'}, срок ${row.promised ?? '—'}`, undefined);
+            }
+          }
+          if (pauseOnTender) {
+            for (const offer of fresh.offers) {
+              if (seenLotsRef.current.has(offer.id)) continue;
+              seenLotsRef.current.add(offer.id);
+              if (offer.blockedArea === null && summary.clock.running) {
+                const paused = await simApi.pauseClock(liveSessionId);
+                onClockChange(paused);
+              }
+            }
+          } else {
+            for (const offer of fresh.offers) seenLotsRef.current.add(offer.id);
+          }
+        }
+      } catch {
+        // Следующий опрос догонит.
+      }
+    };
+    void pull();
+    const timer = window.setInterval(() => void pull(), 1000);
+    return () => {
+      stop = true;
+      window.clearInterval(timer);
+    };
+  }, [liveSessionId, pauseOnTender]);
+
   const handleRewind = async () => {
-    if (shown.journal.length === 0) {
+    if (office.match) {
+      const ok = window.confirm('Откатить матч? Решения ботов после выбранной минуты тоже будут стёрты.');
+      if (!ok) return;
+    } else if (shown.journal.length === 0) {
       setApiStatusMsg('Переигрывать нечего: решений ещё нет.');
       return;
     }
@@ -1431,7 +1639,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
 
   // Игровой вид кабинета: та же модель, но подача — изометрическая диорама.
   // Возвращаемся рано, чтобы строгий экран не платил за лишнюю разметку.
-  if (presentationMode === 'game') {
+  if (presentationMode === 'game' && !office.match) {
     return (
       <>
       <GameDirectorDeskPresentation
@@ -1609,7 +1817,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
               type="button"
               disabled={apiBusy}
               onClick={handleRewind}
-              title="Откат к началу с сохранением сценария"
+              title={office.match ? 'Откатить матч' : 'Откат к началу с сохранением сценария'}
               className="px-2.5 py-2 text-xs font-mono border border-slate-700 text-slate-300 hover:border-amber-400 hover:text-amber-200 transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -1765,6 +1973,43 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
               <span className="text-slate-300">{openApiInfo.paths.slice(0, 6).join(', ')}…</span>
             </div>
           )}
+        </div>
+      )}
+
+      {office.match && matchSummary?.finished && (
+        <MatchEndScreen
+          summary={matchSummary}
+          onRestart={() => {
+            const ok = window.confirm('Сбросятся решения всех игроков, включая ботов. Прожитая игра сохранится сценарием.');
+            if (ok) void handleRewind();
+          }}
+          onNewMatch={() => void startFreshMatch()}
+        />
+      )}
+      {office.match && rivalId && matchSummary && (
+        <MatchRivalView
+          row={matchSummary.players.find((row) => row.playerId === rivalId) ?? matchSummary.players[0]!}
+          onBack={() => setRivalId(null)}
+        />
+      )}
+      {office.match && matchSummary && !rivalId && !matchSummary.finished && (
+        <MatchRivalPanel summary={matchSummary} onOpenRival={setRivalId} />
+      )}
+      {office.match && !matchSummary?.finished && (
+        <div className="flex gap-2">
+          <button
+            type="button"
+            className="px-3 py-1.5 text-xs font-mono border border-cyan-400 text-cyan-100"
+            onClick={() => {
+              const ok = window.confirm('Сбросятся решения всех игроков, включая ботов. Прожитая игра сохранится сценарием.');
+              if (ok) void handleRewind();
+            }}
+          >
+            Начать заново
+          </button>
+          <button type="button" className="px-3 py-1.5 text-xs font-mono border border-slate-600 text-slate-200" onClick={() => void startFreshMatch()}>
+            Новый матч
+          </button>
         </div>
       )}
 
@@ -2059,7 +2304,33 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
                           </div>
                         )}
 
+                        {office.match && (
+                          <div className="space-y-2">
+                            <MatchTenderNote
+                              tender={shown.tenders?.find((row) => row.lotId === offer.id)}
+                              minute={shown.minute}
+                              timeScale={clock?.timeScale ?? 1}
+                            />
+                            <MatchBidButtons
+                              offer={offer}
+                              tender={shown.tenders?.find((row) => row.lotId === offer.id)}
+                              busy={apiBusy}
+                              finished={matchSummary?.finished === true}
+                              onBid={(item, term) => void handleTakeOffer(item, term)}
+                              onWithdraw={(item) => {
+                                if (!liveSessionId) return;
+                                void simApi.postOfficeDecision(liveSessionId, {
+                                  type: 'withdraw',
+                                  offerId: item.id,
+                                  at: shown.minute,
+                                }).then((next) => setOffice((prev) => ({ ...next, horizonShifts: prev.horizonShifts })));
+                              }}
+                            />
+                          </div>
+                        )}
+
                         {/* Explicit Confirmation Actions */}
+                        {!office.match && (
                         <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
                           <button
                             type="button"
@@ -2079,6 +2350,7 @@ export const DirectorOfficeView: React.FC<DirectorOfficeViewProps> = ({
                             {activeTerm ? ` (${activeTerm.label}, ${activeTerm.shifts} см.)` : ''}
                           </button>
                         </div>
+                        )}
                       </div>
                     )}
                   </div>

@@ -421,8 +421,61 @@ export interface ClockState {
   timeScale: number;
 }
 
+export interface MatchTender {
+  lotId: string;
+  openedAt: number | null;
+  closesAt: number | null;
+  myBid: 'short' | 'mid' | 'long' | null;
+}
+
+export interface MatchRivalOrder {
+  id: string;
+  phase: string;
+  term: 'short' | 'mid' | 'long';
+  due: number;
+  result: number;
+}
+
+export interface MatchPlayerRow {
+  playerId: string;
+  name: string;
+  balance: number;
+  reliability: number;
+  inWork: MatchRivalOrder[];
+  done: MatchRivalOrder[];
+  place: number | null;
+}
+
+export interface MatchResultRow {
+  lotId: string;
+  closedAt: number;
+  winner: string | null;
+  winnerName: string | null;
+  term: 'short' | 'mid' | 'long' | null;
+  promised: number | null;
+  bidCount: number;
+}
+
+export interface MatchSummary {
+  apiVersion: string;
+  id: string;
+  seed: number;
+  minute: number;
+  horizonShifts: number;
+  marketRhythm: 'steady' | 'uneven';
+  finished: boolean;
+  clock: ClockState;
+  players: MatchPlayerRow[];
+  results: MatchResultRow[];
+  places: { playerId: string; place: number; balance: number; reliability: number }[] | null;
+}
+
 export interface OfficeState {
   apiVersion: string;
+  /** Матч: витрина общая, лот берётся заявкой. В одиночной партии поля нет. */
+  match?: boolean;
+  playerId?: string;
+  tenders?: MatchTender[];
   layer?: string;
   shift: number;
   minute: number;

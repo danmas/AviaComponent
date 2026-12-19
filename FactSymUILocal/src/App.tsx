@@ -179,6 +179,21 @@ export default function App() {
       // Хранилище недоступно: громкость живёт до перезагрузки.
     }
   }, [volume]);
+  const [pauseOnTender, setPauseOnTender] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('sim-pause-on-tender') === '1';
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('sim-pause-on-tender', pauseOnTender ? '1' : '0');
+    } catch {
+      // Хранилище недоступно: флаг живёт до перезагрузки.
+    }
+  }, [pauseOnTender]);
+  const [matchSettings, setMatchSettings] = useState<GameSettings | null>(null);
   const [autoLaunch, setAutoLaunch] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem('sim-auto-launch') !== '0';
@@ -856,7 +871,7 @@ export default function App() {
             </div>
             <div className="text-[10px] font-mono text-slate-400 truncate hidden sm:block">
               {mode === 'party'
-                ? `Партия · сессия ${liveSessionId}`
+                ? `${simApi.isMatch(liveSessionId) ? 'Матч' : 'Партия'} · сессия ${liveSessionId}`
                 : `Запись · ${dataset ? dataset.label : 'загрузка…'}`}
             </div>
             <div className="text-[9px] font-mono text-slate-500 truncate hidden sm:block">
@@ -1109,8 +1124,29 @@ export default function App() {
                 onAutoLaunchChange={setAutoLaunch}
                 toastSeconds={toastSeconds}
                 onToastSecondsChange={setToastSeconds}
+                pauseOnTender={pauseOnTender}
+                onPauseOnTenderChange={setPauseOnTender}
                 onStart={async (settings: GameSettings) => {
                   try {
+                    if (settings.mode === 'match') {
+                      const created = await simApi.createMatch({
+                        seed: settings.seed,
+                        marketRhythm: settings.marketRhythm,
+                        progressionMode: settings.progressionMode,
+                        openingBalance: settings.openingBalance,
+                        horizonShifts: settings.matchHorizonShifts,
+                      });
+                      simApi.bindMatch(created.id);
+                      setLiveSessionId(created.id);
+                      setPartyActive(true);
+                      setMatchSettings(settings);
+                      const started = await simApi.startClock(created.id);
+                      setPartyClock(started);
+                      navigate('office');
+                      return;
+                    }
+                    simApi.bindMatch(null);
+                    setMatchSettings(null);
                     const created = await simApi.createSession({
                       seed: settings.seed,
                       level: settings.level,
@@ -1149,6 +1185,9 @@ export default function App() {
                 volume={volume}
                 onVolumeChange={setVolumeState}
                 autoLaunch={autoLaunch}
+                pauseOnTender={pauseOnTender}
+                matchSettings={matchSettings}
+                onMatchSettingsChange={setMatchSettings}
                 officeTier={previewTiers.office}
                 onChangeOfficeTier={(tier) => handleChangePreviewTier('office', tier)}
                 onChangeAreaTier={(areaId, tier) => {
@@ -1170,6 +1209,7 @@ export default function App() {
                 }}
                 onOpenGallery={() => setMachineGalleryOpen(true)}
                 partyMode={mode === 'party'}
+                sessionId={liveSessionId}
                 playbackMinute={minute}
                 playbackMode={mode === 'record'}
                 clock={partyClock}

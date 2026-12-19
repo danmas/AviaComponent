@@ -21,6 +21,7 @@ import { replayWithinWindow, trimToWindow, type WindowExceeded } from './stream.
 import { readCatalog, writeCatalog } from '../plant/catalog.ts';
 import { machineTypeCatalog, resourceCatalog, standCatalog } from '../plant/standView.ts';
 import { SUPPORTED_VERSIONS, VERSION_PREFIX, pathV1, unknownVersionBody, versioned } from './version.ts';
+import { createMatchStore, type CreateMatchInput, type MatchStore } from './matches.ts';
 
 /**
  * Порт один и тот же везде: локально, в собранной версии, на сервере.
@@ -119,6 +120,7 @@ export async function buildApp(
   store: SessionStore = createSessionStore(),
   cors: CorsConfig = { origins: [] },
   statics?: { readonly root: string },
+  matches: MatchStore = createMatchStore(),
 ): Promise<FastifyInstance> {
   const app = Fastify({ logger: false });
   await app.register(websocket);
@@ -561,6 +563,132 @@ export async function buildApp(
   app.get(pathV1('/sessions/:id/clock'), {
     schema: { response: { 200: anyObject, 404: errorBody } },
   }, async (request) => versioned(store.clock((request.params as { id: string }).id)));
+
+  app.post(pathV1('/matches'), {
+    schema: { response: { 200: anyObject, 400: errorBody } },
+  }, async (request) => {
+    const body = (request.body ?? {}) as CreateMatchInput;
+    return versioned(matches.create(body));
+  });
+
+  app.get(pathV1('/matches/:id'), {
+    schema: { response: { 200: anyObject, 404: errorBody } },
+  }, async (request) => versioned(matches.summary((request.params as { id: string }).id)));
+
+  app.get(pathV1('/matches/:id/clock'), {
+    schema: { response: { 200: anyObject, 404: errorBody } },
+  }, async (request) => versioned(matches.clock((request.params as { id: string }).id)));
+
+  app.post(pathV1('/matches/:id/start'), {
+    schema: { response: { 200: anyObject, 404: errorBody, 409: errorBody } },
+  }, async (request) => versioned(matches.start((request.params as { id: string }).id)));
+
+  app.post(pathV1('/matches/:id/pause'), {
+    schema: { response: { 200: anyObject, 404: errorBody } },
+  }, async (request) => versioned(matches.pause((request.params as { id: string }).id)));
+
+  app.post(pathV1('/matches/:id/pace'), {
+    schema: {
+      body: {
+        type: 'object',
+        required: ['timeScale'],
+        additionalProperties: false,
+        properties: { timeScale: { type: 'integer', enum: [1, 6, 24, 60] } },
+      },
+      response: { 200: anyObject, 400: errorBody, 404: errorBody },
+    },
+  }, async (request) => {
+    const { timeScale } = request.body as { timeScale: number };
+    return versioned(matches.pace((request.params as { id: string }).id, timeScale));
+  });
+
+  app.post(pathV1('/matches/:id/rewind'), {
+    schema: { response: { 200: anyObject, 400: errorBody, 404: errorBody, 409: errorBody } },
+  }, async (request) => {
+    const body = request.body as { to?: unknown } | undefined;
+    const to = body?.to;
+    if (typeof to !== 'number' || !Number.isInteger(to) || to < 0) {
+      throw new ApiError(400, 'Переигровка требует минуту: целое число от нуля.');
+    }
+    return versioned(matches.rewind((request.params as { id: string }).id, to));
+  });
+
+  app.get(pathV1('/matches/:id/scenarios'), {
+    schema: { response: { 200: anyObject, 404: errorBody } },
+  }, async (request) => versioned(matches.scenarios((request.params as { id: string }).id)));
+
+  app.get(pathV1('/matches/:id/players/:playerId/office'), {
+    schema: { response: { 200: anyObject, 403: errorBody, 404: errorBody } },
+  }, async (request) => {
+    const { id, playerId } = request.params as { id: string; playerId: string };
+    return versioned(matches.office(id, playerId));
+  });
+
+  app.post(pathV1('/matches/:id/players/:playerId/office'), {
+    schema: {
+      body: {
+        type: 'object',
+        required: ['type', 'at'],
+        additionalProperties: false,
+        properties: {
+          type: { type: 'string' },
+          offerId: { type: 'string' },
+          term: { type: 'string' },
+          areaId: { type: 'string' },
+          typeId: { type: 'string' },
+          orderId: { type: 'string' },
+          at: { type: 'integer', minimum: 0 },
+        },
+      },
+      response: { 200: anyObject, 400: errorBody, 403: errorBody, 404: errorBody, 409: errorBody },
+    },
+  }, async (request) => {
+    const { id, playerId } = request.params as { id: string; playerId: string };
+    const body = request.body as OfficeActInput;
+    return versioned(matches.officeAct(id, playerId, {
+      type: body.type,
+      ...(body.offerId === undefined ? {} : { offerId: body.offerId }),
+      ...(body.term === undefined ? {} : { term: body.term }),
+      ...(body.areaId === undefined ? {} : { areaId: body.areaId }),
+      ...(body.typeId === undefined ? {} : { typeId: body.typeId }),
+      ...(body.orderId === undefined ? {} : { orderId: body.orderId }),
+      ...(body.at === undefined ? {} : { at: body.at }),
+    }));
+  });
+
+  app.get(pathV1('/matches/:id/players/:playerId/game-shop'), {
+    schema: { response: { 200: anyObject, 400: errorBody, 403: errorBody, 404: errorBody } },
+  }, async (request) => {
+    const { id, playerId } = request.params as { id: string; playerId: string };
+    return versioned(matches.gameShop(id, playerId, readMinute(request.query)));
+  });
+
+  app.get(pathV1('/matches/:id/players/:playerId/trace'), {
+    schema: { response: { 200: anyObject, 403: errorBody, 404: errorBody } },
+  }, async (request) => {
+    const { id, playerId } = request.params as { id: string; playerId: string };
+    return versioned(matches.trace(id, playerId));
+  });
+
+  app.get(pathV1('/matches/:id/stream'), { websocket: true }, (socket, request) => {
+    const { id } = request.params as { id: string };
+    const sender: Sender = {
+      send(data: string) {
+        socket.send(data);
+      },
+    };
+    try {
+      matches.attach(id, sender);
+    } catch (error) {
+      const message = error instanceof ApiError ? error.message : 'Матч не найден.';
+      socket.send(JSON.stringify(versioned({ error: message })));
+      socket.close();
+      return;
+    }
+    socket.on('close', () => {
+      matches.detach(id, sender);
+    });
+  });
 
   app.get(pathV1('/sessions/:id/stream'), { websocket: true }, (socket, request) => {
     const { id } = request.params as { id: string };

@@ -41,6 +41,9 @@ export interface GameSettings {
   endless: boolean;
   horizonShifts: number;
   seed: number;
+  /** Одиночная партия по умолчанию. Матч создаётся только явным выбором. */
+  mode: 'single' | 'match';
+  matchHorizonShifts: number;
 }
 
 const DEFAULTS: GameSettings = {
@@ -56,6 +59,8 @@ const DEFAULTS: GameSettings = {
   endless: true,
   horizonShifts: 15,
   seed: 42,
+  mode: 'single',
+  matchHorizonShifts: 48,
 };
 
 interface Props {
@@ -71,6 +76,9 @@ interface Props {
   /** Сколько секунд висит важное сообщение. */
   toastSeconds: number;
   onToastSecondsChange: (seconds: number) => void;
+  /** Пауза в минуту публикации лота, который игрок может сделать. По умолчанию выключена. */
+  pauseOnTender: boolean;
+  onPauseOnTenderChange: (value: boolean) => void;
   /** Живая партия. Без неё вкладка накладных некуда сохранять. */
   sessionId?: string | null;
 }
@@ -86,6 +94,8 @@ export const SettingsView: React.FC<Props> = ({
   onAutoLaunchChange,
   toastSeconds,
   onToastSecondsChange,
+  pauseOnTender,
+  onPauseOnTenderChange,
   sessionId,
 }) => {
   const [settings, setSettings] = useState<GameSettings>(DEFAULTS);
@@ -234,7 +244,8 @@ export const SettingsView: React.FC<Props> = ({
           <span className="text-sm text-slate-100">Сразу в цех после подписания</span>
           <span className="block text-xs text-slate-500">
             Принятый заказ запускается сам. Кнопку «В цех» жать не нужно.
-            Если материала не хватает, заказ остаётся ждать, граница станет красной.
+            Если материала не хватает, карточка краснеет и уходит в цех сама,
+            как только денег хватит. Сначала более дешёвый.
           </span>
         </span>
       </label>
@@ -417,6 +428,59 @@ export const SettingsView: React.FC<Props> = ({
           </span>
         </label>
       </div>
+
+      <div className="rounded-lg border border-slate-700 bg-[#0B101B] p-3 space-y-2">
+        <div className="text-sm text-slate-100">Режим</div>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => set('mode', 'single')}
+            className={`flex-1 rounded px-3 py-2 text-sm border ${
+              settings.mode === 'single' ? 'border-cyan-400 bg-cyan-500/20 text-cyan-100' : 'border-slate-700 text-slate-400'
+            }`}
+          >
+            Одиночная партия
+          </button>
+          <button
+            type="button"
+            onClick={() => set('mode', 'match')}
+            className={`flex-1 rounded px-3 py-2 text-sm border ${
+              settings.mode === 'match' ? 'border-cyan-400 bg-cyan-500/20 text-cyan-100' : 'border-slate-700 text-slate-400'
+            }`}
+          >
+            Матч: вы против двух ботов
+          </button>
+        </div>
+        {settings.mode === 'match' && (
+          <label className="block space-y-1">
+            <span className="text-xs text-slate-400">Длина матча, смен</span>
+            <input
+              type="number"
+              min={12}
+              max={240}
+              value={settings.matchHorizonShifts}
+              onChange={(e) => set('matchHorizonShifts', Math.min(240, Math.max(12, Number(e.target.value) || 48)))}
+              className="w-full bg-[#07090F] border border-slate-700 rounded px-3 py-2 text-sm text-slate-100"
+            />
+          </label>
+        )}
+      </div>
+
+      <label className="flex items-start gap-3 cursor-pointer">
+        <input
+          type="checkbox"
+          checked={pauseOnTender}
+          onChange={(e) => onPauseOnTenderChange(e.target.checked)}
+          className="mt-1"
+        />
+        <span>
+          <span className="text-sm text-slate-100">Пауза при новом тендере</span>
+          <span className="block text-xs text-slate-500">
+            По умолчанию выключена. Нужна на темпе ×24 и ×60: окно заявки там короткое.
+            Партию не перезапускает.
+          </span>
+        </span>
+      </label>
 
       <label className="block space-y-1">
         <span className="text-xs text-slate-400">Seed</span>

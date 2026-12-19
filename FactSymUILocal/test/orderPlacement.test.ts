@@ -17,6 +17,7 @@ import {
   orderCardCaption,
   orderColumns,
   orderFrame,
+  takenOrdersReadyToLaunch,
   orderPieceCount,
   orderWarehouseFill,
   stockedByOrder,
@@ -156,6 +157,17 @@ test('рамка: в работе зелёная логика, ожидание 
     'wait',
   );
   assert.equal(orderFrame('done', null, true), 'stock');
+});
+
+test('автозапуск берёт только открытые принятые заказы, дешёвые раньше', () => {
+  const ready = takenOrdersReadyToLaunch([
+    { id: 'mkt-4', phase: 'taken', material: 70904, launchBlocked: 'Запуск отклонён: материал стоит 70904, на счёте 22711.' },
+    { id: 'mkt-21', phase: 'taken', material: 20020, launchBlocked: null },
+    { id: 'mkt-148', phase: 'taken', material: 17616, launchBlocked: null },
+    { id: 'mkt-160', phase: 'launched', material: 11744, launchBlocked: null },
+    { id: 'mkt-9', phase: 'taken', material: 1000, launchBlocked: 'Запуск отклонён: на участке «Фрезерная» нет станка класса mill.' },
+  ]);
+  assert.deepEqual(ready.map((order) => order.id), ['mkt-148', 'mkt-21']);
 });
 
 test('полоска склада — сколько деталей заказа уже на складе', () => {

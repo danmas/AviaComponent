@@ -9,6 +9,7 @@ import type {
   Resource,
   ScenarioSummary,
   TraceData,
+  MatchSummary,
 } from '../types/sim';
 
 const SUPPORTED_API_VERSION = 'v1';
@@ -276,7 +277,7 @@ export class SimApiClient {
     machineTypes: MachineType[];
     partTypes: PartType[];
   }> {
-    const typesPath = sessionId
+    const typesPath = sessionId && !this.isMatch(sessionId)
       ? `/part-types?session=${encodeURIComponent(sessionId)}`
       : '/part-types';
     const [areasRes, resourcesRes, typesRes] = await Promise.all([
@@ -301,7 +302,9 @@ export class SimApiClient {
   async getGameShop(sessionId: string, minute: number): Promise<{ resources: Resource[] }> {
     const body = await this.requestJson<{
       reality?: { resources?: Resource[] };
-    }>(`/sessions/${encodeURIComponent(sessionId)}/game-shop?minute=${minute}`);
+    }>(this.isMatch(sessionId)
+      ? `/matches/${encodeURIComponent(sessionId)}/players/player-1/game-shop?minute=${minute}`
+      : `/sessions/${encodeURIComponent(sessionId)}/game-shop?minute=${minute}`);
     return { resources: body.reality?.resources ?? [] };
   }
 
@@ -346,6 +349,9 @@ export class SimApiClient {
   }
 
   async getOffice(sessionId: string): Promise<OfficeState> {
+    if (this.isMatch(sessionId)) {
+      return this.requestJson(`/matches/${encodeURIComponent(sessionId)}/players/player-1/office`);
+    }
     return this.requestJson(`/sessions/${encodeURIComponent(sessionId)}/office`);
   }
 
@@ -358,8 +364,13 @@ export class SimApiClient {
       | { type: 'launch'; orderId: string; at: number }
       | { type: 'upgrade-area'; areaId: string; at: number }
       | { type: 'upgrade-office'; at: number }
+      | { type: 'bid'; offerId: string; term: 'short' | 'mid' | 'long'; at: number }
+      | { type: 'withdraw'; offerId: string; at: number }
   ): Promise<OfficeState> {
-    return this.requestJson(`/sessions/${encodeURIComponent(sessionId)}/office`, {
+    const path = this.isMatch(sessionId)
+      ? `/matches/${encodeURIComponent(sessionId)}/players/player-1/office`
+      : `/sessions/${encodeURIComponent(sessionId)}/office`;
+    return this.requestJson(path, {
       method: 'POST',
       body: JSON.stringify(body),
     });
@@ -391,21 +402,24 @@ export class SimApiClient {
    * иначе две каденции дают расхождение картины.
    */
   async startClock(sessionId: string): Promise<ClockState> {
-    return this.requestJson(`/sessions/${encodeURIComponent(sessionId)}/start`, {
+    const root = this.isMatch(sessionId) ? 'matches' : 'sessions';
+    return this.requestJson(`/${root}/${encodeURIComponent(sessionId)}/start`, {
       method: 'POST',
       body: JSON.stringify({}),
     });
   }
 
   async pauseClock(sessionId: string): Promise<ClockState> {
-    return this.requestJson(`/sessions/${encodeURIComponent(sessionId)}/pause`, {
+    const root = this.isMatch(sessionId) ? 'matches' : 'sessions';
+    return this.requestJson(`/${root}/${encodeURIComponent(sessionId)}/pause`, {
       method: 'POST',
       body: JSON.stringify({}),
     });
   }
 
   async getClock(sessionId: string): Promise<ClockState> {
-    return this.requestJson(`/sessions/${encodeURIComponent(sessionId)}/clock`);
+    const root = this.isMatch(sessionId) ? 'matches' : 'sessions';
+    return this.requestJson(`/${root}/${encodeURIComponent(sessionId)}/clock`);
   }
 
   /**
@@ -426,7 +440,8 @@ export class SimApiClient {
   }
 
   async setPace(sessionId: string, timeScale: number): Promise<ClockState> {
-    return this.requestJson(`/sessions/${encodeURIComponent(sessionId)}/pace`, {
+    const root = this.isMatch(sessionId) ? 'matches' : 'sessions';
+    return this.requestJson(`/${root}/${encodeURIComponent(sessionId)}/pace`, {
       method: 'POST',
       body: JSON.stringify({ timeScale }),
     });
@@ -444,6 +459,20 @@ export class SimApiClient {
     scenarios: ScenarioSummary[];
     office: OfficeState;
   }> {
+    if (this.isMatch(sessionId)) {
+      const rewound = await this.rewindMatch(sessionId, toMinute);
+      const office = await this.getOffice(sessionId);
+      return {
+        apiVersion: office.apiVersion,
+        shift: office.shift,
+        cutoff: rewound.cutoff,
+        kept: 0,
+        dropped: rewound.dropped,
+        scenario: null,
+        scenarios: [],
+        office,
+      };
+    }
     return this.requestJson(`/sessions/${encodeURIComponent(sessionId)}/rewind`, {
       method: 'POST',
       body: JSON.stringify({ to: toMinute }),
@@ -462,6 +491,9 @@ export class SimApiClient {
   }
 
   async getTrace(sessionId: string): Promise<TraceData> {
+    if (this.isMatch(sessionId)) {
+      return this.requestJson(`/matches/${encodeURIComponent(sessionId)}/players/player-1/trace`);
+    }
     return this.requestJson(`/sessions/${encodeURIComponent(sessionId)}/trace`);
   }
 
@@ -476,7 +508,9 @@ export class SimApiClient {
     onStatusChange?: (connected: boolean) => void
   ): () => void {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${protocol}//${window.location.host}/v1/sessions/${encodeURIComponent(sessionId)}/stream?lastSeq=${encodeURIComponent(String(lastSeq))}`;
+    const wsUrl = this.isMatch(sessionId)
+      ? `${protocol}//${window.location.host}/v1/matches/${encodeURIComponent(sessionId)}/stream`
+      : `${protocol}//${window.location.host}/v1/sessions/${encodeURIComponent(sessionId)}/stream?lastSeq=${encodeURIComponent(String(lastSeq))}`;
     let ws: WebSocket | null = null;
     try {
       ws = new WebSocket(wsUrl);
@@ -500,6 +534,49 @@ export class SimApiClient {
         // Ignore close errors
       }
     };
+  }
+
+  /** Матч, если открыт. Пока он задан, кабинет, часы и след идут в `/v1/matches`. */
+  private matchId: string | null = null;
+
+  bindMatch(matchId: string | null): void {
+    this.matchId = matchId;
+  }
+
+  isMatch(id?: string | null): boolean {
+    return this.matchId !== null && (id === undefined || id === null || id === this.matchId);
+  }
+
+  async createMatch(params: {
+    seed?: number;
+    marketRhythm?: 'steady' | 'uneven';
+    progressionMode?: boolean;
+    openingBalance?: number;
+    horizonShifts?: number;
+    timeScale?: number;
+  }): Promise<{ id: string; seed: number; horizonShifts: number; clock: ClockState }> {
+    return this.requestJson('/matches', {
+      method: 'POST',
+      body: JSON.stringify({
+        seed: params.seed ?? 42,
+        ...(params.marketRhythm === undefined ? {} : { marketRhythm: params.marketRhythm }),
+        ...(params.progressionMode === undefined ? {} : { progressionMode: params.progressionMode }),
+        ...(params.openingBalance === undefined ? {} : { openingBalance: params.openingBalance }),
+        ...(params.horizonShifts === undefined ? {} : { horizonShifts: params.horizonShifts }),
+        ...(params.timeScale === undefined ? {} : { timeScale: params.timeScale }),
+      }),
+    });
+  }
+
+  async getMatchSummary(matchId: string): Promise<MatchSummary> {
+    return this.requestJson(`/matches/${encodeURIComponent(matchId)}`);
+  }
+
+  async rewindMatch(matchId: string, toMinute: number): Promise<{ cutoff: number; dropped: number }> {
+    return this.requestJson(`/matches/${encodeURIComponent(matchId)}/rewind`, {
+      method: 'POST',
+      body: JSON.stringify({ to: toMinute }),
+    });
   }
 }
 

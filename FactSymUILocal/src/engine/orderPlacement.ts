@@ -193,6 +193,28 @@ export function orderFrame(
   return 'wait';
 }
 
+/** Заказ, который можно отправить в цех без отказа сервера. */
+export interface AutoLaunchOrder {
+  readonly id: string;
+  readonly phase: string;
+  readonly material: number;
+  readonly launchBlocked: string | null;
+}
+
+/**
+ * Принятые заказы, которые сервер сейчас пустит в цех.
+ *
+ * Красные из‑за материала сюда не входят: у них отказ ещё висит.
+ * Когда денег хватает, сервер снимает отказ, и заказ попадает в список.
+ * Дешевле — раньше, чтобы один дорогой не съел деньги у нескольких дешёвых.
+ * Отказ из‑за станка тоже не входит: автозапуск его не лечит.
+ */
+export function takenOrdersReadyToLaunch<T extends AutoLaunchOrder>(orders: readonly T[]): T[] {
+  return orders
+    .filter((order) => order.phase === 'taken' && order.launchBlocked === null)
+    .sort((a, b) => a.material - b.material || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+
 /** Сколько штук в заказе по строкам состава. */
 export function orderPieceCount(lines: readonly { readonly pieces: number }[] | undefined): number {
   if (lines === undefined) return 0;

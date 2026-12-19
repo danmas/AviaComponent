@@ -183,6 +183,59 @@ export const UNEVEN_DROUGHT = { min: 3, max: 5 } as const;
  */
 export const DEFAULT_MARKET_RHYTHM: MarketRhythm = 'steady';
 
+/**
+ * Объём витрины (sim-match-tender).
+ *
+ * - `single` — одиночная партия, прежние числа. Не передан — тоже `single`.
+ * - `match` — матч трёх игроков: лотов больше, но не вдвое.
+ */
+export type MarketVolume = 'single' | 'match';
+
+/** Числа объёма: стартовая витрина, пол, капля и волны сложного ритма. */
+export interface MarketVolumeSpec {
+  readonly initialSize: number;
+  readonly steadyFloor: number;
+  /** Дополнительный лот в начале смены, кроме смен с номером 3k+1. */
+  readonly extraLotMostShifts: boolean;
+  readonly unevenFirstWave: { readonly min: number; readonly max: number };
+  readonly unevenWave: { readonly min: number; readonly max: number };
+  /**
+   * Надбавка волны: волна из `size` лотов получает ещё `base + floor(size / per)`.
+   * `null` — волна без надбавки.
+   */
+  readonly waveBonus: { readonly base: number; readonly per: number } | null;
+}
+
+/**
+ * Числа матча подобраны замером на 400 `seed`: первый черновик (волны 12–15 и
+ * 9–12) выходил за 1,3–1,7, потому что крупная волна сдвигала засуху. Поэтому
+ * волна и засуха сложного ритма бросаются ровно как в одиночной партии, а матч
+ * добавляет к волне надбавку из отдельного потока случайности — фазы волн
+ * совпадают с одиночной партией. Итог замера за 24 смены: 1,31–1,62 в простом
+ * ритме и 1,38–1,49 в сложном.
+ */
+export const MARKET_VOLUMES: Readonly<Record<MarketVolume, MarketVolumeSpec>> = {
+  single: {
+    initialSize: INITIAL_MARKET_SIZE,
+    steadyFloor: STEADY_FLOOR,
+    extraLotMostShifts: false,
+    unevenFirstWave: UNEVEN_FIRST_WAVE,
+    unevenWave: UNEVEN_WAVE,
+    waveBonus: null,
+  },
+  match: {
+    initialSize: 8,
+    steadyFloor: 4,
+    extraLotMostShifts: true,
+    unevenFirstWave: UNEVEN_FIRST_WAVE,
+    unevenWave: UNEVEN_WAVE,
+    waveBonus: { base: 1, per: 3 },
+  },
+};
+
+/** Отдельный поток надбавки матча: основной поток идёт как в одиночной партии. */
+export const MATCH_BONUS_RNG_SALT = 0x2c9e4b71;
+
 export interface MarketGenerateInput {
   readonly seed: number;
   readonly types: readonly PriceRoute[];
@@ -192,6 +245,16 @@ export interface MarketGenerateInput {
   readonly furnaceChargePieces?: number;
   /** Ритм витрины. Не передан — `steady` (прежние партии получают простой режим). */
   readonly rhythm?: MarketRhythm;
+  /** Объём витрины. Не передан — `single`: одиночная партия не меняется. */
+  readonly volume?: MarketVolume;
+  /**
+   * Матч: минута первой заявки на лот. Лот с заявкой снимается с витрины в
+   * `min(первая заявка + tenderWindow, expiresAt)` — в минуту итога тендера.
+   * Без поля лот снимают только `claims`.
+   */
+  readonly tenderOpenings?: readonly MarketClaim[];
+  /** Окно тендера в минутах. Обязательно вместе с `tenderOpenings`. */
+  readonly tenderWindow?: number;
   /**
    * Решения директора по лотам: какие лоты и на какой минуте он снял с витрины
    * (взял или отклонил). В простом ритме именно они включают добор пола, поэтому
@@ -427,11 +490,20 @@ export function marketLotsUpTo(input: MarketGenerateInput): readonly MarketLot[]
   if (rhythm !== 'steady' && rhythm !== 'uneven') {
     throw new Error(`Ритм рынка неизвестен: «${String(rhythm)}». Допустимые: steady, uneven.`);
   }
-  return rhythm === 'uneven' ? unevenLots(input) : steadyLots(input);
+  const volume = input.volume ?? 'single';
+  if (volume !== 'single' && volume !== 'match') {
+    throw new Error(`Объём рынка неизвестен: «${String(volume)}». Допустимые: single, match.`);
+  }
+  const lots = rhythm === 'uneven' ? unevenLots(input) : steadyLots(input);
+  return applyTenders(lots, input);
+}
+
+function volumeOf(input: MarketGenerateInput): MarketVolumeSpec {
+  return MARKET_VOLUMES[input.volume ?? 'single'];
 }
 
 /** Минута, с которой лот снят с витрины решением директора (или null). */
-function claimMinuteOf(input: MarketGenerateInput): ReadonlyMap<string, number> {
+function claimMinuteOf(input: MarketGenerateInput): Map<string, number> {
   const claimed = new Map<string, number>();
   for (const claim of input.claims ?? []) {
     const known = claimed.get(claim.id);
@@ -440,6 +512,49 @@ function claimMinuteOf(input: MarketGenerateInput): ReadonlyMap<string, number> 
     }
   }
   return claimed;
+}
+
+/** Первая заявка на лот: минута открытия тендера. */
+function tenderOpeningOf(input: MarketGenerateInput): ReadonlyMap<string, number> | null {
+  if (input.tenderOpenings === undefined) {
+    return null;
+  }
+  if (!Number.isInteger(input.tenderWindow) || (input.tenderWindow ?? 0) < 1) {
+    throw new Error('Окно тендера — целое число минут от одной.');
+  }
+  const opened = new Map<string, number>();
+  for (const opening of input.tenderOpenings) {
+    const known = opened.get(opening.id);
+    if (known === undefined || opening.at < known) {
+      opened.set(opening.id, opening.at);
+    }
+  }
+  return opened;
+}
+
+/**
+ * Дописать снятия по тендерам: лот с заявкой уходит с витрины в минуту итога.
+ *
+ * Считается после генерации, а не внутри неё: итог зависит от `expiresAt`
+ * лота, а лот уже создан. Добор пола в простом ритме поэтому видит лот с
+ * открытым тендером свободным — см. design sim-match-tender.
+ */
+function applyTenders(lots: readonly MarketLot[], input: MarketGenerateInput): readonly MarketLot[] {
+  const opened = tenderOpeningOf(input);
+  if (opened === null) {
+    return lots;
+  }
+  const window = input.tenderWindow as number;
+  return lots.map((lot) => {
+    const first = opened.get(lot.id);
+    if (first === undefined || first < lot.publishedAt || first >= lot.expiresAt) {
+      return lot;
+    }
+    if (lot.claimedAt !== null && lot.claimedAt <= first) {
+      return lot;
+    }
+    return { ...lot, claimedAt: Math.min(first + window, lot.expiresAt) };
+  });
 }
 
 /** Свободен ли лот на минуту `minute` с учётом решений директора. */
@@ -500,8 +615,28 @@ function steadyLots(input: MarketGenerateInput): readonly MarketLot[] {
   const buckets = bucketTypes(input.types);
   const rng = createRng((input.seed ^ MARKET_RNG_SALT) | 0);
   const claims = claimMinuteOf(input);
+  const openings = tenderOpeningOf(input);
+  const volume = volumeOf(input);
   const lots: MarketLot[] = [];
   let seq = 1;
+  /**
+   * Дописать снятия по тендерам, закрывшимся к минуте `minute`.
+   *
+   * Только в простом ритме: там от снятий зависит добор пола, и лот,
+   * выигранный тендером, обязан освободить место на витрине в минуту итога —
+   * как взятый лот в одиночной партии. Минута итога зависит от `expiresAt`
+   * лота, поэтому снятия дописываются по ходу генерации, а не заранее.
+   */
+  const closeTendersUpTo = (minute: number): void => {
+    if (openings === null) return;
+    for (const lot of lots) {
+      if (claims.has(lot.id)) continue;
+      const first = openings.get(lot.id);
+      if (first === undefined || first < lot.publishedAt || first >= lot.expiresAt) continue;
+      const closesAt = Math.min(first + (input.tenderWindow as number), lot.expiresAt);
+      if (closesAt <= minute) claims.set(lot.id, closesAt);
+    }
+  };
 
   // Смена 0: стартовая витрина с гарантированным подъёмным простым лотом.
   lots.push(
@@ -517,7 +652,7 @@ function steadyLots(input: MarketGenerateInput): readonly MarketLot[] {
   );
   seq += 1;
 
-  for (let i = 1; i < INITIAL_MARKET_SIZE; i += 1) {
+  for (let i = 1; i < volume.initialSize; i += 1) {
     lots.push(drawLot({
       id: `mkt-${seq}`, rng, buckets, types: input.types, catalog, publishedAt: 0, furnaceChargePieces,
     }));
@@ -536,11 +671,21 @@ function steadyLots(input: MarketGenerateInput): readonly MarketLot[] {
         publishedAt: shiftStart, furnaceChargePieces,
       }));
       seq += 1;
+      // Матч: ещё один лот в начале смены, кроме каждой третьей, — поток
+      // растёт, но не вдвое. Замер: на каждой смене отношение доходило до 1,72.
+      if (volume.extraLotMostShifts && shift % 3 !== 1) {
+        lots.push(drawLot({
+          id: `mkt-${seq}`, rng, buckets, types: input.types, catalog,
+          publishedAt: shiftStart, furnaceChargePieces,
+        }));
+        seq += 1;
+      }
     }
 
     // Добор пола: на каждой минуте смены, включая минуту капли.
     for (let minute = shiftStart; minute <= shiftEnd; minute += 1) {
-      const missing = STEADY_FLOOR - freeCountAt(lots, minute, claims);
+      closeTendersUpTo(minute);
+      const missing = volume.steadyFloor - freeCountAt(lots, minute, claims);
       for (let i = 0; i < missing; i += 1) {
         lots.push(drawLot({
           id: `mkt-${seq}`, rng, buckets, types: input.types, catalog,
@@ -568,13 +713,15 @@ function unevenLots(input: MarketGenerateInput): readonly MarketLot[] {
   const furnaceChargePieces = input.furnaceChargePieces ?? DEFAULT_FURNACE_CHARGE_PIECES;
   const buckets = bucketTypes(input.types);
   const rng = createRng((input.seed ^ MARKET_RNG_SALT) | 0);
+  const bonusRng = createRng((input.seed ^ MARKET_RNG_SALT ^ MATCH_BONUS_RNG_SALT) | 0);
   const lots: MarketLot[] = [];
   let seq = 1;
   let phaseStart = 0;
   let firstWave = true;
+  const volume = volumeOf(input);
 
   while (phaseStart <= input.untilMinute) {
-    const range = firstWave ? UNEVEN_FIRST_WAVE : UNEVEN_WAVE;
+    const range = firstWave ? volume.unevenFirstWave : volume.unevenWave;
     const size = intBetween(rng, range.min, range.max);
     const waveExpiresAt = phaseStart + SHIFT_MINUTES;
 
@@ -591,6 +738,19 @@ function unevenLots(input: MarketGenerateInput): readonly MarketLot[] {
           });
       lots.push({ ...lot, expiresAt: waveExpiresAt });
       seq += 1;
+    }
+    // Надбавка матча — из своего потока: основной поток тратит столько же
+    // бросков, сколько одиночная партия, и следующая волна приходит в ту же минуту.
+    if (volume.waveBonus !== null) {
+      const extra = volume.waveBonus.base + Math.floor(size / volume.waveBonus.per);
+      for (let i = 0; i < extra; i += 1) {
+        const lot = drawLot({
+          id: `mkt-${seq}`, rng: bonusRng, buckets, types: input.types, catalog,
+          publishedAt: phaseStart, furnaceChargePieces,
+        });
+        lots.push({ ...lot, expiresAt: waveExpiresAt });
+        seq += 1;
+      }
     }
 
     phaseStart += (droughtShifts(size) + 1) * SHIFT_MINUTES;
@@ -646,6 +806,8 @@ export function nextWaveMinute(input: {
    * последовательность сдвигается и минута волны выходит неверной.
    */
   readonly openingBalance: number;
+  /** Объём витрины. Не передан — `single`. */
+  readonly volume?: MarketVolume;
 }): number | null {
   if ((input.rhythm ?? DEFAULT_MARKET_RHYTHM) !== 'uneven') {
     return null;
@@ -657,6 +819,7 @@ export function nextWaveMinute(input: {
     ...(input.catalog === undefined ? {} : { catalog: input.catalog }),
     untilMinute: lookahead,
     openingBalance: input.openingBalance,
+    ...(input.volume === undefined ? {} : { volume: input.volume }),
   });
   for (const lot of lots) {
     if (lot.publishedAt > input.minute) {

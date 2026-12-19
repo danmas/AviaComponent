@@ -754,6 +754,57 @@ export function take(state: GameState, offerId: string, term: TermKind | undefin
   return next;
 }
 
+/**
+ * Заказ, выигранный тендером матча (sim-match-tender).
+ *
+ * Считается как взятие без рынка с выбранным сроком: тот же `termLength`,
+ * `paymentOf`, `isRisky`. Отличие одно — срок заказа отсчитывается от минуты
+ * итога, а состав берётся из лота общей витрины, а не из состояния игрока.
+ */
+export function awardOrder(
+  state: GameState,
+  lot: { readonly id: string; readonly lines: readonly OfferLine[] },
+  term: TermKind,
+  at: number,
+): GameState {
+  const moment = atMinute(at);
+  if (!isTermKind(term)) {
+    throw new Error('Срок обещания: короткий, обычный или длинный.');
+  }
+  if (state.orders.some((order) => order.id === lot.id)) {
+    throw new Error(`Заказ «${lot.id}» уже есть у игрока.`);
+  }
+  const calculated = manufacturingShifts(lot.lines, state.partTypes);
+  const shifts = termLength(calculated, term);
+  const payment = paymentOf(basePayment(lot.lines, state.catalog), term);
+  const risky = isRisky(shifts, calculated);
+  const order: GameOrder = {
+    id: lot.id,
+    lines: lot.lines,
+    term,
+    shifts,
+    risky,
+    payment,
+    due: moment + shifts * SHIFT_MINUTES,
+    takenAt: moment,
+    launchedAt: null,
+    finishedAt: null,
+    phase: 'taken',
+    materialSpent: 0,
+    penalty: 0,
+    paid: 0,
+  };
+  return note(
+    { ...state, orders: [...state.orders, order] },
+    moment,
+    'take-order',
+    lot.id,
+    `выигран тендер ${lot.id}, срок ${shifts} смен`,
+    risky ? 'срок короче расчётного и помечен как рискованный' : 'срок не короче расчётного',
+    String(payment),
+  );
+}
+
 export function reject(state: GameState, offerId: string, at: number): GameState {
   const moment = atMinute(at);
   if (state.market) {
@@ -1280,7 +1331,9 @@ function driveKey(state: GameState, until: number): string {
     .filter((order) => order.launchedAt !== null)
     .map((order) => `${order.id}:${order.launchedAt}`)
     .join('|');
-  return `${launched}@${until}`;
+  // Seed в ключе: у игроков матча цех крутится от разных seed, и без него
+  // один игрок получил бы прогон другого при тех же запусках.
+  return `${state.seed}|${launched}@${until}`;
 }
 
 function driveCached(
@@ -1295,7 +1348,7 @@ function driveCached(
   }
   const result = drive(state, horizonShifts, stopAt);
   // Ограничиваем размер: старые ключи не нужны после сдвига минуты.
-  if (driveCache.size > 32) {
+  if (driveCache.size > 512) {
     const first = driveCache.keys().next().value;
     if (first !== undefined) driveCache.delete(first);
   }
